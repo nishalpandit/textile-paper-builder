@@ -1,0 +1,1 @@
+- [Windows offline packaging](windows-offline-packaging.md) — Windows 10/11 target; use native NSIS compilation on this Linux host rather than Wine.

@@ -2,6 +2,10 @@ const { app, BrowserWindow, shell } = require('electron');
 const path = require('node:path');
 
 const webRoot = path.join(__dirname, '..', 'dist', 'public');
+app.setName('Textile Paper Builder');
+app.setPath('userData', path.join(app.getPath('appData'), 'Textile Paper Builder'));
+const hasLock = app.requestSingleInstanceLock();
+if (!hasLock) app.quit();
 
 function createWindow() {
   const window = new BrowserWindow({
@@ -33,7 +37,15 @@ function createWindow() {
   void window.loadFile(path.join(webRoot, 'index.html'));
 }
 
-app.whenReady().then(() => {
+app.on('second-instance', () => {
+  const [window] = BrowserWindow.getAllWindows();
+  if (window) {
+    if (window.isMinimized()) window.restore();
+    window.focus();
+  }
+});
+
+if (hasLock) app.whenReady().then(() => {
   app.setAppUserModelId('com.textilepaper.builder');
   createWindow();
   app.on('activate', () => {

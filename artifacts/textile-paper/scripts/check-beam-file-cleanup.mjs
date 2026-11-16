@@ -9,7 +9,7 @@ const outfile = path.join(root, '.cache/beam-file-cleanup-check.cjs');
 await build({
   entryPoints: [path.join(root, 'src/beam-file-cleanup.ts')], outfile,
   bundle: true, platform: 'node', format: 'cjs', external: ['react'],
-  define: { 'import.meta.env.BASE_URL': '"/"' },
+  define: { 'import.meta.env.BASE_URL': '"/"', 'import.meta.env.VITE_DESKTOP_MODE': '"false"' },
 });
 const { cleanupBeamFiles } = require(outfile);
 let deleted = [];

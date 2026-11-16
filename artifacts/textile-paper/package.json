@@ -1,6 +1,7 @@
 {
   "name": "@workspace/textile-paper",
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "Offline Textile Paper Builder for Windows 10 and 11",
   "private": true,
   "type": "module",
   "main": "electron/main.cjs",
@@ -12,7 +13,7 @@
     "prebuild": "node scripts/export-source.mjs",
     "build": "vite build --config vite.config.ts",
     "build:desktop": "node scripts/build-desktop.mjs",
-    "desktop:installer": "pnpm run build:desktop && electron-builder --config electron-builder.yml --win nsis --x64",
+    "desktop:installer": "pnpm run build:desktop && electron-builder --config electron-builder.yml --win --x64 --dir && node scripts/package-windows.mjs",
     "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },

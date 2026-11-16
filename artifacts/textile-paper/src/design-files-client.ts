@@ -44,7 +44,9 @@ export async function createLocalDesignFileUser(name: string): Promise<FileUser>
   if (trimmed.length < 2 || trimmed.length > 80) {
     throw new Error('Enter a name between 2 and 80 characters.');
   }
-  const user = { id: localId(), name: trimmed };
+  // Local profiles share one Windows account's files; renaming/signing back in
+  // must not leave existing paper attachment ownership tied to an obsolete ID.
+  const user = { id: 'local-desktop', name: trimmed };
   localStorage.setItem(localUserKey, JSON.stringify(user));
   return user;
 }

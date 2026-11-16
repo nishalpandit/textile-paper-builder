@@ -6,15 +6,10 @@ directories:
 files:
   - electron/main.cjs
   - dist/public/**/*
+  - "!dist/public/downloads/**/*"
   - package.json
 win:
   target:
     - target: nsis
       arch:
         - x64
-nsis:
-  oneClick: false
-  perMachine: false
-  allowToChangeInstallationDirectory: true
-  createDesktopShortcut: true
-  createStartMenuShortcut: true
