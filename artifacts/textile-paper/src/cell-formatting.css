@@ -1,0 +1,36 @@
+.cell-format-menu {
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  width: 278px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  padding: 14px;
+  border: 1px solid #d6d9e5;
+  border-radius: 8px;
+  background: #fff;
+  color: #202638;
+  box-shadow: 0 8px 30px #17225330;
+  font: 13px/1.5 Cambria, Georgia, serif;
+}
+.cell-format-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.cell-format-title > button { border: 0; background: transparent; color: #52607d; font-size: 23px; line-height: 1; padding: 0 4px; cursor: pointer; }
+.cell-format-section { border: 0; padding: 0; margin: 0 0 15px; min-width: 0; }
+.cell-format-section legend { font-weight: 700; padding: 0; margin-bottom: 7px; }
+.cell-color-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
+.cell-color-swatch { height: 25px; border: 1px solid #bcc2d0; border-radius: 3px; cursor: pointer; }
+.cell-color-swatch:hover, .cell-color-swatch[aria-pressed="true"] { outline: 2px solid #4338ca; outline-offset: 1px; }
+.cell-color-custom { display: flex; align-items: center; justify-content: space-between; gap: 7px; margin-top: 8px; }
+.cell-color-custom label { display: flex; gap: 6px; align-items: center; font-size: 11px; }
+.cell-color-custom input { width: 27px; height: 26px; padding: 1px; border: 1px solid #bcc2d0; cursor: pointer; }
+.cell-color-custom button, .cell-format-reset { padding: 4px 6px; border: 1px solid #d4d7e4; border-radius: 3px; background: #f6f7fc; color: #383782; font: inherit; cursor: pointer; }
+.cell-color-custom button { font-size: 11px; }
+.cell-format-reset { width: 100%; }
+.cell-format-menu p { margin: 9px 0 0; font-size: 11px; color: #657087; }
+[data-format-selected="true"] { box-shadow: inset 0 0 0 2px #4338ca; }
+[data-format-key]:focus-visible { outline: 2px solid #4338ca; outline-offset: -2px; }
+@media print {
+  .cell-format-menu { display: none !important; }
+  [data-format-key] { box-shadow: none !important; outline: 0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

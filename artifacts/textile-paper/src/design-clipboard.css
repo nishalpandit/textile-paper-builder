@@ -1,0 +1,5 @@
+.design-clipboard-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.design-clipboard-actions .pd-btn { display: inline-flex; align-items: center; gap: 5px; }
+.design-clipboard-actions .pd-btn:disabled { opacity: .45; cursor: not-allowed; }
+.design-clipboard-status { flex-basis: 100%; max-width: 390px; color: #52607d; font-size: 11px; }
+.editor-navigation-actions { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 6px; }

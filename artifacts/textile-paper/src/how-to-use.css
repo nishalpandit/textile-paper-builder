@@ -1,0 +1,20 @@
+.sidebar-fill-guide { display: flex; flex-direction: column; gap: 12px; }
+.how-to-use-button { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; padding: 8px 5px; border: 1px solid #528de1; border-radius: 6px; background: linear-gradient(110deg, #158ab9, #4338ca); color: #fff; font: bold 14px Cambria, Georgia, serif; cursor: pointer; }
+.how-to-use-button svg { width: 18px; height: 18px; flex-shrink: 0; }
+.how-to-use-button:focus-visible { outline: 2px solid #81dcff; outline-offset: 3px; }
+.how-to-use-dialog { width: min(760px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 40px); margin: auto; padding: 0; border: 1px solid #b8cce4; border-radius: 12px; background: #fff; color: #20345b; box-shadow: 0 20px 80px #101c2d55; font-family: Cambria, Georgia, serif; }
+.how-to-use-dialog[open] { display: flex; flex-direction: column; }
+.how-to-use-dialog::backdrop { background: #101c2d99; }
+.how-to-use-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; padding: 20px 24px; background: #f0f5fd; border-bottom: 1px solid #dce5f2; }
+.how-to-use-eyebrow { color: #526e9e; font-size: 10px; letter-spacing: .1em; }
+.how-to-use-dialog h2 { margin: 5px 0 0; font-size: 24px; font-weight: bold; }
+.how-to-use-dialog > header > button { display: grid; place-items: center; flex-shrink: 0; padding: 7px; border: 1px solid #cdd8e9; border-radius: 5px; background: #fff; color: #20345b; cursor: pointer; }
+.how-to-use-content { overflow-y: auto; min-height: 0; padding: 18px 24px; overscroll-behavior: contain; line-height: 1.8; }
+.how-to-use-intro { margin: 0 0 22px; padding: 12px; border-left: 3px solid #158ab9; background: #f0f7fc; }
+.how-to-use-content ol { margin: 0; padding-left: 28px; }
+.how-to-use-content li { padding-left: 6px; margin-bottom: 22px; }
+.how-to-use-content li::marker { color: #2565a4; font-weight: bold; }
+.how-to-use-content h3 { margin: 0 0 5px; font-size: 17px; font-weight: bold; }
+.how-to-use-content li p { margin: 0; color: #4e6079; font-size: 15px; }
+.how-to-use-dialog > footer { display: flex; justify-content: flex-end; flex-shrink: 0; padding: 12px 24px; border-top: 1px solid #dce5f2; background: #f8faff; }
+@media (max-width: 600px) { .how-to-use-button { font-size: 12px; gap: 4px; } .how-to-use-dialog > header, .how-to-use-content { padding: 16px; } .how-to-use-dialog h2 { font-size: 20px; } }

@@ -5,7 +5,8 @@ import { defineConfig } from 'vite';
 
 import runtimeErrorOverlay from '@replit/vite-plugin-runtime-error-modal';
 
-const rawPort = process.env.PORT;
+const desktopBuild = process.env.VITE_DESKTOP_MODE === 'true';
+const rawPort = process.env.PORT ?? (desktopBuild ? '23593' : undefined);
 
 if (!rawPort) {
   throw new Error(
@@ -19,7 +20,7 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-const basePath = process.env.BASE_PATH;
+const basePath = process.env.BASE_PATH ?? (desktopBuild ? '/' : undefined);
 
 if (!basePath) {
   throw new Error(
@@ -28,7 +29,7 @@ if (!basePath) {
 }
 
 export default defineConfig({
-  base: basePath,
+  base: desktopBuild ? './' : basePath,
   plugins: [
     react(),
     tailwindcss(),

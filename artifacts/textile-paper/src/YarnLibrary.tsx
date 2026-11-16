@@ -1,0 +1,297 @@
+import { useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { Check, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { formatYarnName, formatYarnNameInput, parseDenier, parseYarnPricing, parseTransportation, totalYarnRate, type LibraryYarn, type YarnPricing } from './yarn-library-store';
+import './yarn-library.css';
+import YarnDeleteDialog from './YarnDeleteDialog';
+import YarnResetDialog from './YarnResetDialog';
+
+type Yarn = LibraryYarn;
+type Props = {
+  yarns: Yarn[];
+  onAdd: (name: string, pricing: YarnPricing, denier: number | null) => string | null;
+  onUpdate: (id: string, name: string, pricing: YarnPricing, denier: number | null) => string | null;
+  onDelete: (id: string) => string | null | void;
+  onReset: () => string | null;
+  storageError?: string | null;
+};
+
+const money = (value: number | null) => value === null ? 'Not set' : value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError }: Props) {
+  const [name, setName] = useState('');
+  const [denier, setDenier] = useState('');
+  const [rate, setRate] = useState('');
+  const [gst, setGst] = useState('');
+  const [transportation, setTransportation] = useState('');
+  const [editTransportation, setEditTransportation] = useState('');
+  const [addError, setAddError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editDenier, setEditDenier] = useState('');
+  const [editRate, setEditRate] = useState('');
+  const [editGst, setEditGst] = useState('');
+  const [editError, setEditError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Yarn | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const deleteTrigger = useRef<HTMLButtonElement | null>(null);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return q ? yarns.filter((y) => y.name.toLowerCase().includes(q)) : yarns;
+  }, [yarns, query]);
+
+  const submitAdd = (event: FormEvent) => {
+    event.preventDefault();
+    const value = name.trim();
+    if (!value) { setAddError('Enter a yarn name.'); return; }
+    const denierValue = parseDenier(denier, true);
+    if (typeof denierValue === 'string') { setAddError(denierValue); return; }
+    const pricing = parseYarnPricing(rate, gst, transportation);
+    if (typeof pricing === 'string') { setAddError(pricing); return; }
+    const err = onAdd(value, pricing, denierValue);
+    if (err) { setAddError(err); return; }
+    setName('');
+    setDenier('');
+    setRate('');
+    setGst('');
+    setTransportation('');
+    setAddError(null);
+  };
+
+  const startEdit = (y: Yarn) => {
+    setEditId(y.id); setEditName(formatYarnName(y.name));
+    setEditDenier(y.denier === null ? '' : String(y.denier));
+    setEditRate(y.rate === null ? '' : String(y.rate));
+    setEditGst(y.gstPercent === null ? '' : String(y.gstPercent));
+    setEditTransportation(y.transportation == null ? '' : String(y.transportation));
+    setEditError(null);
+  };
+  const cancelEdit = () => { setEditId(null); setEditError(null); };
+  const saveEdit = () => {
+    if (!editId) return;
+    const value = editName.trim();
+    if (!value) { setEditError('Enter a yarn name.'); return; }
+    const denierValue = parseDenier(editDenier);
+    if (typeof denierValue === 'string') { setEditError(denierValue); return; }
+    // Allow name-only legacy entries to stay unpriced until both prices are supplied.
+    const transport = parseTransportation(editTransportation);
+    if (typeof transport === 'string') { setEditError(transport); return; }
+    const pricing = !editRate.trim() && !editGst.trim()
+      ? { rate: null, gstPercent: null, transportation: transport } : parseYarnPricing(editRate, editGst, editTransportation);
+    if (typeof pricing === 'string') { setEditError(pricing); return; }
+    const err = onUpdate(editId, value, pricing, denierValue);
+    if (err) { setEditError(err); return; }
+    cancelEdit();
+  };
+  const editKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') { e.preventDefault(); saveEdit(); }
+    if (e.key === 'Escape') { e.preventDefault(); cancelEdit(); }
+  };
+  const remove = (y: Yarn) => {
+    setDeleteError(null);
+    setPendingDelete(y);
+  };
+  const confirmDelete = () => {
+    if (!pendingDelete) return;
+    const error = onDelete(pendingDelete.id);
+    if (error) { setDeleteError(error); return; }
+    if (editId === pendingDelete.id) cancelEdit();
+    setPendingDelete(null);
+  };
+
+  return (
+    <section className="yarn-library" aria-label="Yarn Library" data-testid="yarn-library">
+      <div className="yarn-library-head">
+        <div>
+          <p className="yarn-library-kicker">Sales</p>
+        </div>
+        <div className="yarn-library-head-actions">
+        <span className="yarn-library-count" data-testid="text-yarn-count">
+          {yarns.length} {yarns.length === 1 ? 'yarn' : 'yarns'}
+        </span>
+        <YarnResetDialog count={yarns.length} disabled={!!storageError} onReset={() => {
+          const error = onReset();
+          if (!error) {
+            cancelEdit(); setQuery(''); setPendingDelete(null); setDeleteError(null); setAddError(null);
+          }
+          return error;
+        }} />
+        </div>
+      </div>
+      {storageError && <p className="yarn-library-error-banner" role="alert" data-testid="text-yarn-storage-error">{storageError}</p>}
+
+      <form className="yarn-library-panel yarn-library-add" onSubmit={submitAdd} noValidate>
+        <div className="yarn-library-field yarn-library-price-field">
+          <label htmlFor="yarn-denier-input">Denier</label>
+          <input id="yarn-denier-input" className="yarn-library-input" inputMode="decimal" value={denier}
+            onChange={(e) => { setDenier(e.target.value); setAddError(null); }}
+            placeholder="e.g. 300" data-testid="yarn-denier-input" />
+        </div>
+        <div className="yarn-library-field">
+          <label htmlFor="yarn-name-input">New yarn name</label>
+          <input
+            id="yarn-name-input"
+            className="yarn-library-input"
+            value={name}
+            onChange={(e) => { setName(formatYarnNameInput(e.target.value)); setAddError(null); }}
+            placeholder="e.g. Lichi Cream"
+            aria-invalid={addError ? true : undefined}
+            aria-describedby={addError ? 'yarn-add-error' : undefined}
+            autoComplete="off"
+            data-testid="yarn-name-input"
+          />
+          {addError && <p id="yarn-add-error" className="yarn-library-field-error" role="alert" data-testid="text-yarn-add-error">{addError}</p>}
+        </div>
+        <div className="yarn-library-field yarn-library-price-field">
+          <label htmlFor="yarn-rate-input">Rate (₹/kg)</label>
+          <input id="yarn-rate-input" className="yarn-library-input" inputMode="decimal" value={rate}
+            onChange={(e) => { setRate(e.target.value); setAddError(null); }}
+            placeholder="e.g. 200.00" data-testid="yarn-rate-input" />
+        </div>
+        <div className="yarn-library-field yarn-library-price-field">
+          <label htmlFor="yarn-gst-input">GST (%)</label>
+          <input id="yarn-gst-input" className="yarn-library-input" inputMode="decimal" value={gst}
+            onChange={(e) => { setGst(e.target.value); setAddError(null); }}
+            placeholder="e.g. 5" data-testid="yarn-gst-input" />
+        </div>
+        <div className="yarn-library-field yarn-library-price-field">
+          <label htmlFor="yarn-transportation-input">Transportation (₹/kg)</label>
+          <input id="yarn-transportation-input" className="yarn-library-input" inputMode="decimal" value={transportation}
+            onChange={e => { setTransportation(e.target.value); setAddError(null); }}
+            placeholder="Optional" data-testid="yarn-transportation-input" />
+        </div>
+        <div className="yarn-library-field yarn-library-price-field">
+          <label htmlFor="yarn-total-preview">Total Rate (₹/kg)</label>
+          <output id="yarn-total-preview" className="yarn-library-total" aria-live="polite" data-testid="yarn-total-preview">{previewTotal(rate, gst, transportation)}</output>
+        </div>
+        <button type="submit" className="yarn-library-btn yarn-library-btn-primary" disabled={!name.trim()} data-testid="yarn-add">
+          <Plus size={15} aria-hidden="true" /> Add yarn
+        </button>
+      </form>
+
+      <div className="yarn-library-search">
+        <Search size={15} aria-hidden="true" />
+        <input
+          className="yarn-library-input"
+          type="search"
+          aria-label="Search yarn names"
+          placeholder="Search yarn names"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          data-testid="yarn-search"
+        />
+      </div>
+
+      <div className="yarn-library-table-wrap">
+        {yarns.length === 0 ? (
+          <div className="yarn-library-empty" data-testid="yarn-empty">
+            <strong>No yarn names yet</strong>
+            Add the first name above to make it available in Designer.
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="yarn-library-empty" data-testid="yarn-no-results">
+            <strong>No matches</strong>
+            No yarn names contain "{query.trim()}".
+          </div>
+        ) : (
+          <table className="yarn-library-table" aria-label="Yarn names and prices">
+            <thead>
+              <tr>
+                <th scope="col" className="yarn-library-num">#</th>
+                <th scope="col">Denier</th>
+                <th scope="col">Yarn name</th>
+                <th scope="col">Rate (₹/kg)</th>
+                <th scope="col">GST (%)</th>
+                <th scope="col">Transportation (₹/kg)</th>
+                <th scope="col">Total Rate (₹/kg)</th>
+                <th scope="col" className="yarn-library-actions-col"><span className="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((y, index) => (
+                <tr key={y.id} data-testid={`row-yarn-${y.id}`}>
+                  <td className="yarn-library-num">{index + 1}</td>
+                  <td className="yarn-library-price">
+                    {editId === y.id ? <input className="yarn-library-input" aria-label={`Denier for ${y.name}`}
+                      inputMode="decimal" value={editDenier} onChange={(e) => { setEditDenier(e.target.value); setEditError(null); }}
+                      onKeyDown={editKey} data-testid={`input-yarn-denier-${y.id}`} />
+                      : <span data-testid={`text-yarn-denier-${y.id}`}>{y.denier === null ? 'Not set' : y.denier}</span>}
+                  </td>
+                  <td>
+                    {editId === y.id ? (
+                      <>
+                        <input
+                          className="yarn-library-input"
+                          aria-label={`Rename ${y.name}`}
+                          value={editName}
+                          autoFocus
+                          onChange={(e) => { setEditName(formatYarnNameInput(e.target.value)); setEditError(null); }}
+                          onKeyDown={editKey}
+                          aria-invalid={editError ? true : undefined}
+                          data-testid={`input-yarn-edit-${y.id}`}
+                        />
+                        {editError && <p className="yarn-library-field-error" role="alert">{editError}</p>}
+                      </>
+                    ) : (
+                      <span data-testid={`text-yarn-name-${y.id}`}>{formatYarnName(y.name)}</span>
+                    )}
+                  </td>
+                  <td className="yarn-library-price">
+                    {editId === y.id ? <input className="yarn-library-input" aria-label={`Rate for ${y.name} (₹/kg)`}
+                      inputMode="decimal" value={editRate} onChange={(e) => { setEditRate(e.target.value); setEditError(null); }}
+                      onKeyDown={editKey} data-testid={`input-yarn-rate-${y.id}`} /> : money(y.rate)}
+                  </td>
+                  <td className="yarn-library-price">
+                    {editId === y.id ? <input className="yarn-library-input" aria-label={`GST for ${y.name} (%)`}
+                      inputMode="decimal" value={editGst} onChange={(e) => { setEditGst(e.target.value); setEditError(null); }}
+                      onKeyDown={editKey} data-testid={`input-yarn-gst-${y.id}`} /> : y.gstPercent === null ? 'Not set' : y.gstPercent}
+                  </td>
+                  <td className="yarn-library-price">
+                    {editId === y.id ? <input className="yarn-library-input" aria-label={`Transportation for ${y.name} (₹/kg)`}
+                      inputMode="decimal" value={editTransportation} onChange={e => { setEditTransportation(e.target.value); setEditError(null); }}
+                      onKeyDown={editKey} data-testid={`input-yarn-transportation-${y.id}`} /> : <span data-testid={`text-yarn-transportation-${y.id}`}>{y.transportation == null ? '—' : money(y.transportation)}</span>}
+                  </td>
+                  <td className="yarn-library-price" data-testid={`text-yarn-total-${y.id}`}>
+                    {editId === y.id ? <output aria-live="polite">{previewTotal(editRate, editGst, editTransportation)}</output> : money(totalYarnRate(y))}
+                  </td>
+                  <td>
+                    <div className="yarn-library-actions">
+                      {editId === y.id ? (
+                        <>
+                          <button type="button" className="yarn-library-btn yarn-library-btn-primary" onClick={saveEdit} disabled={!editName.trim()} aria-label={`Save ${y.name}`} data-testid={`button-yarn-save-${y.id}`}><Check size={14} aria-hidden="true" /> Save</button>
+                          <button type="button" className="yarn-library-btn" onClick={cancelEdit} aria-label={`Cancel editing ${y.name}`} data-testid={`button-yarn-cancel-${y.id}`}><X size={14} aria-hidden="true" /> Cancel</button>
+                        </>
+                      ) : (
+                        <>
+                          <button type="button" className="yarn-library-btn" onClick={() => startEdit(y)} aria-label={`Edit ${y.name}`} data-testid={`button-yarn-edit-${y.id}`}><Pencil size={13} aria-hidden="true" /> Edit</button>
+                          <button type="button" className="yarn-library-btn yarn-library-btn-danger" onClick={(event) => { deleteTrigger.current = event.currentTarget; remove(y); }} aria-label={`Delete ${y.name}`} data-testid={`button-yarn-delete-${y.id}`}><Trash2 size={13} aria-hidden="true" /> Delete</button>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+      <YarnDeleteDialog
+        yarn={pendingDelete}
+        error={deleteError}
+        onCancel={() => { setPendingDelete(null); setDeleteError(null); }}
+        onConfirm={confirmDelete}
+        onRestoreFocus={() => {
+          if (deleteTrigger.current?.isConnected) deleteTrigger.current.focus();
+          else document.getElementById('yarn-name-input')?.focus();
+        }}
+      />
+    </section>
+  );
+}
+
+export default YarnLibrary;
+
+const previewTotal = (rate: string, gst: string, transportation = '') => {
+  const pricing = parseYarnPricing(rate, gst, transportation);
+  return typeof pricing === 'string' ? '—' : money(totalYarnRate(pricing));
+};

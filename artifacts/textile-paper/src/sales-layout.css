@@ -1,0 +1,32 @@
+.workspace-app.is-sales-designer { --workspace-beambar-height: 84px; }
+.workspace-app.is-sales .sales-section { padding-bottom: 80px; }
+.paper.sales-cost-paper .sheet-summary { width: 92.5%; }
+.paper.sales-cost-paper .sales-preview-summary { position: relative; width: 92.5%; }
+.sales-total-cost { position: absolute; left: 100%; top: 0; display: flex; justify-content: flex-end; align-items: flex-end; width: calc(100% * 7.5 / 92.5); height: 22.5px; padding: 0 3px; border-bottom: 1px solid #b9b9b4; font-size: 15px; font-weight: bold; line-height: 12px; color: #20345b; font-variant-numeric: tabular-nums; }
+.sales-cost-cell { color: #20345b; font-variant-numeric: tabular-nums; }
+.sales-cost-heading { color: #20345b; }
+.sales-pick-charge-line { position: relative; }
+.sales-pick-rate-cell { position: absolute; right: calc(100% + 8px); top: 0; display: flex; align-items: flex-end; justify-content: flex-end; width: 70px; height: 22.5px; padding: 0 3px; border: 1px solid #b9b9b4; font-weight: normal; text-align: right; }
+.sales-weaving-cost { position: absolute; left: 100%; top: 0; display: flex; align-items: flex-end; justify-content: flex-end; width: calc(100% * 7.5 / 92.5 / .54); height: 22.5px; padding: 0 3px; border-bottom: 1px solid #b9b9b4; color: #20345b; font-variant-numeric: tabular-nums; }
+.sales-pick-charge-line .paper-field { min-width: 0; }
+.sales-gst-row, .sales-fabric-cost-row { position: relative; }
+.sales-gst-input { gap: 3px; }
+.sales-gst-input .paper-field { min-width: 0; }
+.sales-gst-suffix { flex: 0 0 auto; }
+.sales-add-symbol { color: #6b7280; font-weight: bold; }
+.sales-fabric-cost-row, .sales-fabric-cost-row .sales-weaving-cost { color: #0077b6; font-weight: 800; }
+.sales-fabric-final { border-bottom: 2px solid #0077b6; font-weight: 900; }
+.sales-fabric-final > span:first-child { font-weight: 900; }
+.sales-fabric-final .sales-weaving-cost { font-weight: 900; }
+.sales-production-row { width: calc(100% * 100 / 92.5 / .54); margin-left: calc(-100% * .46 / .54); display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 5px 3px; color: #555; font-size: 13px; font-weight: 400; line-height: 18px; }
+.sales-production-row label { display: flex; align-items: center; gap: 5px; }
+.sales-production-row .paper-field { width: 76px; border-bottom: 1px solid #b9b9b4; font-weight: 400; }
+.sales-production-row output { min-width: 78px; text-align: right; font-weight: 400; }
+.sales-fabric-final .sales-weaving-cost { border-bottom: 2px solid #0077b6; }
+.sales-pick-defaults { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; font: 11px/1.5 Cambria, Georgia, serif; color: #52607d; margin: 8px 0; }
+.sales-pick-defaults details { position: relative; }
+.sales-pick-defaults summary { cursor: pointer; color: #20345b; border: 1px solid #b9c8dc; padding: 3px 7px; background: #f7faff; border-radius: 3px; }
+.sales-default-menu { width: 280px; max-width: 100%; padding: 10px; display: grid; gap: 5px; background: white; border: 1px solid #b9c8dc; box-shadow: 0 4px 15px #20345b25; }
+.sales-pricing-controls > p { margin: 4px 0; color: #991b1b; font-size: 12px; }
+.sales-default-menu p { margin: 0 0 4px; font-size: 11px; }
+.sales-default-menu .btn { white-space: normal; text-align: left; }

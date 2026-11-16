@@ -1,0 +1,20 @@
+appId: com.textilepaper.builder
+productName: Textile Paper Builder
+asar: true
+directories:
+  output: ../../generated-artifacts/windows-installer
+files:
+  - electron/main.cjs
+  - dist/public/**/*
+  - package.json
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true

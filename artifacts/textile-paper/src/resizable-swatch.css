@@ -1,0 +1,18 @@
+.swatch-edit-stage { position: relative; width: 648px; aspect-ratio: 648 / 470; margin-left: 10px; }
+.swatch-edit-stage .swatch-frame { position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; aspect-ratio: auto; }
+.swatch-edit-stage .swatch-frame:hover { filter: none; }
+.swatch-edit-stage .swatch-frame:focus-visible { outline: none; }
+.swatch-selection { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); outline: 1px solid #6585a3; pointer-events: none; }
+.swatch-handle { position: absolute; width: 9px; height: 9px; min-width: 0; padding: 0; border: 1px solid #6c7c8c; border-radius: 50%; background: white; transform: translate(-50%, -50%); pointer-events: auto; touch-action: none; }
+.swatch-handle:focus-visible { outline: 2px solid #427ec0; outline-offset: 3px; }
+.handle-top-left, .handle-bottom-right { cursor: nwse-resize; }
+.handle-top-right, .handle-bottom-left { cursor: nesw-resize; }
+.handle-top, .handle-bottom { cursor: ns-resize; }
+.handle-left, .handle-right { cursor: ew-resize; }
+.swatch-object-tools { display: flex; align-items: center; gap: 8px; min-height: 27px; margin: 9px 0 0 10px; color: #858a92; font: 12px Cambria, Georgia, serif; }
+.swatch-object-tools button { height: 25px; padding: 0 9px; border: 1px solid #d7dce5; border-radius: 4px; background: white; color: #52607d; font: inherit; cursor: pointer; }
+.swatch-object-tools button:focus-visible { outline: 2px solid #5785b7; outline-offset: 2px; }
+@media print {
+  .swatch-edit-stage { width: 95.7%; margin-left: 2.5mm; }
+  .swatch-edit-stage .swatch-frame { width: 100%; margin: 0; }
+}
