@@ -30,10 +30,14 @@ keep the reference limited to layout and visual direction.
 
 Make the sample paper large enough to see its contents, and use a rich,
 multicoloured ornamental Jacquard-style swatch rather than a subdued geometric
-diamond pattern.
+diamond pattern. Colours must be visibly bright and saturated, not dark,
+muted or antique-looking. Show 12 distinct original sample papers in a random
+order, with no repeat before all have appeared, a soft fade every five seconds,
+and automatic changes paused on hover.
 
-**Why:** The user asked for a larger paper and colours like the reference
-fabric after seeing the first original sample.
+**Why:** The user asked for a larger paper, then called even the original floral
+sample's colours dull and explicitly approved 12 bright, randomly changing
+sample papers with these behaviours.
 
 **How to apply:** Create original colourful artwork with the reference's
 general textile character; do not go back to copying the supplied photograph.

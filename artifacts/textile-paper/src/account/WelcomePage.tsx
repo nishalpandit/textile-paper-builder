@@ -48,7 +48,7 @@ export default function WelcomePage() {
             </div>
             <figure className="welcome-sheet">
               <SamplePaperPreview />
-              <figcaption>4-Weft sample sheet</figcaption>
+              <figcaption>12 original sample papers</figcaption>
             </figure>
           </div>
         </section>
