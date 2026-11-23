@@ -3,6 +3,7 @@ import { Link } from 'wouter';
 import './welcome.css';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const productTitle = 'Textile Paper Builder';
 
 export default function WelcomePage() {
   useEffect(() => {
@@ -37,7 +38,10 @@ export default function WelcomePage() {
           <div className="welcome-hero-inner">
             <div className="welcome-brand">
               <p className="welcome-eyebrow">Warp · Weft · Yarn · Costing</p>
-              <h1 className="welcome-title">Textile Paper <span>Builder</span></h1>
+              <h1 className="welcome-title">
+                <span className="welcome-title-text">{productTitle}</span>
+                <span className="welcome-title-shimmer" aria-hidden="true">{productTitle}</span>
+              </h1>
               <div className="welcome-rule" aria-hidden="true" />
               <p className="welcome-sub">Production papers for Jacquard design</p>
             </div>
