@@ -57,7 +57,7 @@ export default function WelcomePage() {
         </section>
 
         <section className="welcome-cta">
-          <Link href="/sign-up" className="welcome-start" data-testid="link-create-account">Get Started</Link>
+          <Link href="/terms" className="welcome-start" data-testid="link-create-account">Get Started</Link>
           <p className="welcome-meta">
             <span>Already have an account? <Link href="/sign-in" data-testid="link-login-inline">Sign In</Link></span>
           </p>
@@ -73,7 +73,7 @@ export default function WelcomePage() {
       <footer className="welcome-footer">
         <Link href="/sign-in" data-testid="link-footer-signin">Sign In</Link>
         <span aria-hidden="true">|</span>
-        <Link href="/sign-up" data-testid="link-footer-signup">Create Account</Link>
+        <Link href="/terms" data-testid="link-footer-signup">Create Account</Link>
         <p>© {new Date().getFullYear()} KING DESIGN STUDIO</p>
       </footer>
     </div>

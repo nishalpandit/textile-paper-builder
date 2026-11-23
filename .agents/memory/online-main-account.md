@@ -15,3 +15,27 @@ accounts should be online or limited to one computer.
 claim account portability means paper sync, cloud backup or data recovery.
 Do not silently assign existing papers to whichever account signs in first;
 existing installations contain valuable user work.
+
+Registration must go from Get Started to Terms & Conditions, then Continue
+to the Create your account form. Collect full name, email, phone, company /
+designer, optional GST number, billing address, city, state, pincode and country.
+Provide Other/manual entry for state and country. Require an 8+ character
+password with letters and numbers, matching confirmation, and explicit
+agreement to both Terms & Conditions and Privacy Policy.
+
+**Why:** The user supplied this registration sequence and field list for the
+online main account.
+
+**How to apply:** Keep this information associated with the online identity;
+it does not change the separate local-paper storage and sync boundary above.
+
+Treat the registration full name and business/contact information as
+application-profile data, not native authentication requirements.
+
+**Why:** This managed identity tenant rejected native first/last-name signup
+parameters because those fields were disabled. The requested full-name field
+must still work without changing the tenant's login configuration.
+
+**How to apply:** Use the app profile name consistently in web and desktop
+account displays, retain native-name support for older accounts, and never use
+self-editable profile metadata for roles, permissions or verified-phone claims.

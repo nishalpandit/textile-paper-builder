@@ -20,9 +20,12 @@ async function accountForSession(userId: string, sessionId: string) {
   if (user.banned || user.locked) return null;
   const email = user.emailAddresses.find(item => item.id === user.primaryEmailAddressId);
   if (!email || email.verification?.status !== "verified") return null;
+  // Profile metadata supplies display information only, never access rights.
+  const profileName = user.unsafeMetadata?.fullName;
   return {
     id: user.id,
-    name: [user.firstName, user.lastName].filter(Boolean).join(" ") || "Designer",
+    name: (typeof profileName === "string" ? profileName.trim().slice(0, 80) : "")
+      || [user.firstName, user.lastName].filter(Boolean).join(" ") || "Designer",
     email: email.emailAddress,
   };
 }

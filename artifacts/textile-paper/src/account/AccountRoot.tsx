@@ -9,6 +9,10 @@ import { connectDesignFileMainAccount } from '../design-files-client';
 import { CheckCircle2, HardDrive, Info, LogOut, MonitorSmartphone, RotateCcw, ShieldCheck } from 'lucide-react';
 import './account.css';
 import WelcomePage from './WelcomePage';
+import RegistrationForm from './RegistrationForm';
+import LegalPage from './LegalPage';
+import { useRegistration } from './useRegistration';
+import { registrationDisplayName } from './registration-model';
 
 const clerkPubKey = publishableKeyFromHost(
   window.location.hostname,
@@ -129,9 +133,9 @@ function isSafeCallback(url: string, port: number) {
 }
 
 /* ---------- Shared chrome ---------- */
-function Shell({ children }: { children: ReactNode }) {
+function Shell({ children, scrollable = false }: { children: ReactNode; scrollable?: boolean }) {
   return (
-    <div className="acct">
+    <div className={`acct${scrollable ? ' acct-scrollable' : ''}`}>
       <header className="acct-top">
         <Link href="/" className="acct-brand" data-testid="link-home">
           <img src={`${basePath}/account-logo.svg`} alt="" />
@@ -183,12 +187,23 @@ function SignInPage() {
   );
 }
 
-function SignUpPage() {
+function RegistrationDetails() {
+  const controller = useRegistration(postAuthUrl);
+  return <RegistrationForm controller={controller} />;
+}
+
+function SignUpPage({ hasViewedTerms }: { hasViewedTerms: boolean }) {
+  const { isLoaded, isSignedIn } = useAuth();
+  if (!isLoaded) return <Shell><Loading label="खाता सेवा खुल रही है..." /></Shell>;
+  if (isSignedIn) return <Redirect to={stripBase(postAuthUrl())} />;
+  // Keep Clerk's canonical callback subpaths working for existing flows.
+  const isCallback = window.location.pathname.replace(/\/$/, '') !== `${basePath}/sign-up`;
+  if (!isCallback && !hasViewedTerms) return <Redirect to="/terms" />;
   return (
-    <Shell>
-      <div className="acct-fade" style={{ width: '100%' }}>
+    <Shell scrollable>
+      {isCallback ? <div className="acct-fade" style={{ width: '100%' }}>
         <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} forceRedirectUrl={postAuthUrl()} />
-      </div>
+      </div> : <RegistrationDetails />}
     </Shell>
   );
 }
@@ -209,8 +224,9 @@ function ProfileForm() {
     setSaving(true); setError(null);
     try {
       const meta = { ...(user.unsafeMetadata ?? {}) } as Record<string, unknown>;
+      meta.fullName = name.trim().slice(0, 80);
       if (company.trim()) meta.company = company.trim(); else delete meta.company;
-      await user.update({ firstName: name.trim().slice(0, 80), unsafeMetadata: meta });
+      await user.update({ unsafeMetadata: meta });
     } catch {
       setError('प्रोफ़ाइल सेव नहीं हो सकी। इंटरनेट जाँचकर फिर से कोशिश करें।');
     } finally { setSaving(false); }
@@ -250,7 +266,7 @@ function SignedInGate({ children }: { children: ReactNode }) {
   if (!isLoaded) return <Shell><Loading label="खाता जाँचा जा रहा है..." /></Shell>;
   if (!isSignedIn) return <Redirect to="/" />;
   if (!user) return <Shell><Loading label="खाता जाँचा जा रहा है..." /></Shell>;
-  if (!user.firstName) return <ProfileForm />;
+  if (!registrationDisplayName(user)) return <ProfileForm />;
   return <>{children}</>;
 }
 
@@ -386,7 +402,7 @@ function DesktopConsent({ params }: { params: DesktopParams }) {
         <h2>इस कंप्यूटर के ऐप को अनुमति दें?</h2>
         <p>इंस्टॉल किया हुआ Textile Paper Builder आपके मुख्य खाते से लॉग इन करना चाहता है।</p>
         <dl className="acct-dl">
-          <dt>नाम</dt><dd data-testid="text-consent-name">{user?.firstName}</dd>
+          <dt>नाम</dt><dd data-testid="text-consent-name">{user ? registrationDisplayName(user) : ''}</dd>
           <dt>ईमेल</dt><dd data-testid="text-consent-email">{email}</dd>
           <dt>लोकल पोर्ट</dt><dd>{params.port}</dd>
         </dl>
@@ -449,6 +465,7 @@ function ClerkQueryClientCacheInvalidator() {
 
 function ClerkProviderWithRoutes({ children, queryClient }: { children: ReactNode; queryClient: QueryClient }) {
   const [, setLocation] = useLocation();
+  const [hasViewedTerms, setHasViewedTerms] = useState(false);
 
   return (
     <ClerkProvider
@@ -479,7 +496,14 @@ function ClerkProviderWithRoutes({ children, queryClient }: { children: ReactNod
         <Switch>
           <Route path="/" component={HomeRedirect} />
           <Route path="/sign-in/*?" component={SignInPage} />
-          <Route path="/sign-up/*?" component={SignUpPage} />
+          <Route path="/terms">
+            <Shell scrollable><LegalPage kind="terms" onContinue={() => {
+              setHasViewedTerms(true);
+              setLocation('/sign-up');
+            }} /></Shell>
+          </Route>
+          <Route path="/privacy"><Shell scrollable><LegalPage kind="privacy" /></Shell></Route>
+          <Route path="/sign-up/*?"><SignUpPage hasViewedTerms={hasViewedTerms} /></Route>
           <Route path="/workspace">
             <SignedInGate><WorkspaceInner>{children}</WorkspaceInner></SignedInGate>
           </Route>
