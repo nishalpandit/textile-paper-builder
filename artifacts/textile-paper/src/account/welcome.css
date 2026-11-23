@@ -47,13 +47,13 @@
 }
 .welcome-title-shimmer {
   position: absolute; inset: 0; display: block; pointer-events: none;
-  background: linear-gradient(105deg, transparent 43%, #abc6ff 48%, #ffffff 50%, #abc6ff 52%, transparent 57%);
+  background: linear-gradient(105deg, transparent 43%, #61b7e4 48%, #87ceeb 50%, #61b7e4 52%, transparent 57%);
   background-size: 300% 100%;
   background-position: 100% 0;
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: welcome-title-shine 4s ease-in-out infinite;
+  animation: welcome-title-shine 10s ease-in-out infinite;
 }
 .welcome-rule { width: min(100%, 42vw); height: 2px; margin: 1.1rem 0 .7rem;
   background: linear-gradient(90deg, hsl(var(--w-indigo)), hsl(var(--w-blue) / .5) 60%, transparent); transform-origin: left; animation: welcome-rule .9s .2s ease both; }
