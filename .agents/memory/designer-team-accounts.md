@@ -14,12 +14,14 @@ Only papers created within this software and any additional files uploaded
 alongside those papers are in scope for synchronization. The designer and their
 owning admin should have the same paper and attached files, so the admin does
 not have to request the same files again. This is not a backup of arbitrary
-computer folders. Whether admin edits must sync back to the designer still
-requires clarification.
+computer folders. Synchronization must work in both directions: changes saved
+by the admin must reach the designer, and changes saved by the designer must
+reach their admin.
 
 **Why:** The user described admins employing many designers and explicitly
 requested these controls to prevent costing confusion and maintain their work
-under the admin account.
+under the admin account. They explicitly confirmed that changes should reach
+both sides.
 
 **How to apply:** This is an explicit request for a new team-sharing and backup
 feature, separate from the earlier identity-only registration work. Preserve
