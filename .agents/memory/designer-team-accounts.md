@@ -6,6 +6,13 @@ description: Product requirements for designer credentials, shared yarn names an
 An admin user manages multiple designers working for them. In account settings,
 that admin creates each designer's account ID/name and password and grants access.
 Designers use their own assigned credentials, not the admin's login.
+These are user accounts inside the user's own Textile Paper Builder software.
+
+**Why:** When email-based login was raised, the user clarified, “हम अपने
+सॉफ्टवेयर की बात कर रहे हैं.”
+
+**How to apply:** Describe this as the software's own admin/designer account
+feature; do not confuse these customer accounts with Replit workspace accounts.
 
 Only yarn names from that admin's yarn library should be shared with their
 designers, not the rest of the library's costing data.
