@@ -13,10 +13,20 @@ background, and long explanatory bullets on the welcome page.
 professional and provided their other software's image to show the desired
 presentation.
 
-**How to apply:** Keep this direction focused on the first page. The reference
+**How to apply:** Keep the reference's hero layout focused on the first page. The reference
 belongs to another product; it is not permission to copy unverified AI,
 world-first, pricing, or free-trial claims or to change this product's name.
 Preserve the working login behavior and paper editor when changing presentation.
+
+Registration, Terms & Conditions and Privacy Policy must match the main
+website's colour combination and styling rather than use a separate theme.
+
+**Why:** The user liked the registration work but explicitly objected that its
+colours and style did not match the rest of the UI and said it must look
+professional.
+
+**How to apply:** Maintain the welcome page's shared brand styling through
+the account journey, while preserving its fields, validation and login behaviour.
 
 Use **KING DESIGN STUDIO** for the small studio label above the main title and
 the footer copyright owner, retaining each location's existing colour.
