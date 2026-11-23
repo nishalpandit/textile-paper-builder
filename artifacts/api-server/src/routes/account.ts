@@ -12,7 +12,7 @@ export const nativeAccountRouter: IRouter = Router();
 const base64url43 = /^[A-Za-z0-9_-]{43}$/;
 const day = 24 * 60 * 60_000;
 
-async function accountForSession(userId: string, sessionId: string) {
+export async function accountForSession(userId: string, sessionId: string) {
   const client = clerkClient;
   const session = await client.sessions.getSession(sessionId);
   if (session.status !== "active" || session.userId !== userId) return null;

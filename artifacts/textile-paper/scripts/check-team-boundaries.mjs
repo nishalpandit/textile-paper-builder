@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const require = createRequire(import.meta.url);
+const { build } = createRequire(require.resolve('vite/package.json'))('esbuild');
+const root = fileURLToPath(new URL('../', import.meta.url));
+const outfile = path.join(root, '.cache/team-boundaries-check.cjs');
+await build({
+  stdin: {
+    contents: `export * from './src/team-sync'; export * from './src/team-runtime';
+      export * from './src/yarn-library-store'; export * from './src/account-storage';
+      export { loadWorkspace } from './src/paper-workspace';`,
+    resolveDir: root, loader: 'ts',
+  },
+  outfile, bundle: true, platform: 'node', format: 'cjs', external: ['react'],
+  define: { 'import.meta.env': JSON.stringify({ BASE_URL: '/' }) },
+});
+const values = new Map();
+globalThis.localStorage = {
+  getItem: key => values.get(key) ?? null,
+  setItem: (key, value) => { values.set(key, value); },
+  removeItem: key => { values.delete(key); },
+  key: index => [...values.keys()][index] ?? null,
+  get length() { return values.size; },
+};
+globalThis.window = { addEventListener() {}, dispatchEvent() {} };
+const model = require(outfile);
+const archive = JSON.stringify({ version: 1, documents: [], activeId: null });
+localStorage.setItem('loom-paper-designs-v1', archive);
+localStorage.setItem('loom-paper-designs-v1:page-other', archive);
+localStorage.setItem('loom-workspace-beams-v1', JSON.stringify({ version: 1, beams: [] }));
+localStorage.setItem('loom-yarn-library-v1', JSON.stringify([{ name: 'Private Yarn', rate: 98765 }]));
+localStorage.setItem('textile-main-account-workspaces-v1', JSON.stringify({ accounts: {} }));
+localStorage.setItem('clerk-session-do-not-share', 'private');
+const captured = model.captureWorkspace();
+assert.equal(Object.keys(captured.values).length, 3);
+assert.ok(!JSON.stringify(captured).includes('98765'));
+assert.ok(!JSON.stringify(captured).includes('clerk-session'));
+assert.deepEqual(model.validateSnapshot(captured), captured);
+assert.throws(() => model.validateSnapshot({ version: 1, values: { 'loom-yarn-library-v1': '[]' } }));
+assert.throws(() => model.validateSnapshot({ version: 1, values: { 'loom-paper-designs-v1': '{"version":1,"documents":[{}],"activeId":null}' } }));
+assert.throws(() => model.validateSnapshot({ version: 1, values: { 'loom-sheet-v2': 'not JSON' } }));
+assert.equal(localStorage.getItem('loom-paper-designs-v1'), archive, 'invalid remote data must not change existing papers');
+model.replaceWorkspace({ version: 1, values: { 'loom-paper-designs-v1': archive } });
+assert.equal(localStorage.getItem('loom-paper-designs-v1:page-other'), null, 'remote deletion applies only to shared paper keys');
+assert.ok(localStorage.getItem('loom-yarn-library-v1').includes('98765'), 'private yarn rates survive workspace replacement');
+assert.equal(localStorage.getItem('clerk-session-do-not-share'), 'private');
+const row = id => ({ id, marker: '', yarn: '', denier: '', rxp: '', wpm: '', card: '' });
+const details = Object.fromEntries(['brand','date','designNo','width','warp','onLoomPick','designHeight','totalMeters','referenceWpm','referenceWeight','warpNote','weftWastage'].map(key => [key, '']));
+const sheet = {
+  blankTemplateVersion: 1, details: { ...details, weftTotalCard: null },
+  warpRows: [row('warp')], weftRows: [row('weft')], edgeRows: { selvedge: row('edge'), lino: row('lino') },
+  swatch: null, swatchScale: 1, swatchScaleY: 1, cellFormats: {},
+};
+const savedArchive = JSON.stringify({
+  version: 1, activeId: 'paper-one',
+  documents: [{ id: 'paper-one', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), sheet }],
+});
+const blankSnapshot = value => ({ version: 1, values: { 'loom-paper-designs-v1': archive, 'loom-sheet-v2': JSON.stringify(value) } });
+const otherBlank = { ...sheet, warpRows: [row('random-other-warp')], weftRows: [row('random-other-weft')], edgeRows: { selvedge: row('random-edge'), lino: row('random-lino') } };
+assert.deepEqual(model.validateSnapshot(blankSnapshot(sheet)), model.validateSnapshot(blankSnapshot(otherBlank)), 'empty row UUIDs must never cause repeated competing edits');
+model.replaceWorkspace(blankSnapshot(sheet));
+const readDraft = saved => saved ?? JSON.parse(localStorage.getItem('loom-sheet-v2'));
+const loadedDraft = model.loadWorkspace(readDraft, () => otherBlank, 'loom-paper-designs-v1');
+assert.equal(loadedDraft.workspace.sheet.warpRows[0].id, 'team-draft-warp-0', 'empty archive hydration retains the incoming draft instead of making new random IDs');
+const meaningfulDraft = { ...sheet, details: { ...sheet.details, designNo: 'DRAFT-KEPT' } };
+localStorage.setItem('loom-sheet-v2', JSON.stringify(meaningfulDraft));
+assert.equal(model.loadWorkspace(readDraft, () => otherBlank, 'loom-paper-designs-v1').workspace.sheet.details.designNo, 'DRAFT-KEPT', 'unarchived draft values survive reload and sync');
+localStorage.setItem('loom-paper-designs-v1', savedArchive);
+localStorage.setItem('loom-sheet-v2', JSON.stringify(sheet));
+const beforeHydration = model.captureWorkspace();
+assert.equal(beforeHydration.values['loom-sheet-v2'], undefined, 'a saved paper is synced from its archive, not a duplicate hydration cache');
+localStorage.setItem('loom-sheet-v2', JSON.stringify({ ...sheet, swatchScale: 0.9 }));
+assert.deepEqual(model.captureWorkspace(), beforeHydration, 'opening another viewer cannot create a competing edit just by rewriting the sheet cache');
+assert.equal(model.validateSnapshot({ version: 1, values: { ...beforeHydration.values, 'loom-sheet-v2': JSON.stringify(sheet) } }).values['loom-sheet-v2'], undefined);
+model.replaceWorkspace({ version: 1, values: {} });
+assert.equal(localStorage.getItem('loom-sheet-v2'), null, 'removed archives do not resurrect papers from a stale hydration cache');
+assert.ok(localStorage.getItem('loom-yarn-library-v1').includes('98765'));
+model.selectAccountWorkspace('test-owner', 'private');
+model.activateAccountWorkspace('test-owner');
+model.accountStorage.setItem('loom-paper-designs-v1', archive);
+model.setTeamContext({ id: 'test-designer', ownerId: 'test-owner', workspaceId: 'test-designer', role: 'designer', name: 'Test Designer' });
+model.setSharedYarnNames(['Shared Silk', 'Shared Cotton']);
+const library = model.loadLibrary();
+assert.deepEqual(library.yarns.map(yarn => yarn.name), ['Shared Silk', 'Shared Cotton']);
+assert.ok(library.yarns.every(yarn => yarn.denier === null && yarn.rate === null && yarn.gstPercent === null && yarn.transportation === null));
+assert.equal(library.storageError, null);
+assert.equal(model.applyLibraryYarn({ yarn: '', denier: '150' }, 'Shared Silk', library.yarns).denier, '150', 'shared names cannot clear the designer paper denier');
+assert.equal(model.accountStorage.getItem('loom-yarn-library-v1'), null, 'designer mode must not seed default pricing into shared library');
+assert.ok(localStorage.getItem('loom-yarn-library-v1').includes('98765'), 'reading shared names leaves legacy pricing untouched');
+model.selectAccountWorkspace('other-owner', 'private');
+model.activateAccountWorkspace('other-owner');
+assert.deepEqual(model.captureWorkspace().values, {}, 'another account never inherits the first account papers');
+assert.equal(model.getAccountWorkspaceChoice('unselected-owner'), null);
+assert.throws(() => model.activateAccountWorkspace('unselected-owner'));
+console.log('PASS: paper-only snapshot whitelist, invalid-data protection, safe remote deletion, untouched private pricing/auth, designer names-only library, and isolated explicit account ownership.');

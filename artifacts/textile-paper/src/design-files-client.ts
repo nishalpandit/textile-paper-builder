@@ -1,4 +1,7 @@
 import { accountStorage as localStorage } from './account-storage';
+import { getTeamContext } from './team-runtime';
+import { deleteSharedDesignFile, listSharedDesignFiles, sharedDesignFileUrl, uploadTeamBlob } from './team-files';
+import { logoutDesigner } from '@workspace/api-client-react';
 export type DesignFile = {
   id: string; name: string; size: number; contentType: string; createdAt: string; previewable: boolean;
 };
@@ -119,9 +122,12 @@ async function saveLocalDesignFile(paperId: string, file: File): Promise<DesignF
 }
 
 export function designFileUrl(paperId: string, fileId: string, mode: 'download' | 'preview') {
+  if (getTeamContext()) return sharedDesignFileUrl(fileId);
   return `${apiRoot}/design-files/${encodeURIComponent(paperId)}/${encodeURIComponent(fileId)}/${mode}`;
 }
 export function designFileLoginUrl() {
+  const team = getTeamContext();
+  if (team) return `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${team.role === 'designer' ? 'designer-sign-in' : 'sign-in'}`;
   return `${apiRoot}/login?returnTo=${encodeURIComponent(import.meta.env.BASE_URL)}`;
 }
 export function validateDesignFile(file: Pick<File, 'name' | 'size'>): string | null {
@@ -144,6 +150,8 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return response.status === 204 ? undefined as T : await response.json() as T;
 }
 export async function getDesignFileUser(signal?: AbortSignal): Promise<FileUser | null> {
+  const team = getTeamContext();
+  if (team) return { id: `team:${team.ownerId}:${team.workspaceId}`, name: team.name };
   if (isDesktopMode) {
     if (typeof window !== 'undefined' && window.textileAccount) {
       const state = await window.textileAccount.getState();
@@ -155,6 +163,11 @@ export async function getDesignFileUser(signal?: AbortSignal): Promise<FileUser 
   return (await request<{ user: FileUser | null }>('/auth/user', { signal })).user;
 }
 export async function logoutDesignFileUser() {
+  if (getTeamContext()?.role === 'designer') {
+    await logoutDesigner();
+    window.location.assign(import.meta.env.BASE_URL);
+    return;
+  }
   if (isDesktopMode) {
     if (typeof window !== 'undefined' && window.textileAccount) {
       await window.textileAccount.signOut();
@@ -168,10 +181,12 @@ export async function logoutDesignFileUser() {
 }
 const paperPath = (paperId: string) => `/design-files/${encodeURIComponent(paperId)}`;
 export async function listDesignFiles(paperId: string, signal?: AbortSignal): Promise<DesignFile[]> {
+  if (getTeamContext()) return listSharedDesignFiles(paperId, signal);
   if (isDesktopMode) return listLocalDesignFiles(paperId);
   return (await request<{ files: DesignFile[] }>(paperPath(paperId), { signal })).files;
 }
 export async function deleteDesignFile(paperId: string, fileId: string) {
+  if (getTeamContext()) { await deleteSharedDesignFile(fileId); return; }
   if (isDesktopMode) {
     const db = await openLocalFilesDb();
     await new Promise<void>((resolve, reject) => {
@@ -191,6 +206,11 @@ export async function deleteDesignFile(paperId: string, fileId: string) {
   await request(`${paperPath(paperId)}/${encodeURIComponent(fileId)}`, { method: 'DELETE' });
 }
 export async function deletePaperDesignFiles(paperId: string) {
+  if (getTeamContext()) {
+    const files = await listSharedDesignFiles(paperId);
+    for (const file of files) await deleteSharedDesignFile(file.id);
+    return;
+  }
   if (isDesktopMode) {
     const db = await openLocalFilesDb();
     await new Promise<void>((resolve, reject) => {
@@ -212,6 +232,8 @@ export async function uploadDesignFile(
 ): Promise<DesignFile> {
   const invalid = validateDesignFile(file);
   if (invalid) throw new Error(invalid);
+  const team = getTeamContext();
+  if (team) return uploadTeamBlob(team, file, file.name, 'attachment', paperId, signal, onProgress);
   if (isDesktopMode) {
     if (signal.aborted) throw new DOMException('Upload cancelled', 'AbortError');
     const saved = await saveLocalDesignFile(paperId, file);

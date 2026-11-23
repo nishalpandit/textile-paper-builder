@@ -5,6 +5,150 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type TeamIdentityRole = typeof TeamIdentityRole[keyof typeof TeamIdentityRole];
+
+
+export const TeamIdentityRole = {
+  admin: 'admin',
+  designer: 'designer',
+} as const;
+
+export interface TeamIdentity {
+  id: string;
+  ownerId: string;
+  workspaceId: string;
+  name: string;
+  role: TeamIdentityRole;
+}
+
+export interface DesignerCredentials {
+  /**
+     * @minLength 3
+     * @maxLength 64
+     */
+  loginId: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  password: string;
+}
+
+export interface DesignerInput {
+  /** @pattern ^[a-zA-Z][a-zA-Z0-9._-]{2,63}$ */
+  loginId: string;
+  /**
+     * @minLength 2
+     * @maxLength 80
+     */
+  name: string;
+  /**
+     * @minLength 8
+     * @maxLength 128
+     * @pattern ^(?=.*[A-Za-z])(?=.*[0-9]).+$
+     */
+  password: string;
+}
+
+export interface DesignerUpdate {
+  /**
+     * @minLength 2
+     * @maxLength 80
+     */
+  name?: string;
+  /**
+     * @minLength 8
+     * @maxLength 128
+     * @pattern ^(?=.*[A-Za-z])(?=.*[0-9]).+$
+     */
+  password?: string;
+  disabled?: boolean;
+}
+
+export interface TeamDesigner {
+  id: string;
+  loginId: string;
+  name: string;
+  disabled: boolean;
+  createdAt: string;
+}
+
+export interface YarnNamesInput {
+  /**
+     * @maxItems 10000
+     * @items.minLength 1
+     * @items.maxLength 200
+     */
+  names: string[];
+}
+
+export interface CloudWorkspace {
+  /** @minimum 0 */
+  revision: number;
+  /** @nullable */
+  assetId: string | null;
+  /** @nullable */
+  updatedAt: string | null;
+}
+
+export interface WorkspaceRevisionInput {
+  /** @minimum 0 */
+  expectedRevision: number;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  assetId: string;
+}
+
+export type TeamUploadInputKind = typeof TeamUploadInputKind[keyof typeof TeamUploadInputKind];
+
+
+export const TeamUploadInputKind = {
+  snapshot: 'snapshot',
+  attachment: 'attachment',
+} as const;
+
+export interface TeamUploadInput {
+  kind: TeamUploadInputKind;
+  /**
+     * @minLength 1
+     * @maxLength 400
+     */
+  paperId?: string;
+  /**
+     * @minLength 1
+     * @maxLength 255
+     */
+  name: string;
+  /**
+     * @minimum 1
+     * @maximum 157286400
+     */
+  size: number;
+  /**
+     * @minLength 1
+     * @maxLength 150
+     */
+  contentType: string;
+}
+
+export interface TeamFile {
+  id: string;
+  /** @nullable */
+  paperId: string | null;
+  name: string;
+  size: number;
+  contentType: string;
+  createdAt: string;
+  previewable: boolean;
+}
+
+export interface TeamUploadReservation {
+  id: string;
+  uploadUrl: string;
+}
+
 export interface MainAccount {
   id: string;
   name: string;

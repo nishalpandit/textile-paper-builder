@@ -5,6 +5,7 @@ import { shadcn } from '@clerk/themes';
 import { Switch, Route, Redirect, Link, useLocation, useSearch, Router as WouterRouter } from 'wouter';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { getMainAccount, getGetMainAccountQueryKey, useAuthorizeDesktop, useGetMainAccount } from '@workspace/api-client-react';
+import { logoutDesigner, useGetTeamIdentity } from '@workspace/api-client-react';
 import { connectDesignFileMainAccount } from '../design-files-client';
 import { CheckCircle2, HardDrive, Info, LogOut, MonitorSmartphone, RotateCcw, ShieldCheck } from 'lucide-react';
 import './account.css';
@@ -13,6 +14,7 @@ import RegistrationForm from './RegistrationForm';
 import LegalPage from './LegalPage';
 import { useRegistration } from './useRegistration';
 import { registrationDisplayName } from './registration-model';
+import DesignerSignIn from './DesignerSignIn';
 
 const clerkPubKey = publishableKeyFromHost(
   window.location.hostname,
@@ -151,7 +153,7 @@ function LocalNote() {
   return (
     <div className="acct-note" data-testid="text-local-note">
       <HardDrive size={18} aria-hidden />
-      <span>यही खाता दूसरे कंप्यूटर पर भी लॉग इन के लिए चलेगा। लेकिन आपके पेपर और डिज़ाइन फ़ाइलें उसी कंप्यूटर पर सेव रहती हैं — वे सिंक या क्लाउड में बैकअप <strong>नहीं</strong> होतीं।</span>
+      <span>यही खाता दूसरे कंप्यूटर पर भी चलेगा। अपने वर्कस्पेस का सिंक चालू करके पेपर ऑनलाइन साझा करें। पुराने लोकल पेपर आपकी अनुमति के बिना नहीं जोड़े जाएँगे।</span>
     </div>
   );
 }
@@ -167,8 +169,10 @@ function Loading({ label }: { label: string }) {
 
 /* ---------- Pages ---------- */
 function HomeRedirect() {
-  const { isLoaded } = useAuth();
+  const { isLoaded, isSignedIn } = useAuth();
+  const team = useGetTeamIdentity({ query: { enabled: isLoaded && !isSignedIn, retry: false, staleTime: 30_000 } });
   if (!isLoaded) return <Shell><Loading label="खाता सेवा खुल रही है..." /></Shell>;
+  if (!isSignedIn && team.data?.role === 'designer') return <Redirect to="/workspace" />;
   return (
     <>
       <Show when="signed-in"><Redirect to="/workspace" /></Show>
@@ -182,6 +186,7 @@ function SignInPage() {
     <Shell>
       <div className="acct-fade" style={{ width: '100%' }}>
         <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} forceRedirectUrl={postAuthUrl()} />
+        <p style={{ textAlign: 'center', marginTop: 18 }}><Link href="/designer-sign-in">एडमिन से मिली आईडी है? डिज़ाइनर लॉग इन</Link></p>
       </div>
     </Shell>
   );
@@ -311,7 +316,7 @@ function WorkspaceInner({ children }: { children: ReactNode }) {
     );
   }
   return (
-    <>
+    <div className="team-account-frame">
       <div className="acct-bar">
         <div className="acct-bar-id">
           <img src={`${basePath}/account-logo.svg`} alt="" width={20} height={20} />
@@ -321,8 +326,44 @@ function WorkspaceInner({ children }: { children: ReactNode }) {
         <LogoutButton />
       </div>
       {children}
-    </>
+    </div>
   );
+}
+
+function DesignerWorkspaceFrame({ children }: { children: ReactNode }) {
+  const account = useGetTeamIdentity({ query: { retry: false, staleTime: 30_000 } });
+  const queryClient = useQueryClient();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  if (account.isLoading) return <Shell><Loading label="डिज़ाइनर अकाउंट जाँचा जा रहा है…" /></Shell>;
+  if ((account.error as { status?: number } | null)?.status === 401) return <Redirect to="/designer-sign-in" />;
+  if (!account.data || account.data.role !== 'designer') return <Shell><div className="acct-card">
+    <p role="alert">डिज़ाइनर अकाउंट की पुष्टि नहीं हुई। लोकल पेपर नहीं बदले गए हैं।</p>
+    <button onClick={() => void account.refetch()}>फिर कोशिश करें</button>
+    <Link href="/designer-sign-in">डिज़ाइनर लॉग इन</Link>
+  </div></Shell>;
+  const logout = async () => {
+    setPending(true); setError('');
+    try {
+      await logoutDesigner();
+      queryClient.clear();
+      window.location.assign(basePath || '/');
+    } catch { setError('लॉग आउट नहीं हुआ। इंटरनेट जाँचें और फिर कोशिश करें।'); setPending(false); }
+  };
+  return <div className="team-account-frame">
+    <div className="acct-bar">
+      <span>{account.data.name} · डिज़ाइनर अकाउंट</span>
+      <button disabled={pending} onClick={() => void logout()}>{pending ? 'लॉग आउट…' : 'लॉग आउट'}</button>
+      {error && <span role="alert">{error}</span>}
+    </div>
+    {children}
+  </div>;
+}
+function WorkspaceAccess({ children }: { children: ReactNode }) {
+  const { isLoaded, isSignedIn } = useAuth();
+  if (!isLoaded) return <Shell><Loading label="खाता जाँचा जा रहा है…" /></Shell>;
+  if (isSignedIn) return <SignedInGate><WorkspaceInner>{children}</WorkspaceInner></SignedInGate>;
+  return <DesignerWorkspaceFrame>{children}</DesignerWorkspaceFrame>;
 }
 
 function DesktopConnect() {
@@ -496,6 +537,7 @@ function ClerkProviderWithRoutes({ children, queryClient }: { children: ReactNod
         <Switch>
           <Route path="/" component={HomeRedirect} />
           <Route path="/sign-in/*?" component={SignInPage} />
+          <Route path="/designer-sign-in" component={DesignerSignIn} />
           <Route path="/terms">
             <Shell scrollable><LegalPage kind="terms" onContinue={() => {
               setHasViewedTerms(true);
@@ -505,7 +547,7 @@ function ClerkProviderWithRoutes({ children, queryClient }: { children: ReactNod
           <Route path="/privacy"><Shell scrollable><LegalPage kind="privacy" /></Shell></Route>
           <Route path="/sign-up/*?"><SignUpPage hasViewedTerms={hasViewedTerms} /></Route>
           <Route path="/workspace">
-            <SignedInGate><WorkspaceInner>{children}</WorkspaceInner></SignedInGate>
+            <WorkspaceAccess>{children}</WorkspaceAccess>
           </Route>
           <Route path="/desktop-connect" component={DesktopConnect} />
           <Route component={NotFound} />

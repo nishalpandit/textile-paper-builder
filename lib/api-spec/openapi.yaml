@@ -13,6 +13,182 @@ tags:
   - name: account
     description: Main account and Windows sign-in operations
 paths:
+  /team/identity:
+    get:
+      operationId: getTeamIdentity
+      responses:
+        "200":
+          description: Verified team identity
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamIdentity" }
+        "401": { description: Sign-in required }
+  /team/designer-login:
+    post:
+      operationId: loginDesigner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DesignerCredentials" }
+      responses:
+        "200":
+          description: Designer session created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamIdentity" }
+        "401": { description: Incorrect credentials }
+        "429": { description: Too many attempts }
+  /team/designer-logout:
+    post:
+      operationId: logoutDesigner
+      responses:
+        "204": { description: Designer session ended }
+  /team/designers:
+    get:
+      operationId: listTeamDesigners
+      responses:
+        "200":
+          description: Only this administrator's designers
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/TeamDesigner" } }
+    post:
+      operationId: createTeamDesigner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DesignerInput" }
+      responses:
+        "201":
+          description: Designer created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamDesigner" }
+        "409": { description: Login ID unavailable }
+  /team/designers/{designerId}:
+    parameters:
+      - { in: path, name: designerId, required: true, schema: { type: string } }
+    patch:
+      operationId: updateTeamDesigner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DesignerUpdate" }
+      responses:
+        "200":
+          description: Name, password or access updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamDesigner" }
+  /team/yarn-names:
+    get:
+      operationId: getTeamYarnNames
+      responses:
+        "200":
+          description: Names only, never prices or other yarn details
+          content:
+            application/json:
+              schema: { type: array, items: { type: string } }
+    put:
+      operationId: publishTeamYarnNames
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/YarnNamesInput" }
+      responses:
+        "200":
+          description: Published names
+          content:
+            application/json:
+              schema: { type: array, items: { type: string } }
+  /team/workspaces/{workspaceId}:
+    parameters:
+      - { $ref: "#/components/parameters/TeamWorkspaceId" }
+    get:
+      operationId: getTeamWorkspace
+      responses:
+        "200":
+          description: Current workspace revision
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CloudWorkspace" }
+    put:
+      operationId: saveTeamWorkspace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WorkspaceRevisionInput" }
+      responses:
+        "200":
+          description: Revision saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CloudWorkspace" }
+        "409": { description: Workspace changed; preserve both copies and resolve the conflict }
+  /team/workspaces/{workspaceId}/versions:
+    parameters:
+      - { $ref: "#/components/parameters/TeamWorkspaceId" }
+    get:
+      operationId: listTeamWorkspaceVersions
+      responses:
+        "200":
+          description: Saved paper revisions
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/CloudWorkspace" } }
+  /team/workspaces/{workspaceId}/assets:
+    parameters:
+      - { $ref: "#/components/parameters/TeamWorkspaceId" }
+    get:
+      operationId: listTeamFiles
+      responses:
+        "200":
+          description: Paper attachments in this workspace
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/TeamFile" } }
+    post:
+      operationId: reserveTeamUpload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TeamUploadInput" }
+      responses:
+        "201":
+          description: Private direct upload reservation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamUploadReservation" }
+  /team/workspaces/{workspaceId}/assets/{assetId}/complete:
+    parameters:
+      - { $ref: "#/components/parameters/TeamWorkspaceId" }
+      - { $ref: "#/components/parameters/TeamAssetId" }
+    post:
+      operationId: completeTeamUpload
+      responses:
+        "200":
+          description: Uploaded bytes verified
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamFile" }
+  /team/workspaces/{workspaceId}/assets/{assetId}:
+    parameters:
+      - { $ref: "#/components/parameters/TeamWorkspaceId" }
+      - { $ref: "#/components/parameters/TeamAssetId" }
+    get:
+      operationId: downloadTeamAsset
+      responses:
+        "200": { description: Private file stream after workspace authorization }
+    delete:
+      operationId: removeTeamFile
+      responses:
+        "204": { description: "Attachment removed; saved paper revisions retained" }
   /account/me:
     get:
       operationId: getMainAccount
@@ -111,11 +287,97 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
 components:
+  parameters:
+    TeamWorkspaceId:
+      { in: path, name: workspaceId, required: true, schema: { type: string, minLength: 1, maxLength: 100 } }
+    TeamAssetId:
+      { in: path, name: assetId, required: true, schema: { type: string, minLength: 1, maxLength: 100 } }
   securitySchemes:
     desktopBearer:
       type: http
       scheme: bearer
   schemas:
+    TeamIdentity:
+      type: object
+      required: [id, ownerId, workspaceId, name, role]
+      properties:
+        id: { type: string }
+        ownerId: { type: string }
+        workspaceId: { type: string }
+        name: { type: string }
+        role: { type: string, enum: [admin, designer] }
+    DesignerCredentials:
+      type: object
+      required: [loginId, password]
+      properties:
+        loginId: { type: string, minLength: 3, maxLength: 64 }
+        password: { type: string, minLength: 1, maxLength: 128 }
+    DesignerInput:
+      type: object
+      required: [loginId, name, password]
+      properties:
+        loginId: { type: string, pattern: "^[a-zA-Z][a-zA-Z0-9._-]{2,63}$" }
+        name: { type: string, minLength: 2, maxLength: 80 }
+        password: { type: string, minLength: 8, maxLength: 128, pattern: "^(?=.*[A-Za-z])(?=.*[0-9]).+$" }
+    DesignerUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 2, maxLength: 80 }
+        password: { type: string, minLength: 8, maxLength: 128, pattern: "^(?=.*[A-Za-z])(?=.*[0-9]).+$" }
+        disabled: { type: boolean }
+    TeamDesigner:
+      type: object
+      required: [id, loginId, name, disabled, createdAt]
+      properties:
+        id: { type: string }
+        loginId: { type: string }
+        name: { type: string }
+        disabled: { type: boolean }
+        createdAt: { type: string }
+    YarnNamesInput:
+      type: object
+      required: [names]
+      properties:
+        names: { type: array, maxItems: 10000, items: { type: string, minLength: 1, maxLength: 200 } }
+    CloudWorkspace:
+      type: object
+      required: [revision, assetId, updatedAt]
+      properties:
+        revision: { type: integer, minimum: 0 }
+        assetId: { type: [string, "null"] }
+        updatedAt: { type: [string, "null"] }
+    WorkspaceRevisionInput:
+      type: object
+      required: [expectedRevision, assetId]
+      properties:
+        expectedRevision: { type: integer, minimum: 0 }
+        assetId: { type: string, minLength: 1, maxLength: 100 }
+    TeamUploadInput:
+      type: object
+      required: [kind, name, size, contentType]
+      properties:
+        kind: { type: string, enum: [snapshot, attachment] }
+        paperId: { type: string, minLength: 1, maxLength: 400 }
+        name: { type: string, minLength: 1, maxLength: 255 }
+        size: { type: integer, minimum: 1, maximum: 157286400 }
+        contentType: { type: string, minLength: 1, maxLength: 150 }
+    TeamFile:
+      type: object
+      required: [id, paperId, name, size, contentType, createdAt, previewable]
+      properties:
+        id: { type: string }
+        paperId: { type: [string, "null"] }
+        name: { type: string }
+        size: { type: integer }
+        contentType: { type: string }
+        createdAt: { type: string }
+        previewable: { type: boolean }
+    TeamUploadReservation:
+      type: object
+      required: [id, uploadUrl]
+      properties:
+        id: { type: string }
+        uploadUrl: { type: string }
     MainAccount:
       type: object
       required: [id, name, email]

@@ -8,6 +8,293 @@
 import * as zod from 'zod';
 
 
+export const GetTeamIdentityResponse = zod.object({
+  "id": zod.string(),
+  "ownerId": zod.string(),
+  "workspaceId": zod.string(),
+  "name": zod.string(),
+  "role": zod.enum(['admin', 'designer'])
+})
+
+
+export const loginDesignerBodyLoginIdMin = 3;
+export const loginDesignerBodyLoginIdMax = 64;
+
+export const loginDesignerBodyPasswordMax = 128;
+
+
+
+export const LoginDesignerBody = zod.object({
+  "loginId": zod.string().min(loginDesignerBodyLoginIdMin).max(loginDesignerBodyLoginIdMax),
+  "password": zod.string().min(1).max(loginDesignerBodyPasswordMax)
+})
+
+export const LoginDesignerResponse = zod.object({
+  "id": zod.string(),
+  "ownerId": zod.string(),
+  "workspaceId": zod.string(),
+  "name": zod.string(),
+  "role": zod.enum(['admin', 'designer'])
+})
+
+
+export const LogoutDesignerResponse = zod.void()
+
+
+export const ListTeamDesignersResponseItem = zod.object({
+  "id": zod.string(),
+  "loginId": zod.string(),
+  "name": zod.string(),
+  "disabled": zod.boolean(),
+  "createdAt": zod.string()
+})
+export const ListTeamDesignersResponse = zod.array(ListTeamDesignersResponseItem)
+
+
+export const createTeamDesignerBodyLoginIdRegExp = new RegExp('^[a-zA-Z][a-zA-Z0-9._-]{2,63}$');
+export const createTeamDesignerBodyNameMin = 2;
+export const createTeamDesignerBodyNameMax = 80;
+
+export const createTeamDesignerBodyPasswordMin = 8;
+export const createTeamDesignerBodyPasswordMax = 128;
+
+
+export const createTeamDesignerBodyPasswordRegExp = new RegExp('^(?=.*[A-Za-z])(?=.*[0-9]).+$');
+
+
+export const CreateTeamDesignerBody = zod.object({
+  "loginId": zod.string().regex(createTeamDesignerBodyLoginIdRegExp),
+  "name": zod.string().min(createTeamDesignerBodyNameMin).max(createTeamDesignerBodyNameMax),
+  "password": zod.string().min(createTeamDesignerBodyPasswordMin).max(createTeamDesignerBodyPasswordMax).regex(createTeamDesignerBodyPasswordRegExp)
+})
+
+export const CreateTeamDesignerResponse = zod.object({
+  "id": zod.string(),
+  "loginId": zod.string(),
+  "name": zod.string(),
+  "disabled": zod.boolean(),
+  "createdAt": zod.string()
+})
+
+
+export const UpdateTeamDesignerParams = zod.object({
+  "designerId": zod.coerce.string()
+})
+
+export const updateTeamDesignerBodyNameMin = 2;
+export const updateTeamDesignerBodyNameMax = 80;
+
+export const updateTeamDesignerBodyPasswordMin = 8;
+export const updateTeamDesignerBodyPasswordMax = 128;
+
+
+export const updateTeamDesignerBodyPasswordRegExp = new RegExp('^(?=.*[A-Za-z])(?=.*[0-9]).+$');
+
+
+export const UpdateTeamDesignerBody = zod.object({
+  "name": zod.string().min(updateTeamDesignerBodyNameMin).max(updateTeamDesignerBodyNameMax).optional(),
+  "password": zod.string().min(updateTeamDesignerBodyPasswordMin).max(updateTeamDesignerBodyPasswordMax).regex(updateTeamDesignerBodyPasswordRegExp).optional(),
+  "disabled": zod.boolean().optional()
+})
+
+export const UpdateTeamDesignerResponse = zod.object({
+  "id": zod.string(),
+  "loginId": zod.string(),
+  "name": zod.string(),
+  "disabled": zod.boolean(),
+  "createdAt": zod.string()
+})
+
+
+export const GetTeamYarnNamesResponseItem = zod.string()
+export const GetTeamYarnNamesResponse = zod.array(GetTeamYarnNamesResponseItem)
+
+
+export const publishTeamYarnNamesBodyNamesItemMax = 200;
+
+export const publishTeamYarnNamesBodyNamesMax = 10000;
+
+
+
+export const PublishTeamYarnNamesBody = zod.object({
+  "names": zod.array(zod.string().min(1).max(publishTeamYarnNamesBodyNamesItemMax)).max(publishTeamYarnNamesBodyNamesMax)
+})
+
+export const PublishTeamYarnNamesResponseItem = zod.string()
+export const PublishTeamYarnNamesResponse = zod.array(PublishTeamYarnNamesResponseItem)
+
+
+export const getTeamWorkspacePathWorkspaceIdMax = 100;
+
+
+
+export const GetTeamWorkspaceParams = zod.object({
+  "workspaceId": zod.coerce.string().min(1).max(getTeamWorkspacePathWorkspaceIdMax)
+})
+
+export const getTeamWorkspaceResponseRevisionMin = 0;
+
+
+
+export const GetTeamWorkspaceResponse = zod.object({
+  "revision": zod.number().int().min(getTeamWorkspaceResponseRevisionMin),
+  "assetId": zod.string().nullable(),
+  "updatedAt": zod.string().nullable()
+})
+
+
+export const saveTeamWorkspacePathWorkspaceIdMax = 100;
+
+
+
+export const SaveTeamWorkspaceParams = zod.object({
+  "workspaceId": zod.coerce.string().min(1).max(saveTeamWorkspacePathWorkspaceIdMax)
+})
+
+export const saveTeamWorkspaceBodyExpectedRevisionMin = 0;
+
+export const saveTeamWorkspaceBodyAssetIdMax = 100;
+
+
+
+export const SaveTeamWorkspaceBody = zod.object({
+  "expectedRevision": zod.number().int().min(saveTeamWorkspaceBodyExpectedRevisionMin),
+  "assetId": zod.string().min(1).max(saveTeamWorkspaceBodyAssetIdMax)
+})
+
+export const saveTeamWorkspaceResponseRevisionMin = 0;
+
+
+
+export const SaveTeamWorkspaceResponse = zod.object({
+  "revision": zod.number().int().min(saveTeamWorkspaceResponseRevisionMin),
+  "assetId": zod.string().nullable(),
+  "updatedAt": zod.string().nullable()
+})
+
+
+export const listTeamWorkspaceVersionsPathWorkspaceIdMax = 100;
+
+
+
+export const ListTeamWorkspaceVersionsParams = zod.object({
+  "workspaceId": zod.coerce.string().min(1).max(listTeamWorkspaceVersionsPathWorkspaceIdMax)
+})
+
+export const listTeamWorkspaceVersionsResponseRevisionMin = 0;
+
+
+
+export const ListTeamWorkspaceVersionsResponseItem = zod.object({
+  "revision": zod.number().int().min(listTeamWorkspaceVersionsResponseRevisionMin),
+  "assetId": zod.string().nullable(),
+  "updatedAt": zod.string().nullable()
+})
+export const ListTeamWorkspaceVersionsResponse = zod.array(ListTeamWorkspaceVersionsResponseItem)
+
+
+export const listTeamFilesPathWorkspaceIdMax = 100;
+
+
+
+export const ListTeamFilesParams = zod.object({
+  "workspaceId": zod.coerce.string().min(1).max(listTeamFilesPathWorkspaceIdMax)
+})
+
+export const ListTeamFilesResponseItem = zod.object({
+  "id": zod.string(),
+  "paperId": zod.string().nullable(),
+  "name": zod.string(),
+  "size": zod.number().int(),
+  "contentType": zod.string(),
+  "createdAt": zod.string(),
+  "previewable": zod.boolean()
+})
+export const ListTeamFilesResponse = zod.array(ListTeamFilesResponseItem)
+
+
+export const reserveTeamUploadPathWorkspaceIdMax = 100;
+
+
+
+export const ReserveTeamUploadParams = zod.object({
+  "workspaceId": zod.coerce.string().min(1).max(reserveTeamUploadPathWorkspaceIdMax)
+})
+
+export const reserveTeamUploadBodyPaperIdMax = 400;
+
+export const reserveTeamUploadBodyNameMax = 255;
+
+export const reserveTeamUploadBodySizeMax = 157286400;
+
+export const reserveTeamUploadBodyContentTypeMax = 150;
+
+
+
+export const ReserveTeamUploadBody = zod.object({
+  "kind": zod.enum(['snapshot', 'attachment']),
+  "paperId": zod.string().min(1).max(reserveTeamUploadBodyPaperIdMax).optional(),
+  "name": zod.string().min(1).max(reserveTeamUploadBodyNameMax),
+  "size": zod.number().int().min(1).max(reserveTeamUploadBodySizeMax),
+  "contentType": zod.string().min(1).max(reserveTeamUploadBodyContentTypeMax)
+})
+
+export const ReserveTeamUploadResponse = zod.object({
+  "id": zod.string(),
+  "uploadUrl": zod.string()
+})
+
+
+export const completeTeamUploadPathWorkspaceIdMax = 100;
+
+export const completeTeamUploadPathAssetIdMax = 100;
+
+
+
+export const CompleteTeamUploadParams = zod.object({
+  "workspaceId": zod.coerce.string().min(1).max(completeTeamUploadPathWorkspaceIdMax),
+  "assetId": zod.coerce.string().min(1).max(completeTeamUploadPathAssetIdMax)
+})
+
+export const CompleteTeamUploadResponse = zod.object({
+  "id": zod.string(),
+  "paperId": zod.string().nullable(),
+  "name": zod.string(),
+  "size": zod.number().int(),
+  "contentType": zod.string(),
+  "createdAt": zod.string(),
+  "previewable": zod.boolean()
+})
+
+
+export const downloadTeamAssetPathWorkspaceIdMax = 100;
+
+export const downloadTeamAssetPathAssetIdMax = 100;
+
+
+
+export const DownloadTeamAssetParams = zod.object({
+  "workspaceId": zod.coerce.string().min(1).max(downloadTeamAssetPathWorkspaceIdMax),
+  "assetId": zod.coerce.string().min(1).max(downloadTeamAssetPathAssetIdMax)
+})
+
+export const DownloadTeamAssetResponse = zod.unknown()
+
+
+export const removeTeamFilePathWorkspaceIdMax = 100;
+
+export const removeTeamFilePathAssetIdMax = 100;
+
+
+
+export const RemoveTeamFileParams = zod.object({
+  "workspaceId": zod.coerce.string().min(1).max(removeTeamFilePathWorkspaceIdMax),
+  "assetId": zod.coerce.string().min(1).max(removeTeamFilePathAssetIdMax)
+})
+
+export const RemoveTeamFileResponse = zod.void()
+
+
 /**
  * @summary Verify the currently signed-in main account
  */

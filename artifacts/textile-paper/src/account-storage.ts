@@ -52,6 +52,12 @@ export function activateAccountWorkspace(userId: string) {
 
 export function useNativeWorkspace() { activePrefix = ""; }
 
+export function readAccountWorkspaceValue(userId: string, key: string) {
+  const choice = getAccountWorkspaceChoice(userId);
+  if (!choice) return null;
+  return nativeStorage().getItem(`${choice === "legacy" ? "" : `textile-account:${userId}:`}${key}`);
+}
+
 export const accountStorage: Storage = {
   getItem: key => nativeStorage().getItem(`${activePrefix}${key}`),
   setItem: (key, value) => nativeStorage().setItem(`${activePrefix}${key}`, value),

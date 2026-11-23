@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { accountStorage as localStorage } from './account-storage';
 import { yarnCatalogueMigrations, mergeDefaultYarns } from './default-yarns';
+import { getSharedYarnNames, isDesignerWorkspace } from './team-runtime';
 
 export type YarnPricing = { rate: number | null; gstPercent: number | null; transportation?: number | null };
 export type LibraryYarn = { id: string; name: string; denier: number | null } & YarnPricing;
@@ -95,6 +96,9 @@ export function applyLibraryYarn<T extends { yarn: string; denier: string }>(
     : matches.find((yarn) => yarn.denier !== null && String(yarn.denier) === row.denier.trim()));
   // Partial/custom typing keeps manual Denier. An exact library selection copies
   // Denier, clearing an old value when that library entry has no Denier yet.
+  // A team shares names only. Choosing one must not erase the designer's
+  // manually entered denier or import any other administrator library data.
+  if (isDesignerWorkspace()) return { ...row, yarn: match?.name ?? name };
   return { ...row, yarn: match?.name ?? name, ...(match ? { denier: match.denier === null ? '' : String(match.denier) } : {}) };
 }
 
@@ -170,6 +174,11 @@ export function parseYarnLibrary(value: string | null): LibraryYarn[] {
 }
 
 export function loadLibrary(storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage): { yarns: LibraryYarn[]; storageError: string | null } {
+  if (isDesignerWorkspace() && storage === localStorage) {
+    return { yarns: getSharedYarnNames().map((name, index) => ({
+      id: `shared-name-${index}`, name, denier: null, rate: null, gstPercent: null, transportation: null,
+    })), storageError: null };
+  }
   let yarns: LibraryYarn[] = [];
   try {
     yarns = parseYarnLibrary(storage.getItem(yarnLibraryStorageKey));
@@ -196,10 +205,16 @@ export function useYarnLibrary() {
       if (event.key === yarnLibraryStorageKey || event.key === null) setLibrary(loadLibrary());
     };
     window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    const onNames = () => setLibrary(loadLibrary());
+    window.addEventListener('team-yarns-updated', onNames);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('team-yarns-updated', onNames);
+    };
   }, []);
 
   const commit = (yarns: LibraryYarn[]): string | null => {
+    if (isDesignerWorkspace()) return 'साझा यार्न नाम केवल एडमिन की अपनी लाइब्रेरी से बदले जा सकते हैं।';
     // Do not overwrite an unreadable saved library with an empty or partial one.
     if (library.storageError) return library.storageError;
     try {

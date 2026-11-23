@@ -151,7 +151,12 @@ const { useYarnLibrary, yarnLibraryStorageKey } = require(hookOut);
 let stored = JSON.stringify(yarns);
 let failWrite = false;
 globalThis.localStorage = {
-  getItem(key) { assert.equal(key, yarnLibraryStorageKey); return stored; },
+  getItem(key) {
+    // This harness exercises mutations of an already-migrated catalogue.
+    // Incremental default catalogue migrations have their own regression suite.
+    if (/^loom-yarn-(?:catalog|spun-catalog|chenill-catalog)-seeded-v1$/.test(key)) return '1';
+    assert.equal(key, yarnLibraryStorageKey); return stored;
+  },
   setItem(key, value) {
     assert.equal(key, yarnLibraryStorageKey);
     if (failWrite) throw new Error('quota');
@@ -233,7 +238,8 @@ assert.ok(html.indexOf('yarn-denier-input') < html.indexOf('yarn-name-input'), '
 assert.ok(html.indexOf('>Denier</th>') < html.indexOf('>Yarn name</th>'), 'Denier column precedes yarn name');
 assert.ok(html.includes('data-testid="text-yarn-denier-one">300</span>'), 'saved Denier is visible');
 const appSource = (await import('node:fs')).readFileSync(path.join(root, 'src/App.tsx'), 'utf8');
-assert.ok(appSource.includes('value={yarn.value}'), 'Designer uses distinct values for same-name variants');
+const yarnInputSource = (await import('node:fs')).readFileSync(path.join(root, 'src/YarnInput.tsx'), 'utf8');
+assert.ok(appSource.includes('getYarnSuggestions(yarns)') && yarnInputSource.includes('onChange(yarn.value)'), 'Designer uses distinct values for same-name variants through YarnInput');
 assert.ok(appSource.includes('const selectedRow = applyLibraryYarn(row, value, yarns)'), 'shared row update applies Denier and recalculates Warp weight when needed');
 for (const kind of ['warpRows', 'weftRows']) {
   assert.ok(appSource.includes(`updateRow('${kind}', row.id, 'yarn', value)`), `${kind} uses the shared selection update`);

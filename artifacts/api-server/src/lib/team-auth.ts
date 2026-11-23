@@ -1,0 +1,105 @@
+import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
+import type { Request, Response } from "express";
+import { getAuth } from "@clerk/express";
+import { and, eq, gt, sql } from "drizzle-orm";
+import { db, teams, designers, designerSessions, teamLoginLimits } from "@workspace/db";
+import type { TeamIdentity } from "@workspace/api-zod";
+import { accountForSession } from "../routes/account";
+import { getClerkProxyHost } from "../middlewares/clerkProxyMiddleware";
+
+const derive = promisify(scrypt);
+export const sessionCookie = "textile_designer_session";
+export const sessionLifetime = 7 * 86400_000;
+export const digest = (value: string) => createHash("sha256").update(value).digest("hex");
+
+export async function hashDesignerPassword(password: string, salt = randomBytes(16).toString("hex")) {
+  const key = await derive(password, salt, 64) as Buffer;
+  return `scrypt:${salt}:${key.toString("hex")}`;
+}
+export async function verifyDesignerPassword(password: string, stored?: string) {
+  // The missing-account path performs the same expensive derivation.
+  const [, salt, expected] = (stored ?? `scrypt:${"0".repeat(32)}:${"0".repeat(128)}`).split(":");
+  const actual = await hashDesignerPassword(password, salt);
+  const a = Buffer.from(actual.split(":")[2]!, "hex");
+  const b = Buffer.from(expected!, "hex");
+  return a.length === b.length && timingSafeEqual(a, b) && !!stored;
+}
+export function readDesignerToken(req: Request) {
+  const value = req.headers.cookie?.split(";").map(item => item.trim()).find(item => item.startsWith(`${sessionCookie}=`))?.slice(sessionCookie.length + 1);
+  return value && /^[a-f0-9]{64}$/.test(value) ? value : null;
+}
+export function setDesignerCookie(req: Request, res: Response, token: string, maxAge = sessionLifetime) {
+  res.cookie(sessionCookie, token, {
+    httpOnly: true, secure: req.secure || req.get("x-forwarded-proto") === "https" || process.env.NODE_ENV === "production",
+    sameSite: "lax", path: "/api/team", maxAge,
+  });
+}
+export function assertTeamOrigin(req: Request, res: Response) {
+  try {
+    if (!req.headers.origin || new URL(req.headers.origin).host !== getClerkProxyHost(req)) throw new Error();
+    return true;
+  } catch {
+    res.status(403).json({ error: "इसी सॉफ्टवेयर के पेज से यह काम करें।" });
+    return false;
+  }
+}
+export async function teamIdentity(req: Request): Promise<TeamIdentity | null> {
+  const auth = getAuth(req);
+  if (auth.userId && auth.sessionId) {
+    const account = await accountForSession(auth.userId, auth.sessionId);
+    if (!account) return null;
+    const previousDesigner = readDesignerToken(req);
+    if (previousDesigner) await db.delete(designerSessions).where(eq(designerSessions.tokenHash, digest(previousDesigner)));
+    await db.insert(teams).values({ ownerId: account.id }).onConflictDoNothing();
+    return { id: account.id, ownerId: account.id, workspaceId: "main", name: account.name, role: "admin" };
+  }
+  const token = readDesignerToken(req);
+  if (!token) return null;
+  const [row] = await db.select({ designer: designers }).from(designerSessions)
+    .innerJoin(designers, eq(designerSessions.designerId, designers.id))
+    .where(and(eq(designerSessions.tokenHash, digest(token)), gt(designerSessions.expiresAt, new Date()), eq(designers.disabled, false)));
+  if (!row) return null;
+  return { id: row.designer.id, ownerId: row.designer.ownerId, workspaceId: row.designer.id, name: row.designer.name, role: "designer" };
+}
+export async function requireTeam(req: Request, res: Response, admin = false) {
+  const identity = await teamIdentity(req);
+  if (!identity) { res.status(401).json({ error: "अपने अकाउंट में फिर से लॉग इन करें।" }); return null; }
+  if (req.get("X-Textile-Team") && req.get("X-Textile-Team") !== identity.ownerId) {
+    res.status(409).json({ error: "अकाउंट बदल चुका है। सही टीम का पेज फिर खोलें।" }); return null;
+  }
+  if (admin && identity.role !== "admin") { res.status(403).json({ error: "यह सुविधा सिर्फ़ आपकी टीम के एडमिन के लिए है।" }); return null; }
+  return identity;
+}
+export async function requireTeamWorkspace(req: Request, res: Response) {
+  const identity = await requireTeam(req, res);
+  if (!identity) return null;
+  if (!["GET", "HEAD"].includes(req.method) && req.get("X-Textile-Team") !== identity.ownerId) {
+    res.status(409).json({ error: "अकाउंट बदल चुका है। सही वर्कस्पेस फिर से खोलें।" }); return null;
+  }
+  const id = req.params.workspaceId;
+  if (typeof id !== "string" || !/^(main|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/.test(id)) {
+    res.status(404).json({ error: "वर्कस्पेस नहीं मिला।" }); return null;
+  }
+  if (identity.role === "designer" && id !== identity.workspaceId) {
+    res.status(404).json({ error: "वर्कस्पेस नहीं मिला।" }); return null;
+  }
+  if (identity.role === "admin" && id !== "main") {
+    const [member] = await db.select({ id: designers.id }).from(designers).where(and(eq(designers.id, id), eq(designers.ownerId, identity.ownerId)));
+    if (!member) { res.status(404).json({ error: "वर्कस्पेस नहीं मिला।" }); return null; }
+  }
+  return { ...identity, workspaceId: id, key: `${identity.ownerId}:${id}` };
+}
+export async function consumeLoginAttempt(key: string, maximum: number) {
+  const now = new Date();
+  const expiresAt = new Date(Date.now() + 15 * 60_000);
+  const [limit] = await db.insert(teamLoginLimits).values({ key: digest(key), count: 1, expiresAt })
+    .onConflictDoUpdate({
+      target: teamLoginLimits.key,
+      set: {
+        count: sql`CASE WHEN ${teamLoginLimits.expiresAt} < ${now} THEN 1 ELSE ${teamLoginLimits.count} + 1 END`,
+        expiresAt: sql`CASE WHEN ${teamLoginLimits.expiresAt} < ${now} THEN ${expiresAt} ELSE ${teamLoginLimits.expiresAt} END`,
+      },
+    }).returning();
+  return limit!.count <= maximum;
+}

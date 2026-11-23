@@ -400,7 +400,7 @@ export function removePaperDesign(current: PaperWorkspace, id: string, createBla
     : { ...current, documents, sheet: createBlank(), activeId: null, editing: false };
 }
 
-function loadWorkspace(readLegacy: Hydrate, createBlank: Factory, archiveStorageKey: string) {
+export function loadWorkspace(readLegacy: Hydrate, createBlank: Factory, archiveStorageKey: string) {
   const legacy = readLegacy();
   try {
     const raw = localStorage.getItem(archiveStorageKey);
@@ -413,7 +413,10 @@ function loadWorkspace(readLegacy: Hydrate, createBlank: Factory, archiveStorage
     documents = documents.map(document => inheritHeading(document, sharedHeading));
     const active = documents.find(document => document.id === archive.activeId) ?? documents[0];
     return {
-      workspace: { documents, sheet: active?.sheet ?? createBlank(), activeId: active?.id ?? null, editing: false, sharedWarp: archive.sharedWarp, weftOneDefaults: archive.weftOneDefaults, weftDefaults: archive.weftDefaults, sharedHeading },
+      // An empty archive can still have a draft in the sheet key. Replacing it
+      // with a freshly generated blank sheet loses that draft and changes every
+      // row ID on each shared-workspace reload.
+      workspace: { documents, sheet: active?.sheet ?? legacy, activeId: active?.id ?? null, editing: false, sharedWarp: archive.sharedWarp, weftOneDefaults: archive.weftOneDefaults, weftDefaults: archive.weftDefaults, sharedHeading },
       error: null,
       blocked: false,
     };

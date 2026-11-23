@@ -9,6 +9,7 @@ import {
   isDesktopMode, type DesignFile, type FileUser,
 } from './design-files-client';
 import './design-files.css';
+import { getTeamContext } from './team-runtime';
 
 const MAX_FILES = 20;
 
@@ -111,6 +112,11 @@ export default function DesignFiles({ paperId, onFilesChange, onPendingPapersCha
   useEffect(() => {
     setFiles(null); setListError(null); setNotice(null); setPreview(null); setDeleteTarget(null);
     if (paperId && accountId) void loadFiles();
+  }, [paperId, accountId, loadFiles]);
+  useEffect(() => {
+    if (!getTeamContext() || !paperId || !accountId) return;
+    const timer = setInterval(() => { void loadFiles(); }, 12000);
+    return () => clearInterval(timer);
   }, [paperId, accountId, loadFiles]);
   useEffect(() => {
     let alive = true;

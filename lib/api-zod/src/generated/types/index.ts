@@ -6,9 +6,22 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './cloudWorkspace';
+export * from './designerCredentials';
+export * from './designerInput';
+export * from './designerUpdate';
 export * from './desktopApproval';
 export * from './desktopExchange';
 export * from './desktopRedirect';
 export * from './desktopSession';
 export * from './healthStatus';
 export * from './mainAccount';
+export * from './teamDesigner';
+export * from './teamFile';
+export * from './teamIdentity';
+export * from './teamIdentityRole';
+export * from './teamUploadInput';
+export * from './teamUploadInputKind';
+export * from './teamUploadReservation';
+export * from './workspaceRevisionInput';
+export * from './yarnNamesInput';

@@ -1,0 +1,62 @@
+import { pgTable, text, boolean, timestamp, integer, uniqueIndex, index } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+
+export const teams = pgTable("textile_teams", {
+  ownerId: text("owner_id").primaryKey(),
+  yarnNames: text("yarn_names").array().notNull().default([]),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export const designers = pgTable("textile_designers", {
+  id: text("id").primaryKey(),
+  ownerId: text("owner_id").notNull().references(() => teams.ownerId),
+  loginId: text("login_id").notNull(),
+  name: text("name").notNull(),
+  passwordHash: text("password_hash").notNull(),
+  disabled: boolean("disabled").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, t => [uniqueIndex("textile_designer_login_unique").on(t.loginId), index("textile_designer_owner").on(t.ownerId)]);
+export const designerSessions = pgTable("textile_designer_sessions", {
+  tokenHash: text("token_hash").primaryKey(),
+  designerId: text("designer_id").notNull().references(() => designers.id),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, t => [index("textile_session_designer").on(t.designerId)]);
+export const teamLoginLimits = pgTable("textile_login_limits", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+export const teamAssets = pgTable("textile_team_assets", {
+  id: text("id").primaryKey(),
+  ownerId: text("owner_id").notNull().references(() => teams.ownerId),
+  workspaceId: text("workspace_id").notNull(),
+  kind: text("kind").notNull(),
+  paperId: text("paper_id"),
+  name: text("name").notNull(),
+  contentType: text("content_type").notNull(),
+  size: integer("size").notNull(),
+  objectPath: text("object_path").notNull(),
+  complete: boolean("complete").notNull().default(false),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, t => [index("textile_assets_workspace").on(t.ownerId, t.workspaceId)]);
+export const teamWorkspaces = pgTable("textile_team_workspaces", {
+  key: text("key").primaryKey(),
+  ownerId: text("owner_id").notNull().references(() => teams.ownerId),
+  workspaceId: text("workspace_id").notNull(),
+  revision: integer("revision").notNull().default(0),
+  assetId: text("asset_id").references(() => teamAssets.id),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, t => [uniqueIndex("textile_workspace_owner_unique").on(t.ownerId, t.workspaceId)]);
+// These are document revisions, not database copies or a database backup job.
+export const teamVersions = pgTable("textile_paper_versions", {
+  key: text("key").primaryKey(),
+  ownerId: text("owner_id").notNull().references(() => teams.ownerId),
+  workspaceId: text("workspace_id").notNull(),
+  revision: integer("revision").notNull(),
+  assetId: text("asset_id").notNull().references(() => teamAssets.id),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, t => [index("textile_versions_workspace").on(t.ownerId, t.workspaceId, t.revision)]);
+
+export const insertDesignerSchema = createInsertSchema(designers);
+export type DesignerRecord = typeof designers.$inferSelect;
+export type TeamAssetRecord = typeof teamAssets.$inferSelect;

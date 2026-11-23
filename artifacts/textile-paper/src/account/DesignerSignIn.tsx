@@ -1,0 +1,100 @@
+import { useState, type FormEvent } from 'react';
+import { useAuth } from '@clerk/react';
+import { Link, useLocation } from 'wouter';
+import { useQueryClient } from '@tanstack/react-query';
+import { useLoginDesigner, getGetTeamIdentityQueryKey } from '@workspace/api-client-react';
+import { Eye, EyeOff, Info, LogIn, ShieldCheck } from 'lucide-react';
+import './account.css';
+import './registration.css';
+import './team-settings.css';
+
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+function errMsg(e: unknown, fallback: string) {
+  const d = (e as { data?: { error?: unknown } } | null)?.data;
+  return d && typeof d.error === 'string' && d.error ? d.error : fallback;
+}
+
+export default function DesignerSignIn() {
+  const { isLoaded, isSignedIn } = useAuth();
+  const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
+  const [loginId, setLoginId] = useState('');
+  const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const login = useLoginDesigner({
+    mutation: {
+      onSuccess(identity) {
+        setPassword('');
+        queryClient.clear();
+        queryClient.setQueryData(getGetTeamIdentityQueryKey(), identity);
+        setLocation('/workspace');
+      },
+      onError(e) {
+        setPassword('');
+        setError(errMsg(e, 'Sign in failed. Check the account ID and password, then try again.'));
+      },
+    },
+  });
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const id = loginId.trim();
+    if (id.length < 3 || !password) { setError('Enter the account ID and password your studio admin gave you.'); return; }
+    login.mutate({ data: { loginId: id, password } });
+  }
+
+  return (
+    <div className="acct acct-scrollable">
+      <header className="acct-top">
+        <Link href="/" className="acct-brand" data-testid="link-home">
+          <img src={`${basePath}/account-logo.svg`} alt="" />
+          <span>Textile Paper Builder<small>Designer sign in</small></span>
+        </Link>
+      </header>
+      <main className="acct-main">
+        <div className="acct-card acct-center acct-fade">
+          <span className="acct-eyebrow">Studio designer</span>
+          <h2>Sign in to your studio</h2>
+          <p>Use the account ID and password your studio admin created for you. Designers cannot register or sign in with email.</p>
+          {!isLoaded ? (
+            <div className="acct-stack" role="status" aria-label="Loading"><div className="acct-skel" /><div className="acct-skel" style={{ width: '60%' }} /></div>
+          ) : isSignedIn ? (
+            <div className="acct-stack">
+              <div className="acct-note" data-testid="text-admin-signed-in"><Info size={18} aria-hidden />
+                <span>This browser is already signed in to a studio admin account. An admin and a designer cannot be signed in at the same time. Log out of the admin account first, then return here.</span></div>
+              <Link href="/workspace" className="acct-btn acct-btn-primary" data-testid="link-back-workspace">Back to workspace</Link>
+            </div>
+          ) : (
+            <form className="acct-stack" onSubmit={submit} noValidate>
+              <div className="reg-field">
+                <label htmlFor="ds-id">Account ID</label>
+                <input id="ds-id" data-testid="input-login-id" value={loginId} maxLength={64} autoComplete="username"
+                  autoCapitalize="off" spellCheck={false} disabled={login.isPending} onChange={(e) => setLoginId(e.target.value)} />
+              </div>
+              <div className="reg-field">
+                <label htmlFor="ds-pw">Password</label>
+                <div className="reg-pw">
+                  <input id="ds-pw" data-testid="input-password" type={show ? 'text' : 'password'} value={password} maxLength={128}
+                    autoComplete="current-password" disabled={login.isPending} onChange={(e) => setPassword(e.target.value)} />
+                  <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide password' : 'Show password'} data-testid="button-toggle-password">
+                    {show ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
+                  </button>
+                </div>
+              </div>
+              {error && <div className="acct-error" role="alert" data-testid="text-login-error">{error}</div>}
+              <button className="acct-btn acct-btn-primary" type="submit" disabled={login.isPending} data-testid="button-designer-sign-in">
+                <LogIn size={16} aria-hidden /> {login.isPending ? 'Signing in...' : 'Sign in'}
+              </button>
+              <div className="acct-note"><ShieldCheck size={18} aria-hidden />
+                <span>Forgot your password? Ask your studio admin to reset it. You will see shared papers and attachments only; private yarn rates stay with the admin.</span></div>
+              <p className="reg-foot">Studio owner? <Link href="/sign-in" className="reg-link" data-testid="link-admin-sign-in">Admin log in</Link></p>
+            </form>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}

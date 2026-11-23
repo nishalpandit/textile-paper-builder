@@ -2,3 +2,6 @@
 - [Online main account](online-main-account.md) — Same account across computers; paper sync is separate and existing local work must be preserved.
 - [Designer team accounts](designer-team-accounts.md) — Admin creates designer credentials, shares only yarn names, and wants designer work backed up into their account.
 - [First-page design](entry-page-design.md) — Follow the user's other-software reference: spacious blue studio-style welcome, large branding and paper preview.
+- [Team authentication and sync](team-auth-and-sync-decisions.md) — Preserve main-account login; admin-issued designer subaccounts and recoverable two-way edit conflicts.
+- [OpenAPI generation](openapi-generation.md) — Mixed path/query parameter names can collide in generated validation and type exports.
+- [Object Storage project context](storage-project-context.md) — Sidecar bucket access does not imply Google project discovery or bucket-metadata permissions.
