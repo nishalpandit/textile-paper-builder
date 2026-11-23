@@ -39,3 +39,13 @@ must still work without changing the tenant's login configuration.
 **How to apply:** Use the app profile name consistently in web and desktop
 account displays, retain native-name support for older accounts, and never use
 self-editable profile metadata for roles, permissions or verified-phone claims.
+
+The requested verification experience is a choice between email and WhatsApp,
+with the code sent through the selected channel.
+
+**Why:** The user explicitly requested a WhatsApp-or-email code option on
+the Verify step.
+
+**How to apply:** Do not silently replace WhatsApp with SMS or require both
+channels. Offer WhatsApp only with real delivery and server-side code verification;
+phone ownership must not be treated as proof of email ownership.
