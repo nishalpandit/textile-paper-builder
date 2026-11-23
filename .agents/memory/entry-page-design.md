@@ -20,11 +20,13 @@ Preserve the working login behavior and paper editor when changing presentation.
 
 Use **KING DESIGN STUDIO** for the small studio label above the main title and
 the footer copyright owner, retaining each location's existing colour.
-Place “Warp · Weft · Yarn · Costing” separately below the main description.
+Place “Warp · Weft · Yarn · Costing” directly below the sample paper preview,
+not under the main title or description.
 Do not rename the main Textile Paper Builder title or navigation.
 
 **Why:** The user marked the studio label and footer in red and explicitly
-requested this branding and relocation of the feature list.
+requested this branding. They then explicitly corrected the feature list's
+placement to below the paper.
 
 **How to apply:** Treat the studio name as attribution, separate from the
 product name and its capabilities.

@@ -45,12 +45,14 @@ export default function WelcomePage() {
               </h1>
               <div className="welcome-rule" aria-hidden="true" />
               <p className="welcome-sub">Production papers for Jacquard design</p>
+            </div>
+            <div className="welcome-sheet-column">
+              <figure className="welcome-sheet">
+                <SamplePaperPreview />
+                <figcaption>12 original sample papers</figcaption>
+              </figure>
               <p className="welcome-features">Warp · Weft · Yarn · Costing</p>
             </div>
-            <figure className="welcome-sheet">
-              <SamplePaperPreview />
-              <figcaption>12 original sample papers</figcaption>
-            </figure>
           </div>
         </section>
 
