@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Textile Paper Builder">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#2b2f86"/>
+  <g stroke="#eef0fb" stroke-width="3.2" stroke-linecap="round">
+    <path d="M18 14v36M28 14v36M38 14v36M48 14v36" opacity=".9"/>
+  </g>
+  <g stroke="#f7891f" stroke-width="4.4" stroke-linecap="round">
+    <path d="M12 23h12M32 23h20"/>
+    <path d="M12 33h4M24 33h20"/>
+    <path d="M12 43h22M42 43h10"/>
+  </g>
+</svg>

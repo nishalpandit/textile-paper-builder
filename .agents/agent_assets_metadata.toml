@@ -14,3 +14,17 @@ mtime_ms = 1794800915682
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c6a8721e-2eb9-4133-9ff2-a549fd16ed5b/3ca0da32-7916-4219-99a6-10c0471fd5a9/692f5878-768e-42d1-8f4f-2dd35aa60b35"
 storage_version_token = "1794800954378237"
 content_type = "text/html"
+
+[[outputs]]
+id = "uG8TXlsroGhIh7LS-guyz"
+uri = "file://generated-artifacts/reference-led-welcome.jpg"
+type = "image"
+title = "पहले पेज का नया रूप"
+description = "आपके रेफ़रेंस के अनुसार नया स्वागत पेज—बड़ा ब्रांड नाम, पेपर प्रिव्यू और Get Started बटन।"
+logical_id = "d14242db-3bea-4adc-8603-d78c9ec2bef1"
+content_hash = "sha256:ae65a8adadcdbe35d1a149f585793c3989668c20694a9413c7120e1e2a026d38"
+size = 81558
+mtime_ms = 1795428796823
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c6a8721e-2eb9-4133-9ff2-a549fd16ed5b/d14242db-3bea-4adc-8603-d78c9ec2bef1/6785aea2-d805-404c-b609-bd0ac38520e2"
+storage_version_token = "1795428816453556"
+content_type = "image/jpeg"
