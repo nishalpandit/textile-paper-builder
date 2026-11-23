@@ -60,14 +60,15 @@ not see them.
 general textile character; do not go back to copying the supplied photograph.
 
 The main title must have a moving shimmer-light effect, not a plain fill.
-Use a gentle sky-blue light rather than white and a slow sweep.
+Use a gentle sky-blue light rather than white and a six-second sweep cycle.
 Match the reference's relative placement and empty space, including on wide
 screens; a centered, fixed-width content container made the title sit too far
 inward and the hero too short.
 
 **Why:** The user compared both pages side by side and explicitly called out
 the wrong placement and missing shimmer. They later explicitly requested
-sky-blue light and slower movement so users are not irritated.
+sky-blue light and slower movement so users are not irritated, then chose
+six seconds as the preferred cycle.
 
 **How to apply:** Keep the title toward the reference's left inset, center the
 hero content vertically within its larger area, and keep the right preview

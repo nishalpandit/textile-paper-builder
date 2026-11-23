@@ -53,7 +53,7 @@
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: welcome-title-shine 10s ease-in-out infinite;
+  animation: welcome-title-shine 6s ease-in-out infinite;
 }
 .welcome-rule { width: min(100%, 42vw); height: 2px; margin: 1.1rem 0 .7rem;
   background: linear-gradient(90deg, hsl(var(--w-indigo)), hsl(var(--w-blue) / .5) 60%, transparent); transform-origin: left; animation: welcome-rule .9s .2s ease both; }
