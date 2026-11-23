@@ -38,13 +38,14 @@ export default function WelcomePage() {
         <section className="welcome-hero">
           <div className="welcome-hero-inner">
             <div className="welcome-brand">
-              <p className="welcome-eyebrow">Warp · Weft · Yarn · Costing</p>
+              <p className="welcome-eyebrow">KING DESIGN STUDIO</p>
               <h1 className="welcome-title">
                 <span className="welcome-title-text">{productTitle}</span>
                 <span className="welcome-title-shimmer" aria-hidden="true">{productTitle}</span>
               </h1>
               <div className="welcome-rule" aria-hidden="true" />
               <p className="welcome-sub">Production papers for Jacquard design</p>
+              <p className="welcome-features">Warp · Weft · Yarn · Costing</p>
             </div>
             <figure className="welcome-sheet">
               <SamplePaperPreview />
@@ -71,7 +72,7 @@ export default function WelcomePage() {
         <Link href="/sign-in" data-testid="link-footer-signin">Sign In</Link>
         <span aria-hidden="true">|</span>
         <Link href="/sign-up" data-testid="link-footer-signup">Create Account</Link>
-        <p>© {new Date().getFullYear()} Textile Paper Builder</p>
+        <p>© {new Date().getFullYear()} KING DESIGN STUDIO</p>
       </footer>
     </div>
   );

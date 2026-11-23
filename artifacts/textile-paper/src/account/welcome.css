@@ -58,6 +58,7 @@
 .welcome-rule { width: min(100%, 42vw); height: 2px; margin: 1.1rem 0 .7rem;
   background: linear-gradient(90deg, hsl(var(--w-indigo)), hsl(var(--w-blue) / .5) 60%, transparent); transform-origin: left; animation: welcome-rule .9s .2s ease both; }
 .welcome-sub { margin: 0; font-style: italic; color: hsl(var(--w-muted)); letter-spacing: .06em; font-size: 1rem; }
+.welcome-features { margin: 1rem 0 0; color: hsl(var(--w-muted)); font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; }
 
 .welcome-sheet { margin: 0; position: relative; top: 6px; background: hsl(0 0% 100%); padding: 6px; border-radius: 4px;
   box-shadow: 0 1px 2px hsl(var(--w-ink) / .08), 0 22px 44px -26px hsl(var(--w-indigo) / .4);

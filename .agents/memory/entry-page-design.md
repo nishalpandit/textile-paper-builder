@@ -18,6 +18,17 @@ belongs to another product; it is not permission to copy unverified AI,
 world-first, pricing, or free-trial claims or to change this product's name.
 Preserve the working login behavior and paper editor when changing presentation.
 
+Use **KING DESIGN STUDIO** for the small studio label above the main title and
+the footer copyright owner, retaining each location's existing colour.
+Place “Warp · Weft · Yarn · Costing” separately below the main description.
+Do not rename the main Textile Paper Builder title or navigation.
+
+**Why:** The user marked the studio label and footer in red and explicitly
+requested this branding and relocation of the feature list.
+
+**How to apply:** Treat the studio name as attribution, separate from the
+product name and its capabilities.
+
 Do not copy or crop the user's reference image for the sample paper. The hero
 must show this application's own paper sheet with newly prepared demonstration
 content and an original design, without using or changing saved user papers.
