@@ -41,8 +41,9 @@ assert.match(html, /welcome-samples\//);
 assert.doesNotMatch(html, /reference-paper-preview/);
 assert.match(html, />112</); // 896 cards / 8-inch design height.
 assert.equal((html.match(/pd-preview-page/g) || []).length, 1, 'Only one paper is mounted initially.');
-assert.match(html, /button-pause-samples/);
-assert.match(html, /button-next-sample/);
+assert.doesNotMatch(html, /button-pause-samples|button-next-sample|welcome-sample-counter/);
+assert.doesNotMatch(html, /<button/);
+assert.match(html, /sample-design-name/);
 assert.equal(designs.length, 12);
 assert.equal(new Set(designs.map(item => item.slug)).size, 12);
 const images = new Set();
@@ -86,7 +87,7 @@ for (let round = 0; round < 200; round++) {
   rounds.add(seen.join(','));
 }
 assert.ok(rounds.size > 100, 'The sequence should actually vary.');
-const flags = { focused: false, userPaused: false, reducedMotion: false, hidden: false };
+const flags = { focused: false, reducedMotion: false, hidden: false };
 assert.equal(shouldPauseSamples(flags), false);
 for (const key of Object.keys(flags)) assert.equal(shouldPauseSamples({ ...flags, [key]: true }), true);
 assert.equal(SAMPLE_INTERVAL_MS, 7000); assert.equal(SAMPLE_FADE_MS, 1200);
@@ -101,4 +102,4 @@ cleanup(); assert.equal(cancelled, 1);
 armSampleTimer(() => { advanced++; }, false, schedule)();
 assert.equal(scheduled, 1, 'Paused or not-ready slides must not schedule a change.');
 assert.doesNotMatch(readFileSync(path.join(root, 'src/account/SamplePaperPreview.tsx'), 'utf8'), /onPointerEnter|onMouseEnter|setHovered/);
-console.log('PASS: 12 unique original sheets/assets, immutable rendering, 200 non-repeating shuffled rounds, 7-second timing, slower fade, no hover pause, manual controls, cancellation and no saved-paper storage access.');
+console.log('PASS: 12 unique original sheets/assets, immutable rendering, 200 non-repeating shuffled rounds, 7-second timing, slower fade, no hover pause, no visible counter or playback controls, cancellation and no saved-paper storage access.');

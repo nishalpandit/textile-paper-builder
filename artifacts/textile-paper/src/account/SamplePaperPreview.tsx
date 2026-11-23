@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronRight, Pause, Play, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import PaperThumbnail from '../PaperThumbnail';
 import { createSamplePaperSheet } from './sample-paper-sheet';
 import { samplePaperDesigns } from './sample-paper-catalog';
@@ -34,7 +34,6 @@ export default function SamplePaperPreview() {
   const nextIndex = upcoming.order[upcoming.position];
   const [previousIndex, setPreviousIndex] = useState<number | null>(null);
   const [focused, setFocused] = useState(false);
-  const [userPaused, setUserPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [imageState, setImageState] = useState({ ready: false, error: false });
@@ -71,7 +70,7 @@ export default function SamplePaperPreview() {
     setRotation(upcoming);
   };
 
-  const paused = shouldPauseSamples({ focused, userPaused, reducedMotion, hidden });
+  const paused = shouldPauseSamples({ focused, reducedMotion, hidden });
   useEffect(() => armSampleTimer(() => advanceRef.current(), !paused && imageState.ready),
     [paused, imageState.ready, currentIndex]);
   useEffect(() => {
@@ -99,20 +98,8 @@ export default function SamplePaperPreview() {
           <PaperThumbnail weftCount={4} sheet={sheets[currentIndex]} />
         </div>
       </div>
-      <div className="welcome-sample-toolbar">
+      <div className="welcome-sample-label">
         <span className="welcome-sample-name" title={sample.name} data-testid="sample-design-name">{sample.name}</span>
-        <span className="welcome-sample-counter" aria-label={`इस क्रम का पेपर ${rotation.position + 1}, कुल 12`}>
-          {String(rotation.position + 1).padStart(2, '0')} / 12
-        </span>
-        <button type="button" data-testid="button-pause-samples" disabled={reducedMotion}
-          aria-label={reducedMotion ? 'सिस्टम सेटिंग के कारण अपने-आप बदलना बंद है' : userPaused ? 'पेपर अपने-आप बदलना शुरू करें' : 'पेपर अपने-आप बदलना रोकें'}
-          aria-pressed={userPaused} onClick={() => setUserPaused(value => !value)}
-          title={reducedMotion ? 'Reduced motion — अगला पेपर बटन से देखें' : userPaused ? 'चलाएँ' : 'रोकें'}>
-          {userPaused || reducedMotion ? <Play size={12} /> : <Pause size={12} />}
-        </button>
-        <button type="button" data-testid="button-next-sample" aria-label="अगला नमूना पेपर"
-          title="अगला पेपर" disabled={!imageState.ready || previousIndex !== null}
-          onClick={() => advanceRef.current()}><ChevronRight size={14} /></button>
       </div>
       {imageState.error && <div className="welcome-sample-error" role="alert">
         नमूना तस्वीर नहीं खुली।

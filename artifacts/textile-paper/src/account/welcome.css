@@ -71,15 +71,9 @@
 .welcome-sample-layer { position: absolute; inset: 0; background: white; }
 .welcome-sample-layer-in { animation: sample-paper-in 1.2s ease both; }
 .welcome-sample-layer-out { animation: sample-paper-out 1.2s ease both; }
-.welcome-sample-toolbar { position: absolute; bottom: 7px; left: 7px; right: 7px; display: flex; align-items: center; gap: 5px;
+.welcome-sample-label { position: absolute; bottom: 7px; left: 7px; right: 7px; display: flex; align-items: center;
   min-height: 27px; padding: 2px 4px; border-top: 1px solid #e6e9f1; background: #fff; color: #38456a; font: 10px/1.2 Cambria, Georgia, serif; }
 .welcome-sample-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.welcome-sample-counter { white-space: nowrap; font-variant-numeric: tabular-nums; color: #727c95; }
-.welcome-sample-toolbar button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0;
-  border: 1px solid #dce2ed; border-radius: 5px; color: #3433bb; background: #f6f7fd; cursor: pointer; }
-.welcome-sample-toolbar button:hover:not(:disabled) { background: #e8eaff; border-color: #7774d9; }
-.welcome-sample-toolbar button:disabled { opacity: .45; cursor: default; }
-.welcome-sample-toolbar button:focus-visible { outline: 2px solid #f28716; outline-offset: 2px; }
 .welcome-sample-error { position: absolute; left: 8px; right: 8px; bottom: 37px; padding: 5px; background: #fff3ed;
   color: #a23b24; border: 1px solid #e8ac9c; border-radius: 5px; font-size: 10px; }
 .welcome-sample-error button { display: inline-flex; align-items: center; gap: 3px; margin-left: 5px; color: inherit; text-decoration: underline; }

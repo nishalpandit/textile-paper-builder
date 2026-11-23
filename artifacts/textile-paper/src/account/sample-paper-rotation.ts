@@ -2,7 +2,7 @@ export const SAMPLE_INTERVAL_MS = 7_000;
 export const SAMPLE_FADE_MS = 1_200;
 export type SampleRotation = { order: number[]; position: number };
 export function shouldPauseSamples(flags: {
-  focused: boolean; userPaused: boolean; reducedMotion: boolean; hidden: boolean;
+  focused: boolean; reducedMotion: boolean; hidden: boolean;
 }): boolean {
   return Object.values(flags).some(Boolean);
 }
