@@ -3,6 +3,7 @@
 # compiled output
 dist
 generated-artifacts/
+/artifacts/textile-paper/electron/online-config.json
 /artifacts/textile-paper/public/downloads/*Setup*.exe
 tmp
 out-tsc

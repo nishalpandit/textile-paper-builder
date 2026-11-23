@@ -1,3 +1,4 @@
+import { accountStorage as localStorage } from './account-storage';
 export type DesignFile = {
   id: string; name: string; size: number; contentType: string; createdAt: string; previewable: boolean;
 };
@@ -18,6 +19,10 @@ const apiRoot = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api`;
 const localUserKey = 'textile-paper-offline-user-v1';
 const localFilesDbName = 'textile-paper-offline-files-v1';
 type LocalDesignFile = DesignFile & { paperId: string; blob: Blob };
+let mainAccount: { getUser: () => Promise<FileUser | null>; logout: () => Promise<void> } | null = null;
+export function connectDesignFileMainAccount(client: typeof mainAccount) {
+  mainAccount = client;
+}
 
 function openLocalFilesDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -139,14 +144,26 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return response.status === 204 ? undefined as T : await response.json() as T;
 }
 export async function getDesignFileUser(signal?: AbortSignal): Promise<FileUser | null> {
-  if (isDesktopMode) return readLocalDesignFileUser();
+  if (isDesktopMode) {
+    if (typeof window !== 'undefined' && window.textileAccount) {
+      const state = await window.textileAccount.getState();
+      return state.user ? { id: 'local-desktop', name: state.user.name } : null;
+    }
+    return readLocalDesignFileUser();
+  }
+  if (mainAccount) return mainAccount.getUser();
   return (await request<{ user: FileUser | null }>('/auth/user', { signal })).user;
 }
 export async function logoutDesignFileUser() {
   if (isDesktopMode) {
+    if (typeof window !== 'undefined' && window.textileAccount) {
+      await window.textileAccount.signOut();
+      return;
+    }
     localStorage.removeItem(localUserKey);
     return;
   }
+  if (mainAccount) { await mainAccount.logout(); return; }
   await request('/auth/logout', { method: 'POST' });
 }
 const paperPath = (paperId: string) => `/design-files/${encodeURIComponent(paperId)}`;

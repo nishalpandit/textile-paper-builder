@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { accountStorage as localStorage } from './account-storage';
 import { paperChoicesKey } from './paper-template-preferences';
 import { paperQualityNamesKey } from './paper-quality-names';
 import { legacySheetKey, paperArchiveKey, parsePaperArchive } from './paper-workspace';

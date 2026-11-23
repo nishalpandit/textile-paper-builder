@@ -4,7 +4,7 @@ asar: true
 directories:
   output: ../../generated-artifacts/windows-installer
 files:
-  - electron/main.cjs
+  - electron/**/*
   - dist/public/**/*
   - "!dist/public/downloads/**/*"
   - package.json

@@ -1,3 +1,4 @@
+import { accountStorage as localStorage } from './account-storage';
 // Start the newly requested all-selected default once; later choices stay saved.
 export const paperChoicesKey = 'loom-paper-choices-v2';
 const allPaperChoices = () => Array.from({ length: 12 }, (_, i) => i + 1);

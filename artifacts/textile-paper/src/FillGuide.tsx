@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { accountStorage as localStorage } from './account-storage';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Lightbulb, X } from 'lucide-react';
 import { buildFillSteps, resolveFillStep } from './fill-guide-steps';

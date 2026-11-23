@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { accountStorage as localStorage } from './account-storage';
 import { PanelLeftClose, PanelLeftOpen, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { CellFormattingProvider, FormattedTable, FormatBox } from './cell-formatting';
 import YarnLibrary from './YarnLibrary';

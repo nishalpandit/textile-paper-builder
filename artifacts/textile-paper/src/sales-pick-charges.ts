@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { accountStorage as localStorage } from './account-storage';
 
 export type SalesPickCharges = Record<string, string>;
 export function validPickCharge(value: unknown): value is string {

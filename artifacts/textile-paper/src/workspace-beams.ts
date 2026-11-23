@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { accountStorage as localStorage } from './account-storage';
 import {
   addWorkspaceTab, parseWorkspaceTabs, readWorkspaceTabs, removeWorkspaceTab,
   renameWorkspaceTab, selectWorkspaceTab, setWorkspaceTabColor,

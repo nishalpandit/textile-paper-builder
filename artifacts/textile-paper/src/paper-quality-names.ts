@@ -1,3 +1,4 @@
+import { accountStorage as localStorage } from './account-storage';
 export type PaperQualityNames = Record<number, string>;
 type NameStorage = Pick<Storage, 'getItem' | 'setItem'>;
 export const paperQualityNamesKey = 'loom-paper-quality-names-v1';

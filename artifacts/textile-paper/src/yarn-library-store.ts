@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { accountStorage as localStorage } from './account-storage';
 import { yarnCatalogueMigrations, mergeDefaultYarns } from './default-yarns';
 
 export type YarnPricing = { rate: number | null; gstPercent: number | null; transportation?: number | null };

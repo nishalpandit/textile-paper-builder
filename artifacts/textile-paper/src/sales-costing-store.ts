@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { accountStorage as localStorage } from './account-storage';
 import { parsePaperArchive, type PaperDocument } from './paper-workspace';
 import { workspaceStorageKeys } from './workspace-tabs';
 import type { WorkspaceBeam } from './workspace-beams';

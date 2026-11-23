@@ -1,0 +1,215 @@
+const { app, safeStorage, shell, dialog } = require('electron');
+const fs = require('node:fs');
+const path = require('node:path');
+const http = require('node:http');
+const crypto = require('node:crypto');
+
+const sessionPath = () => path.join(app.getPath('userData'), 'online-account.bin');
+const settingsPath = () => path.join(app.getPath('userData'), 'account-workspaces.json');
+const loginPage = path.join(__dirname, 'sign-in.html');
+let activeSession = null;
+let pendingServer = null;
+let pendingTimer = null;
+let errorMessage = '';
+let serviceUrl = '';
+
+function readSettings() {
+  if (!fs.existsSync(settingsPath())) return { everSignedIn: false, accounts: {} };
+  const value = JSON.parse(fs.readFileSync(settingsPath(), 'utf8'));
+  if (!value || typeof value.accounts !== 'object') throw new Error('Workspace settings could not be read. No paper data was changed.');
+  return value;
+}
+
+function writeSettings(settings) {
+  fs.mkdirSync(app.getPath('userData'), { recursive: true });
+  fs.writeFileSync(`${settingsPath()}.tmp`, JSON.stringify(settings), { mode: 0o600 });
+  fs.renameSync(`${settingsPath()}.tmp`, settingsPath());
+}
+
+function loadServiceUrl() {
+  const configPath = path.join(__dirname, 'online-config.json');
+  if (!fs.existsSync(configPath)) return '';
+  const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  const url = new URL(config.accountUrl);
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || url.pathname !== '/'
+    || url.hostname.endsWith('.replit.dev')) {
+    throw new Error('Configure a permanent HTTPS account service, not a development preview.');
+  }
+  return url.origin;
+}
+
+function saveSession(session) {
+  if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows secure credential storage is unavailable. Your password was not saved.');
+  const bytes = safeStorage.encryptString(JSON.stringify(session));
+  fs.mkdirSync(app.getPath('userData'), { recursive: true });
+  fs.writeFileSync(`${sessionPath()}.tmp`, bytes, { mode: 0o600 });
+  fs.renameSync(`${sessionPath()}.tmp`, sessionPath());
+}
+
+function readSession() {
+  if (!fs.existsSync(sessionPath()) || !safeStorage.isEncryptionAvailable()) return null;
+  const value = JSON.parse(safeStorage.decryptString(fs.readFileSync(sessionPath())));
+  if (value.serviceUrl !== serviceUrl || !value.user?.id || typeof value.token !== 'string'
+    || !Number.isFinite(value.expiresAt) || !Number.isFinite(value.offlineUntil)) return null;
+  return value;
+}
+
+async function serviceRequest(route, options = {}) {
+  const response = await fetch(`${serviceUrl}/api/desktop/${route}`, {
+    ...options, signal: AbortSignal.timeout(15_000),
+    headers: { 'Content-Type': 'application/json', ...options.headers },
+    redirect: 'error',
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(body.error || 'Online sign-in is temporarily unavailable.');
+    error.status = response.status;
+    throw error;
+  }
+  if (!body.user?.id || !body.token || !Number.isFinite(body.expiresAt) || !Number.isFinite(body.offlineUntil)) {
+    throw new Error('The account service returned an invalid session.');
+  }
+  return { ...body, serviceUrl };
+}
+
+async function windowPartition(window, userId) {
+  const settings = readSettings();
+  if (!settings.accounts[userId]) {
+    const legacyExists = !settings.legacyOwner
+      && (fs.existsSync(path.join(app.getPath('userData'), 'Local Storage'))
+        || fs.existsSync(path.join(app.getPath('userData'), 'IndexedDB')));
+    let legacy = false;
+    if (legacyExists) {
+      const result = await dialog.showMessageBox(window, {
+        type: 'question', title: 'आपके पुराने पेपर सुरक्षित हैं',
+        message: 'क्या इस कंप्यूटर के पुराने पेपर आपके हैं?',
+        detail: 'पुराने workspace को इस खाते से जोड़ें, या इस खाते के लिए अलग workspace बनाएँ। किसी भी विकल्प से पुराने पेपर नहीं मिटेंगे।',
+        buttons: ['मेरे पुराने पेपर जोड़ें', 'अलग नया workspace', 'अभी वापस जाएँ'],
+        defaultId: 2, cancelId: 2,
+      });
+      if (result.response === 2) return null;
+      legacy = result.response === 0;
+    }
+    const partition = legacy ? 'legacy' : `persist:account-${crypto.createHash('sha256').update(userId).digest('hex').slice(0, 32)}`;
+    if (legacy) settings.legacyOwner = userId;
+    settings.accounts[userId] = partition;
+    settings.everSignedIn = true;
+    writeSettings(settings);
+  }
+  if (settings.accounts[userId] === 'legacy' && settings.legacyOwner !== userId) {
+    throw new Error('The old workspace belongs to another account.');
+  }
+  return settings.accounts[userId];
+}
+
+function publicState() {
+  return {
+    configured: Boolean(serviceUrl),
+    user: activeSession?.user ?? null,
+    offlineUntil: activeSession?.offlineUntil ?? null,
+    error: errorMessage,
+    waiting: Boolean(pendingServer),
+    everSignedIn: readSettings().everSignedIn,
+  };
+}
+
+function stopPending() {
+  if (pendingTimer) clearTimeout(pendingTimer);
+  pendingTimer = null;
+  if (pendingServer) pendingServer.close();
+  pendingServer = null;
+}
+
+async function restore() {
+  try {
+    serviceUrl = loadServiceUrl();
+    if (!serviceUrl) { errorMessage = 'ऑनलाइन अकाउंट सेवा का प्रकाशित पता अभी इस सेटअप में नहीं जोड़ा गया है।'; return null; }
+    const saved = readSession();
+    if (!saved || saved.expiresAt <= Date.now()) return null;
+    try {
+      activeSession = await serviceRequest('session', { headers: { Authorization: `Bearer ${saved.token}` } });
+      saveSession(activeSession);
+      return activeSession;
+    } catch (error) {
+      if (error.status === 401 || error.status === 403) {
+        fs.rmSync(sessionPath(), { force: true });
+        errorMessage = 'कृपया अपने मुख्य अकाउंट में दोबारा लॉग इन करें।';
+      } else if (saved.offlineUntil > Date.now()) {
+        // A bounded, OS-encrypted offline lease is usable only after a verified online login.
+        activeSession = saved;
+        return saved;
+      } else errorMessage = 'लॉगिन सत्यापन के लिए इंटरनेट जोड़ें। आपके स्थानीय पेपर नहीं मिटे हैं।';
+    }
+  } catch {
+    errorMessage = 'अकाउंट की सेव जानकारी नहीं पढ़ी जा सकी। आपके पेपर नहीं बदले गए हैं।';
+  }
+  return null;
+}
+
+async function startLogin(mode, onComplete, onStateChange) {
+  if (!serviceUrl) throw new Error('The published account service has not been configured for this installer.');
+  stopPending();
+  errorMessage = '';
+  const verifier = crypto.randomBytes(32).toString('base64url');
+  const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
+  const state = crypto.randomBytes(32).toString('base64url');
+  let exchanging = false;
+  const server = http.createServer(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    const port = server.address()?.port;
+    if (req.method !== 'GET' || req.headers.host !== `127.0.0.1:${port}`) { res.writeHead(400); res.end('Invalid callback.'); return; }
+    const url = new URL(req.url, `http://127.0.0.1:${port}`);
+    if (url.pathname !== '/callback' || url.searchParams.get('state') !== state || !url.searchParams.get('code') || exchanging) {
+      res.writeHead(400); res.end('Invalid or expired connection. Please return to Textile Paper Builder.'); return;
+    }
+    exchanging = true;
+    try {
+      activeSession = await serviceRequest('exchange', {
+        method: 'POST', body: JSON.stringify({ code: url.searchParams.get('code'), verifier }),
+      });
+      saveSession(activeSession);
+      const settings = readSettings();
+      settings.everSignedIn = true;
+      writeSettings(settings);
+      res.end('लॉगिन हो गया। अब Textile Paper Builder ऐप में वापस जाएँ। आप यह ब्राउज़र टैब बंद कर सकते हैं।');
+      stopPending();
+      await onComplete(activeSession);
+    } catch (error) {
+      activeSession = null;
+      errorMessage = error.message;
+      res.writeHead(503); res.end('लॉगिन पूरा नहीं हो सका। ऐप में वापस जाकर फिर कोशिश करें।');
+      stopPending();
+      onStateChange();
+    }
+  });
+  pendingServer = server;
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  }).catch(error => { stopPending(); throw error; });
+  const link = new URL(`${serviceUrl}/desktop-connect`);
+  link.searchParams.set('challenge', challenge);
+  link.searchParams.set('state', state);
+  link.searchParams.set('port', String(server.address().port));
+  link.searchParams.set('mode', mode === 'signup' ? 'signup' : 'login');
+  pendingTimer = setTimeout(() => {
+    stopPending(); errorMessage = 'साइन-इन लिंक की समय-सीमा पूरी हुई। फिर कोशिश करें।'; onStateChange();
+  }, 5 * 60_000);
+  await shell.openExternal(link.href).catch(error => { stopPending(); throw error; });
+  onStateChange();
+}
+
+function logout() {
+  stopPending();
+  activeSession = null;
+  errorMessage = '';
+  fs.rmSync(sessionPath(), { force: true });
+}
+
+function leaseIsValid() {
+  return Boolean(activeSession && activeSession.expiresAt > Date.now() && activeSession.offlineUntil > Date.now());
+}
+
+module.exports = { loginPage, publicState, restore, startLogin, stopPending, logout, windowPartition, leaseIsValid };

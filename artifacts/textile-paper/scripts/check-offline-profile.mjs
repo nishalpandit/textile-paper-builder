@@ -37,3 +37,22 @@ assert.equal(await client.getDesignFileUser(), null);
 const next = await client.createLocalDesignFileUser('Renamed Designer');
 assert.equal(next.id, first.id, 'local attachment owner must survive sign-out and profile rename');
 console.log('PASS: offline profile validation, persistence, sign-out and stable local attachment ownership without network requests.');
+
+const webfile = path.join(root, '.cache/main-account-file-session-check.cjs');
+await build({
+  entryPoints: [path.join(root, 'src/design-files-client.ts')], outfile: webfile,
+  bundle: true, platform: 'node', format: 'cjs',
+  define: { 'import.meta.env.BASE_URL': '"/"', 'import.meta.env.VITE_DESKTOP_MODE': '"false"' },
+});
+const webClient = require(webfile);
+let loggedOut = false;
+webClient.connectDesignFileMainAccount({
+  getUser: async () => ({ id: 'main-account-test', name: 'Main Designer' }),
+  logout: async () => { loggedOut = true; },
+});
+assert.deepEqual(await webClient.getDesignFileUser(), { id: 'main-account-test', name: 'Main Designer' });
+await webClient.logoutDesignFileUser();
+assert.equal(loggedOut, true);
+assert.equal(localStorage.getItem('loom-paper-designs-v1'), null);
+webClient.connectDesignFileMainAccount(null);
+console.log('PASS: design-file account controls reuse main login/logout without obsolete auth endpoints or extra local profiles.');
