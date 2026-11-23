@@ -10,9 +10,12 @@ Designers use their own assigned credentials, not the admin's login.
 Only yarn names from that admin's yarn library should be shared with their
 designers, not the rest of the library's costing data.
 
-Designers' work files should automatically sync as backups into their owning
-admin user's account so the admin does not have to ask them for the same files
-again. The exact files/folders covered require clarification before implementation.
+Only papers created within this software and any additional files uploaded
+alongside those papers are in scope for synchronization. The designer and their
+owning admin should have the same paper and attached files, so the admin does
+not have to request the same files again. This is not a backup of arbitrary
+computer folders. Whether admin edits must sync back to the designer still
+requires clarification.
 
 **Why:** The user described admins employing many designers and explicitly
 requested these controls to prevent costing confusion and maintain their work
