@@ -33,7 +33,6 @@ export default function SamplePaperPreview() {
   const currentIndex = rotation.order[rotation.position];
   const nextIndex = upcoming.order[upcoming.position];
   const [previousIndex, setPreviousIndex] = useState<number | null>(null);
-  const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -72,7 +71,7 @@ export default function SamplePaperPreview() {
     setRotation(upcoming);
   };
 
-  const paused = shouldPauseSamples({ hovered, focused, userPaused, reducedMotion, hidden });
+  const paused = shouldPauseSamples({ focused, userPaused, reducedMotion, hidden });
   useEffect(() => armSampleTimer(() => advanceRef.current(), !paused && imageState.ready),
     [paused, imageState.ready, currentIndex]);
   useEffect(() => {
@@ -87,8 +86,6 @@ export default function SamplePaperPreview() {
       className="welcome-sample-shell"
       data-testid="sample-slideshow"
       data-paused={paused ? 'true' : 'false'}
-      onPointerEnter={event => { if (event.pointerType !== 'touch') setHovered(true); }}
-      onPointerLeave={() => setHovered(false)}
       onFocusCapture={() => setFocused(true)}
       onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
     >

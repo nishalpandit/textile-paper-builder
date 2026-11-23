@@ -32,12 +32,14 @@ Make the sample paper large enough to see its contents, and use a rich,
 multicoloured ornamental Jacquard-style swatch rather than a subdued geometric
 diamond pattern. Colours must be visibly bright and saturated, not dark,
 muted or antique-looking. Show 12 distinct original sample papers in a random
-order, with no repeat before all have appeared, a soft fade every five seconds,
-and automatic changes paused on hover.
+order, with no repeat before all have appeared, a slower soft fade every seven
+seconds, and no pause on hover. Retain the manual pause/play and next buttons.
 
 **Why:** The user asked for a larger paper, then called even the original floral
 sample's colours dull and explicitly approved 12 bright, randomly changing
-sample papers with these behaviours.
+sample papers. They then changed the interval to seven seconds, requested a
+slower fade and slightly larger paper, removed hover-pause, and stated that
+the manual buttons are needed.
 
 **How to apply:** Create original colourful artwork with the reference's
 general textile character; do not go back to copying the supplied photograph.

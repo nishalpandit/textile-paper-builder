@@ -86,13 +86,13 @@ for (let round = 0; round < 200; round++) {
   rounds.add(seen.join(','));
 }
 assert.ok(rounds.size > 100, 'The sequence should actually vary.');
-const flags = { hovered: false, focused: false, userPaused: false, reducedMotion: false, hidden: false };
+const flags = { focused: false, userPaused: false, reducedMotion: false, hidden: false };
 assert.equal(shouldPauseSamples(flags), false);
 for (const key of Object.keys(flags)) assert.equal(shouldPauseSamples({ ...flags, [key]: true }), true);
-assert.equal(SAMPLE_INTERVAL_MS, 5000); assert.equal(SAMPLE_FADE_MS, 600);
+assert.equal(SAMPLE_INTERVAL_MS, 7000); assert.equal(SAMPLE_FADE_MS, 1200);
 let scheduled = 0, cancelled = 0, advanced = 0, tick;
 const schedule = (callback, delay) => {
-  assert.equal(delay, 5000); scheduled++; tick = callback;
+  assert.equal(delay, 7000); scheduled++; tick = callback;
   return () => { cancelled++; };
 };
 const cleanup = armSampleTimer(() => { advanced++; }, true, schedule);
@@ -100,4 +100,5 @@ assert.equal(advanced, 0); tick(); assert.equal(advanced, 1);
 cleanup(); assert.equal(cancelled, 1);
 armSampleTimer(() => { advanced++; }, false, schedule)();
 assert.equal(scheduled, 1, 'Paused or not-ready slides must not schedule a change.');
-console.log('PASS: 12 unique original sheets/assets, immutable rendering, 200 non-repeating shuffled rounds, 5-second timing, pause conditions, cancellation and no saved-paper storage access.');
+assert.doesNotMatch(readFileSync(path.join(root, 'src/account/SamplePaperPreview.tsx'), 'utf8'), /onPointerEnter|onMouseEnter|setHovered/);
+console.log('PASS: 12 unique original sheets/assets, immutable rendering, 200 non-repeating shuffled rounds, 7-second timing, slower fade, no hover pause, manual controls, cancellation and no saved-paper storage access.');
