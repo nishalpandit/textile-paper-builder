@@ -18,6 +18,26 @@ belongs to another product; it is not permission to copy unverified AI,
 world-first, pricing, or free-trial claims or to change this product's name.
 Preserve the working login behavior and paper editor when changing presentation.
 
+Do not copy or crop the user's reference image for the sample paper. The hero
+must show this application's own paper sheet with newly prepared demonstration
+content and an original design, without using or changing saved user papers.
+
+**Why:** The user explicitly clarified that the other software's image was
+only an idea, not an asset to reuse.
+
+**How to apply:** Reuse the real paper renderer for the welcome-page sample;
+keep the reference limited to layout and visual direction.
+
+Make the sample paper large enough to see its contents, and use a rich,
+multicoloured ornamental Jacquard-style swatch rather than a subdued geometric
+diamond pattern.
+
+**Why:** The user asked for a larger paper and colours like the reference
+fabric after seeing the first original sample.
+
+**How to apply:** Create original colourful artwork with the reference's
+general textile character; do not go back to copying the supplied photograph.
+
 The main title must have a moving shimmer-light effect, not a plain fill.
 Match the reference's relative placement and empty space, including on wide
 screens; a centered, fixed-width content container made the title sit too far

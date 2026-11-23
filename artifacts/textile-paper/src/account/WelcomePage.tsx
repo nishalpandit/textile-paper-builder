@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'wouter';
+import SamplePaperPreview from './SamplePaperPreview';
 import './welcome.css';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -46,12 +47,8 @@ export default function WelcomePage() {
               <p className="welcome-sub">Production papers for Jacquard design</p>
             </div>
             <figure className="welcome-sheet">
-              <img
-                src={`${import.meta.env.BASE_URL}reference-paper-preview.png`}
-                alt="Sample textile production paper showing warp, weft and yarn tables with a Jacquard design"
-                data-testid="img-sample-paper"
-              />
-              <figcaption>Sample preview</figcaption>
+              <SamplePaperPreview />
+              <figcaption>4-Weft sample sheet</figcaption>
             </figure>
           </div>
         </section>
