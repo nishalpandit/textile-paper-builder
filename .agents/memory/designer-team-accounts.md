@@ -18,6 +18,18 @@ empty Settings page inside User Admin.
 **How to apply:** Keep designer management inside that existing section,
 including the account creation form, rather than adding a parallel entry point.
 
+User Admin → Settings is also the home for separate pages for Profile, Create
+Production Account, the app user's plan and bills, storage, and Daily Backup.
+Keep Create Designer as its own page there. Storage should show purchased,
+used, and remaining GB in a 3D-style circular visual. Daily Backup must let
+the user download a copy to their own PC.
+
+**Why:** The user asked for these six separate pages inside their own
+software's User Admin Settings.
+
+**How to apply:** Treat the app user's plan and bills as distinct from Replit
+billing, and the PC download as distinct from online team synchronization.
+
 Do not show permanent admin/sharing or sync banners above the editor. The
 online workspace should have just one always-visible connection icon in the
 bottom bar, with paper sync and recovery controls available on demand.
