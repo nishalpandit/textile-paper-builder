@@ -27,6 +27,7 @@ import type {
 import type {
   CloudWorkspace,
   DesignerCredentials,
+  DesignerDirectory,
   DesignerInput,
   DesignerUpdate,
   DesktopApproval,
@@ -324,9 +325,9 @@ export const getListTeamDesignersUrl = () => {
   return `/api/team/designers`
 }
 
-export const listTeamDesigners = async ( options?: Parameters<typeof customFetch>[1]): Promise<TeamDesigner[]> => {
+export const listTeamDesigners = async ( options?: Parameters<typeof customFetch>[1]): Promise<DesignerDirectory> => {
 
-  return customFetch<TeamDesigner[]>(getListTeamDesignersUrl(),
+  return customFetch<DesignerDirectory>(getListTeamDesignersUrl(),
   {
     ...options,
     method: 'GET'
@@ -574,6 +575,142 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getUpdateTeamDesignerMutationOptions(options), queryClient);
+    }
+
+export const getDeleteTeamDesignerUrl = (designerId: string,) => {
+
+
+
+
+  return `/api/team/designers/${designerId}`
+}
+
+export const deleteTeamDesigner = async (designerId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteTeamDesignerUrl(designerId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteTeamDesignerMutationKey = () => ['deleteTeamDesigner'] as const;
+
+export const getDeleteTeamDesignerMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteTeamDesigner>>, TError,DeleteTeamDesignerMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteTeamDesigner>>, TError,DeleteTeamDesignerMutationVariables, TContext> => {
+
+const mutationKey = getDeleteTeamDesignerMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteTeamDesigner>>, DeleteTeamDesignerMutationVariables> = (props) => {
+          const {designerId} = props ?? {};
+
+          return  deleteTeamDesigner(designerId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteTeamDesignerMutationResult = NonNullable<Awaited<ReturnType<typeof deleteTeamDesigner>>>
+
+    export type DeleteTeamDesignerMutationError = ErrorType<void>
+    export type DeleteTeamDesignerMutationVariables = {designerId: string}
+
+    export const useDeleteTeamDesigner = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteTeamDesigner>>, TError,DeleteTeamDesignerMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteTeamDesigner>>,
+        TError,
+        DeleteTeamDesignerMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteTeamDesignerMutationOptions(options), queryClient);
+    }
+
+export const getOpenTeamDesignerWorkspaceUrl = (designerId: string,) => {
+
+
+
+
+  return `/api/team/designers/${designerId}/open-workspace`
+}
+
+export const openTeamDesignerWorkspace = async (designerId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getOpenTeamDesignerWorkspaceUrl(designerId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getOpenTeamDesignerWorkspaceMutationKey = () => ['openTeamDesignerWorkspace'] as const;
+
+export const getOpenTeamDesignerWorkspaceMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof openTeamDesignerWorkspace>>, TError,OpenTeamDesignerWorkspaceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof openTeamDesignerWorkspace>>, TError,OpenTeamDesignerWorkspaceMutationVariables, TContext> => {
+
+const mutationKey = getOpenTeamDesignerWorkspaceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof openTeamDesignerWorkspace>>, OpenTeamDesignerWorkspaceMutationVariables> = (props) => {
+          const {designerId} = props ?? {};
+
+          return  openTeamDesignerWorkspace(designerId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OpenTeamDesignerWorkspaceMutationResult = NonNullable<Awaited<ReturnType<typeof openTeamDesignerWorkspace>>>
+
+    export type OpenTeamDesignerWorkspaceMutationError = ErrorType<void>
+    export type OpenTeamDesignerWorkspaceMutationVariables = {designerId: string}
+
+    export const useOpenTeamDesignerWorkspace = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof openTeamDesignerWorkspace>>, TError,OpenTeamDesignerWorkspaceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof openTeamDesignerWorkspace>>,
+        TError,
+        OpenTeamDesignerWorkspaceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOpenTeamDesignerWorkspaceMutationOptions(options), queryClient);
     }
 
 export const getGetTeamYarnNamesUrl = () => {

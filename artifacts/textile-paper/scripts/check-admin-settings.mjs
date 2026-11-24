@@ -36,7 +36,7 @@ await build({
       </SettingsDetail>);
       export const renderDesignerPageHtml = rows => {
         const client = new QueryClient();
-        if (rows) client.setQueryData([...getListTeamDesignersQueryKey(), 'test-owner'], rows);
+        if (rows) client.setQueryData([...getListTeamDesignersQueryKey(), 'test-owner'], { designers: rows, nextDesignerNumber: 4 });
         return renderToStaticMarkup(<QueryClientProvider client={client}>
           {renderDesignerPage()}
         </QueryClientProvider>);
@@ -91,8 +91,8 @@ assert.match(form, /<option value="office">Office<\/option><option value="home">
 assert.match(form, /input-designer-number[^>]*value="1"/);
 assert.match(form, /button-cancel-create-designer/);
 const existing = views.renderDesignerPageHtml([
-  { id: 'sample', designerNumber: 1, loginId: 'sample-id', name: 'Sample', disabled: true, workLocation: 'home', createdAt: '2026-11-24T00:00:00Z' },
-  { id: 'newer', designerNumber: 2, loginId: 'newer-id', name: 'Newer', disabled: false, workLocation: 'office', createdAt: '2026-11-24T01:00:00Z' },
+  { id: 'sample', designerNumber: 1, loginId: 'sample-id', name: 'Sample', disabled: true, canDelete: false, workLocation: 'home', createdAt: '2026-11-24T00:00:00Z' },
+  { id: 'newer', designerNumber: 2, loginId: 'newer-id', name: 'Newer', disabled: false, canDelete: true, workLocation: 'office', createdAt: '2026-11-24T01:00:00Z' },
 ]);
 assert.match(existing, /row-designer-newer.*row-designer-sample/);
 assert.match(existing, /class="ts-designer-grid"/);
@@ -103,7 +103,8 @@ assert.match(existing, /text-designer-location-sample">Home PC 1/);
 assert.match(existing, /text-designer-login-sample">sample-id/);
 assert.match(existing, /aria-label="More options for Newer"[^>]*aria-expanded="false"[^>]*data-testid="button-designer-details-newer"/);
 assert.match(existing, /Account active.*Pause Account.*Edit Designer.*Account paused.*Resume Account/);
-assert.doesNotMatch(existing, /Password change required|Delete Account/);
+assert.match(existing, /data-testid="button-delete-designer-newer">Delete Account/);
+assert.doesNotMatch(existing, /Password change required|button-delete-designer-sample|button-confirm-delete-designer/);
 assert.doesNotMatch(existing, /form-create-designer|button-reset-password|button-open-workspace|button-publish-yarns/);
 assert.match(views.renderYarnSharingHtml(), /button-publish-yarns/);
 assert.doesNotMatch(readFileSync(path.join(root, 'src/account/TeamWorkspace.tsx'), 'utf8'), /button-team-settings|team-settings-overlay/);

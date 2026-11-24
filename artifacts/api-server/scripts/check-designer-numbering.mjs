@@ -38,10 +38,10 @@ assert.equal(CreateTeamDesignerBody.safeParse({ ...payload, workLocation: 'other
 assert.equal(CreateTeamDesignerBody.safeParse({ ...payload, workLocation: 'office' }).success, true);
 assert.equal(CreateTeamDesignerBody.safeParse({ ...payload, workLocation: 'home' }).success, true);
 assert.equal(CreateTeamDesignerBody.parse({ ...payload, workLocation: 'home', loginId: 'not-assigned-by-the-client' }).loginId, undefined);
-assert.equal(ListTeamDesignersResponse.safeParse([{
-  designerNumber: 1, id: 'legacy', loginId: 'legacy-id', name: 'Existing Designer', disabled: false,
+assert.equal(ListTeamDesignersResponse.safeParse({ nextDesignerNumber: 3, designers: [{
+  designerNumber: 1, id: 'legacy', loginId: 'legacy-id', name: 'Existing Designer', disabled: false, canDelete: false,
   createdAt: '2026-11-24T00:00:00Z',
-}]).success, true);
+}] }).success, true);
 const claimed = new Set();
 const tryInsert = async loginId => {
   if (claimed.has(loginId)) return undefined;

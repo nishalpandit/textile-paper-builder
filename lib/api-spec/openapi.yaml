@@ -49,10 +49,10 @@ paths:
       operationId: listTeamDesigners
       responses:
         "200":
-          description: Only this administrator's designers
+          description: Only this administrator's designers and the next available PC number
           content:
             application/json:
-              schema: { type: array, items: { $ref: "#/components/schemas/TeamDesigner" } }
+              schema: { $ref: "#/components/schemas/DesignerDirectory" }
     post:
       operationId: createTeamDesigner
       requestBody:
@@ -83,6 +83,20 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/TeamDesigner" }
+    delete:
+      operationId: deleteTeamDesigner
+      responses:
+        "204": { description: "Unused, empty designer account removed" }
+        "404": { description: Designer not found }
+        "409": { description: Account usage or files prevent deletion }
+  /team/designers/{designerId}/open-workspace:
+    parameters:
+      - { in: path, name: designerId, required: true, schema: { type: string } }
+    post:
+      operationId: openTeamDesignerWorkspace
+      responses:
+        "204": { description: Designer workspace cleared to open locally }
+        "404": { description: Designer not found }
   /team/yarn-names:
     get:
       operationId: getTeamYarnNames
@@ -330,7 +344,7 @@ components:
         disabled: { type: boolean }
     TeamDesigner:
       type: object
-      required: [id, designerNumber, loginId, name, disabled, createdAt]
+      required: [id, designerNumber, loginId, name, disabled, createdAt, canDelete]
       properties:
         id: { type: string }
         designerNumber: { type: integer, minimum: 1 }
@@ -338,7 +352,14 @@ components:
         name: { type: string }
         workLocation: { $ref: "#/components/schemas/DesignerWorkLocation" }
         disabled: { type: boolean }
+        canDelete: { type: boolean, description: "The studio can delete this verified unused designer account" }
         createdAt: { type: string }
+    DesignerDirectory:
+      type: object
+      required: [designers, nextDesignerNumber]
+      properties:
+        designers: { type: array, items: { $ref: "#/components/schemas/TeamDesigner" } }
+        nextDesignerNumber: { type: integer, minimum: 1 }
     YarnNamesInput:
       type: object
       required: [names]

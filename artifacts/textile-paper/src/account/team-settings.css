@@ -22,6 +22,8 @@
 .ts-actions .acct-btn { min-height: 34px; padding: .3rem .65rem; font-size: .83rem; }
 .ts-card-actions { display: grid; }
 .ts-card-actions .acct-btn { width: 100%; min-height: 30px; border-radius: 6px; box-shadow: none; }
+.ts-delete.acct-btn { color: hsl(var(--a-danger)); border-color: hsl(var(--a-danger) / .28); }
+.ts-delete.acct-btn:hover:not(:disabled) { background: hsl(var(--a-danger) / .06); }
 .ts-panel { border-top: 1px dashed hsl(var(--a-line)); padding-top: .65rem; display: grid; gap: .5rem; }
 .ts-panel p { margin: 0; }
 .ts-empty { margin: 0; padding: .45rem 0; color: hsl(var(--a-muted)); font-size: .85rem; }

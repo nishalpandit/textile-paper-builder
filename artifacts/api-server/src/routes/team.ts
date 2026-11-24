@@ -1,12 +1,13 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { Router, type IRouter } from "express";
 import { getAuth } from "@clerk/express";
-import { and, eq, lt } from "drizzle-orm";
+import { and, eq, getTableColumns, lt } from "drizzle-orm";
 import { db, designers, designerSessions, teamLoginLimits, teams } from "@workspace/db";
 import {
   CreateTeamDesignerBody, UpdateTeamDesignerBody, LoginDesignerBody, PublishTeamYarnNamesBody,
   GetTeamIdentityResponse, ListTeamDesignersResponse, CreateTeamDesignerResponse, UpdateTeamDesignerResponse,
   GetTeamYarnNamesResponse,
+  DeleteTeamDesignerParams, OpenTeamDesignerWorkspaceParams,
 } from "@workspace/api-zod";
 import {
   assertTeamOrigin, consumeLoginAttempt, digest, hashDesignerPassword, readDesignerToken,
@@ -14,11 +15,13 @@ import {
 } from "../lib/team-auth";
 import { resolveDesignerNumbers } from "../lib/designer-numbering";
 import { insertWithDesignerLoginId } from "../lib/designer-login-id";
+import { canDeleteDesigner, claimDesignerWorkspace, deleteUnusedDesigner, liveDesigner } from "../lib/designer-lifecycle";
 import cloudRouter from "./team-cloud";
 
 const router: IRouter = Router();
-const publicDesigner = (row: typeof designers.$inferSelect, designerNumber: number) => ({
+const publicDesigner = (row: typeof designers.$inferSelect, designerNumber: number, canDelete: boolean) => ({
   id: row.id, designerNumber, loginId: row.loginId, name: row.name, disabled: row.disabled, createdAt: row.createdAt.toISOString(),
+  canDelete,
   ...(row.workLocation ? { workLocation: row.workLocation } : {}),
 });
 const numberingRows = (client: Pick<typeof db, "select">, ownerId: string) =>
@@ -46,6 +49,7 @@ router.post("/team/designer-login", async (req, res): Promise<void> => {
   const created = await db.transaction(async tx => {
     const [current] = await tx.select().from(designers).where(eq(designers.id, designer.id)).for("update");
     if (!current || current.disabled || current.passwordHash !== designer.passwordHash) return false;
+    if (current.lifecycle === "unused") await tx.update(designers).set({ lifecycle: "in_use" }).where(eq(designers.id, current.id));
     const previous = readDesignerToken(req);
     if (previous) await tx.delete(designerSessions).where(eq(designerSessions.tokenHash, digest(previous)));
     await tx.insert(designerSessions).values({ tokenHash: digest(token), designerId: designer.id, expiresAt: new Date(Date.now() + sessionLifetime) });
@@ -71,9 +75,13 @@ router.get("/team/identity", async (req, res): Promise<void> => {
 router.get("/team/designers", async (req, res): Promise<void> => {
   const identity = await requireTeam(req, res, true);
   if (!identity) return;
-  const rows = await db.select().from(designers).where(eq(designers.ownerId, identity.ownerId)).orderBy(designers.createdAt, designers.id);
-  const { numbers } = resolveDesignerNumbers(rows);
-  res.json(ListTeamDesignersResponse.parse(rows.map(row => publicDesigner(row, numbers.get(row.id)!))));
+  const rows = await db.select({ ...getTableColumns(designers), canDelete: canDeleteDesigner })
+    .from(designers).where(eq(designers.ownerId, identity.ownerId)).orderBy(designers.createdAt, designers.id);
+  const { numbers, next } = resolveDesignerNumbers(rows);
+  res.json(ListTeamDesignersResponse.parse({
+    designers: rows.filter(row => row.lifecycle !== "deleted").map(row => publicDesigner(row, numbers.get(row.id)!, row.canDelete)),
+    nextDesignerNumber: next,
+  }));
 });
 router.post("/team/designers", async (req, res): Promise<void> => {
   const identity = await requireTeam(req, res, true);
@@ -81,6 +89,9 @@ router.post("/team/designers", async (req, res): Promise<void> => {
   const input = CreateTeamDesignerBody.safeParse(req.body);
   if (!input.success || input.data.name.trim().length < 2) { res.status(400).json({ error: "Enter a designer name, choose Office or Home, and provide a valid password." }); return; }
   const { name, workLocation, password } = input.data;
+  // Older clients can open a local workspace without the new registration
+  // step. Never certify an account created by those clients as unused.
+  const tracksWorkspaceOpening = req.get("X-Textile-Designer-Lifecycle") === "1";
   const passwordHash = await hashDesignerPassword(password);
   const created = await db.transaction(async tx => {
     // Serialize numbering for this owner only; two tabs cannot claim a number.
@@ -91,7 +102,7 @@ router.post("/team/designers", async (req, res): Promise<void> => {
     const row = await insertWithDesignerLoginId(next, name, async loginId => {
       const [inserted] = await tx.insert(designers).values({
         id, ownerId: identity.ownerId, designerNumber: next, loginId,
-        name: name.trim(), workLocation, passwordHash,
+        name: name.trim(), workLocation, passwordHash, lifecycle: tracksWorkspaceOpening ? "unused" : "in_use",
       }).onConflictDoNothing({ target: designers.loginId }).returning();
       return inserted;
     });
@@ -102,7 +113,7 @@ router.post("/team/designers", async (req, res): Promise<void> => {
           .where(and(eq(designers.ownerId, identity.ownerId), eq(designers.id, legacy.id)));
       }
     }
-    return publicDesigner(row, next);
+    return publicDesigner(row, next, tracksWorkspaceOpening);
   });
   if (!created) { res.status(503).json({ error: "Could not assign a login ID. No designer was created. Try again." }); return; }
   res.status(201).json(CreateTeamDesignerResponse.parse(created));
@@ -123,13 +134,37 @@ router.patch("/team/designers/:designerId", async (req, res): Promise<void> => {
       ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
       ...(patch.disabled !== undefined ? { disabled: patch.disabled } : {}),
       ...(passwordHash ? { passwordHash } : {}),
-    }).where(and(eq(designers.id, id), eq(designers.ownerId, identity.ownerId))).returning();
+    }).where(and(eq(designers.id, id), eq(designers.ownerId, identity.ownerId), liveDesigner)).returning();
     if (updated && (passwordHash || patch.disabled)) await tx.delete(designerSessions).where(eq(designerSessions.designerId, id));
     return updated;
   });
   if (!row) { res.status(404).json({ error: "Designer not found." }); return; }
   const number = row.designerNumber ?? resolveDesignerNumbers(await numberingRows(db, identity.ownerId)).numbers.get(id)!;
-  res.json(UpdateTeamDesignerResponse.parse(publicDesigner(row, number)));
+  const [eligibility] = await db.select({ canDelete: canDeleteDesigner }).from(designers)
+    .where(and(eq(designers.id, id), eq(designers.ownerId, identity.ownerId), liveDesigner));
+  if (!eligibility) { res.status(404).json({ error: "Designer not found." }); return; }
+  res.json(UpdateTeamDesignerResponse.parse(publicDesigner(row, number, eligibility.canDelete)));
+});
+router.post("/team/designers/:designerId/open-workspace", async (req, res): Promise<void> => {
+  const identity = await requireTeam(req, res, true);
+  if (!identity) return;
+  const params = OpenTeamDesignerWorkspaceParams.safeParse(req.params);
+  if (!params.success || !await claimDesignerWorkspace(identity.ownerId, params.data.designerId)) {
+    res.status(404).json({ error: "Designer not found." }); return;
+  }
+  res.sendStatus(204);
+});
+router.delete("/team/designers/:designerId", async (req, res): Promise<void> => {
+  const identity = await requireTeam(req, res, true);
+  if (!identity) return;
+  const params = DeleteTeamDesignerParams.safeParse(req.params);
+  if (!params.success) { res.status(404).json({ error: "Designer not found." }); return; }
+  const result = await deleteUnusedDesigner(identity.ownerId, params.data.designerId);
+  if (result === "missing") { res.status(404).json({ error: "Designer not found." }); return; }
+  if (result === "protected") {
+    res.status(409).json({ error: "Only verified unused accounts without papers or files can be deleted. Pause access instead." }); return;
+  }
+  res.sendStatus(204);
 });
 router.get("/team/yarn-names", async (req, res): Promise<void> => {
   const identity = await requireTeam(req, res);

@@ -15,6 +15,8 @@ export const designers = pgTable("textile_designers", {
   workLocation: text("work_location", { enum: ["office", "home"] }),
   passwordHash: text("password_hash").notNull(),
   disabled: boolean("disabled").notNull().default(false),
+  // Existing accounts may have offline work that never reached the server.
+  lifecycle: text("lifecycle", { enum: ["unused", "in_use", "deleted"] }).notNull().default("in_use"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, t => [
   uniqueIndex("textile_designer_login_unique").on(t.loginId),

@@ -7,6 +7,7 @@ import { db, teams, designers, designerSessions, teamLoginLimits } from "@worksp
 import type { TeamIdentity } from "@workspace/api-zod";
 import { accountForSession } from "../routes/account";
 import { getClerkProxyHost } from "../middlewares/clerkProxyMiddleware";
+import { claimDesignerWorkspace, liveDesigner } from "./designer-lifecycle";
 
 const derive = promisify(scrypt);
 export const sessionCookie = "textile_designer_session";
@@ -85,7 +86,9 @@ export async function requireTeamWorkspace(req: Request, res: Response) {
     res.status(404).json({ error: "Workspace not found." }); return null;
   }
   if (identity.role === "admin" && id !== "main") {
-    const [member] = await db.select({ id: designers.id }).from(designers).where(and(eq(designers.id, id), eq(designers.ownerId, identity.ownerId)));
+    const member = ["GET", "HEAD"].includes(req.method)
+      ? (await db.select({ id: designers.id }).from(designers).where(and(eq(designers.id, id), eq(designers.ownerId, identity.ownerId), liveDesigner)))[0]
+      : await claimDesignerWorkspace(identity.ownerId, id);
     if (!member) { res.status(404).json({ error: "Workspace not found." }); return null; }
   }
   return { ...identity, workspaceId: id, key: `${identity.ownerId}:${id}` };

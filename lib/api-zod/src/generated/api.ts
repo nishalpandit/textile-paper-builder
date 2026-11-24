@@ -44,16 +44,20 @@ export const LogoutDesignerResponse = zod.void()
 
 
 
-export const ListTeamDesignersResponseItem = zod.object({
+
+export const ListTeamDesignersResponse = zod.object({
+  "designers": zod.array(zod.object({
   "id": zod.string(),
   "designerNumber": zod.number().int().min(1),
   "loginId": zod.string(),
   "name": zod.string(),
   "workLocation": zod.enum(['office', 'home']).optional(),
   "disabled": zod.boolean(),
+  "canDelete": zod.boolean().describe('The studio can delete this verified unused designer account'),
   "createdAt": zod.string()
+})),
+  "nextDesignerNumber": zod.number().int().min(1)
 })
-export const ListTeamDesignersResponse = zod.array(ListTeamDesignersResponseItem)
 
 
 export const createTeamDesignerBodyNameMin = 2;
@@ -82,6 +86,7 @@ export const CreateTeamDesignerResponse = zod.object({
   "name": zod.string(),
   "workLocation": zod.enum(['office', 'home']).optional(),
   "disabled": zod.boolean(),
+  "canDelete": zod.boolean().describe('The studio can delete this verified unused designer account'),
   "createdAt": zod.string()
 })
 
@@ -116,8 +121,23 @@ export const UpdateTeamDesignerResponse = zod.object({
   "name": zod.string(),
   "workLocation": zod.enum(['office', 'home']).optional(),
   "disabled": zod.boolean(),
+  "canDelete": zod.boolean().describe('The studio can delete this verified unused designer account'),
   "createdAt": zod.string()
 })
+
+
+export const DeleteTeamDesignerParams = zod.object({
+  "designerId": zod.coerce.string()
+})
+
+export const DeleteTeamDesignerResponse = zod.void()
+
+
+export const OpenTeamDesignerWorkspaceParams = zod.object({
+  "designerId": zod.coerce.string()
+})
+
+export const OpenTeamDesignerWorkspaceResponse = zod.void()
 
 
 export const GetTeamYarnNamesResponseItem = zod.string()

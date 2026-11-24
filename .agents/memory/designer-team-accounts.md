@@ -48,6 +48,18 @@ change an existing login ID.
 **Why:** The user found their original designer account reference and
 pointed out that the Login ID was generated automatically.
 
+The admin can delete a mistakenly created designer account only when it is
+verified unused and empty. Show the name and Login ID before confirmation;
+keep Pause Account as the safe alternative. Old or used accounts remain protected.
+
+**Why:** The user approved deleting only accounts with no papers or files.
+Work saved offline cannot be ruled out from cloud data alone.
+
+**How to apply:** Record first sign-in or workspace opening before an
+editor can save locally. Check online assets (including pending uploads)
+and paper history again on delete. Never delete paper files or reuse a
+deleted PC number or login ID.
+
 User Admin → Settings is also the home for separate pages for Profile, Create
 Production Account, the app user's plan and bills, storage, and Daily Backup.
 Keep Create Designer as its own page there. Storage should show purchased,

@@ -15,5 +15,7 @@ export interface TeamDesigner {
   name: string;
   workLocation?: DesignerWorkLocation;
   disabled: boolean;
+  /** The studio can delete this verified unused designer account */
+  canDelete: boolean;
   createdAt: string;
 }

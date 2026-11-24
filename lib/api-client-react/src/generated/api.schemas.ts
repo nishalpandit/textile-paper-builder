@@ -80,7 +80,15 @@ export interface TeamDesigner {
   name: string;
   workLocation?: DesignerWorkLocation;
   disabled: boolean;
+  /** The studio can delete this verified unused designer account */
+  canDelete: boolean;
   createdAt: string;
+}
+
+export interface DesignerDirectory {
+  designers: TeamDesigner[];
+  /** @minimum 1 */
+  nextDesignerNumber: number;
 }
 
 export interface YarnNamesInput {

@@ -8,6 +8,7 @@
 
 export * from './cloudWorkspace';
 export * from './designerCredentials';
+export * from './designerDirectory';
 export * from './designerInput';
 export * from './designerUpdate';
 export * from './designerWorkLocation';
