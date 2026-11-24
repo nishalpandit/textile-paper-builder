@@ -12,12 +12,17 @@ import {
   assertTeamOrigin, consumeLoginAttempt, digest, hashDesignerPassword, readDesignerToken,
   requireTeam, sessionLifetime, setDesignerCookie, verifyDesignerPassword,
 } from "../lib/team-auth";
+import { resolveDesignerNumbers } from "../lib/designer-numbering";
 import cloudRouter from "./team-cloud";
 
 const router: IRouter = Router();
-const publicDesigner = (row: typeof designers.$inferSelect) => ({
-  id: row.id, loginId: row.loginId, name: row.name, disabled: row.disabled, createdAt: row.createdAt.toISOString(),
+const publicDesigner = (row: typeof designers.$inferSelect, designerNumber: number) => ({
+  id: row.id, designerNumber, loginId: row.loginId, name: row.name, disabled: row.disabled, createdAt: row.createdAt.toISOString(),
+  ...(row.workLocation ? { workLocation: row.workLocation } : {}),
 });
+const numberingRows = (client: Pick<typeof db, "select">, ownerId: string) =>
+  client.select({ id: designers.id, designerNumber: designers.designerNumber }).from(designers)
+    .where(eq(designers.ownerId, ownerId)).orderBy(designers.createdAt, designers.id);
 router.use("/team", (req, res, next) => {
   res.set({ "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
   if ((req.headers.origin || !["GET", "HEAD", "OPTIONS"].includes(req.method)) && !assertTeamOrigin(req, res)) return;
@@ -65,20 +70,37 @@ router.get("/team/identity", async (req, res): Promise<void> => {
 router.get("/team/designers", async (req, res): Promise<void> => {
   const identity = await requireTeam(req, res, true);
   if (!identity) return;
-  const rows = await db.select().from(designers).where(eq(designers.ownerId, identity.ownerId)).orderBy(designers.createdAt);
-  res.json(ListTeamDesignersResponse.parse(rows.map(publicDesigner)));
+  const rows = await db.select().from(designers).where(eq(designers.ownerId, identity.ownerId)).orderBy(designers.createdAt, designers.id);
+  const { numbers } = resolveDesignerNumbers(rows);
+  res.json(ListTeamDesignersResponse.parse(rows.map(row => publicDesigner(row, numbers.get(row.id)!))));
 });
 router.post("/team/designers", async (req, res): Promise<void> => {
   const identity = await requireTeam(req, res, true);
   if (!identity) return;
   const input = CreateTeamDesignerBody.safeParse(req.body);
-  if (!input.success || input.data.name.trim().length < 2) { res.status(400).json({ error: "Enter a name, an account ID, and a password of at least 8 characters with letters and numbers." }); return; }
-  const [row] = await db.insert(designers).values({
-    id: randomUUID(), ownerId: identity.ownerId, loginId: input.data.loginId.toLowerCase(),
-    name: input.data.name.trim(), passwordHash: await hashDesignerPassword(input.data.password),
-  }).onConflictDoNothing().returning();
-  if (!row) { res.status(409).json({ error: "This account ID is unavailable. Try a different ID that includes your studio name." }); return; }
-  res.status(201).json(CreateTeamDesignerResponse.parse(publicDesigner(row)));
+  if (!input.success || input.data.name.trim().length < 2) { res.status(400).json({ error: "Enter a designer name, choose Office or Home, and provide a valid account ID and password." }); return; }
+  const { name, workLocation, loginId, password } = input.data;
+  const passwordHash = await hashDesignerPassword(password);
+  const created = await db.transaction(async tx => {
+    // Serialize numbering for this owner only; two tabs cannot claim a number.
+    await tx.select({ ownerId: teams.ownerId }).from(teams).where(eq(teams.ownerId, identity.ownerId)).for("no key update");
+    const existing = await numberingRows(tx, identity.ownerId);
+    const { numbers, next } = resolveDesignerNumbers(existing);
+    const [row] = await tx.insert(designers).values({
+      id: randomUUID(), ownerId: identity.ownerId, designerNumber: next, loginId: loginId.toLowerCase(),
+      name: name.trim(), workLocation, passwordHash,
+    }).onConflictDoNothing({ target: designers.loginId }).returning();
+    if (!row) return null;
+    for (const legacy of existing) {
+      if (legacy.designerNumber === null) {
+        await tx.update(designers).set({ designerNumber: numbers.get(legacy.id)! })
+          .where(and(eq(designers.ownerId, identity.ownerId), eq(designers.id, legacy.id)));
+      }
+    }
+    return publicDesigner(row, next);
+  });
+  if (!created) { res.status(409).json({ error: "This account ID is unavailable. Try a different ID that includes your studio name." }); return; }
+  res.status(201).json(CreateTeamDesignerResponse.parse(created));
 });
 router.patch("/team/designers/:designerId", async (req, res): Promise<void> => {
   const identity = await requireTeam(req, res, true);
@@ -101,7 +123,8 @@ router.patch("/team/designers/:designerId", async (req, res): Promise<void> => {
     return updated;
   });
   if (!row) { res.status(404).json({ error: "Designer not found." }); return; }
-  res.json(UpdateTeamDesignerResponse.parse(publicDesigner(row)));
+  const number = row.designerNumber ?? resolveDesignerNumbers(await numberingRows(db, identity.ownerId)).numbers.get(id)!;
+  res.json(UpdateTeamDesignerResponse.parse(publicDesigner(row, number)));
 });
 router.get("/team/yarn-names", async (req, res): Promise<void> => {
   const identity = await requireTeam(req, res);

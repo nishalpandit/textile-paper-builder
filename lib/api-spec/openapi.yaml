@@ -312,13 +312,17 @@ components:
       properties:
         loginId: { type: string, minLength: 3, maxLength: 64 }
         password: { type: string, minLength: 1, maxLength: 128 }
+    DesignerWorkLocation:
+      type: string
+      enum: [office, home]
     DesignerInput:
       type: object
-      required: [loginId, name, password]
+      required: [loginId, name, password, workLocation]
       properties:
         loginId: { type: string, pattern: "^[a-zA-Z][a-zA-Z0-9._-]{2,63}$" }
         name: { type: string, minLength: 2, maxLength: 80 }
         password: { type: string, minLength: 8, maxLength: 128, pattern: "^(?=.*[A-Za-z])(?=.*[0-9]).+$" }
+        workLocation: { $ref: "#/components/schemas/DesignerWorkLocation" }
     DesignerUpdate:
       type: object
       properties:
@@ -327,11 +331,13 @@ components:
         disabled: { type: boolean }
     TeamDesigner:
       type: object
-      required: [id, loginId, name, disabled, createdAt]
+      required: [id, designerNumber, loginId, name, disabled, createdAt]
       properties:
         id: { type: string }
+        designerNumber: { type: integer, minimum: 1 }
         loginId: { type: string }
         name: { type: string }
+        workLocation: { $ref: "#/components/schemas/DesignerWorkLocation" }
         disabled: { type: boolean }
         createdAt: { type: string }
     YarnNamesInput:

@@ -9,12 +9,18 @@ export const teams = pgTable("textile_teams", {
 export const designers = pgTable("textile_designers", {
   id: text("id").primaryKey(),
   ownerId: text("owner_id").notNull().references(() => teams.ownerId),
+  designerNumber: integer("designer_number"),
   loginId: text("login_id").notNull(),
   name: text("name").notNull(),
+  workLocation: text("work_location", { enum: ["office", "home"] }),
   passwordHash: text("password_hash").notNull(),
   disabled: boolean("disabled").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-}, t => [uniqueIndex("textile_designer_login_unique").on(t.loginId), index("textile_designer_owner").on(t.ownerId)]);
+}, t => [
+  uniqueIndex("textile_designer_login_unique").on(t.loginId),
+  uniqueIndex("textile_designer_owner_number_unique").on(t.ownerId, t.designerNumber),
+  index("textile_designer_owner").on(t.ownerId),
+]);
 export const designerSessions = pgTable("textile_designer_sessions", {
   tokenHash: text("token_hash").primaryKey(),
   designerId: text("designer_id").notNull().references(() => designers.id),

@@ -18,6 +18,17 @@ empty Settings page inside User Admin.
 **How to apply:** Keep designer management inside that existing section,
 including the account creation form, rather than adding a parallel entry point.
 
+On Create Designer, show the next automatic number first, then Designer Name
+and an Office / Home work-location choice. The number is separate from the
+sign-in ID and runs 1, 2, 3… within each admin account.
+
+**Why:** The user requested this order and said they would specify the rest
+later.
+
+**How to apply:** Assign the final number on successful creation, not when
+the form opens. Do not guess a location for existing designers or change
+their sign-in credentials.
+
 User Admin → Settings is also the home for separate pages for Profile, Create
 Production Account, the app user's plan and bills, storage, and Daily Backup.
 Keep Create Designer as its own page there. Storage should show purchased,

@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { DesignerWorkLocation } from './designerWorkLocation';
 
 export interface DesignerInput {
   /** @pattern ^[a-zA-Z][a-zA-Z0-9._-]{2,63}$ */
@@ -20,4 +21,5 @@ export interface DesignerInput {
      * @pattern ^(?=.*[A-Za-z])(?=.*[0-9]).+$
      */
   password: string;
+  workLocation: DesignerWorkLocation;
 }

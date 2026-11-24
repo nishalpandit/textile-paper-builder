@@ -13,6 +13,7 @@ await build({
     contents: `
       import { renderToStaticMarkup } from 'react-dom/server';
       import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+      import { getListTeamDesignersQueryKey } from '@workspace/api-client-react';
       import Settings, { SettingsDetail, SettingsNavigation } from './src/SalesSettingsNotice';
       import TeamSettings from './src/account/TeamSettings';
       import DailyBackupPage from './src/account/DailyBackupPage';
@@ -33,10 +34,13 @@ await build({
       export const renderDetail = page => renderToStaticMarkup(<SettingsDetail page={page} onBack={noop}>
         {page === 'daily-backup' && <DailyBackupPage workspaceName="My workspace" />}
       </SettingsDetail>);
-      export const renderDesignerPageHtml = () => renderToStaticMarkup(
-        <QueryClientProvider client={new QueryClient()}>
+      export const renderDesignerPageHtml = rows => {
+        const client = new QueryClient();
+        if (rows) client.setQueryData([...getListTeamDesignersQueryKey(), 'test-owner'], rows);
+        return renderToStaticMarkup(<QueryClientProvider client={client}>
           {renderDesignerPage(noop)}
         </QueryClientProvider>);
+      };
     `,
     resolveDir: root, loader: 'tsx',
   },
@@ -69,9 +73,17 @@ assert.match(form, /team-settings-embedded/);
 assert.match(form, /User Admin · Settings · Create Designer/);
 assert.match(form, /Back to Settings/);
 assert.match(form, /data-testid="button-create-designer"/);
-for (const field of ['name', 'id', 'password']) {
+for (const field of ['number', 'name', 'id', 'password']) {
   assert.match(form, new RegExp(`data-testid="input-designer-${field}"`));
 }
+assert.match(form, /input-designer-number.*input-designer-name.*select-designer-work-location.*input-designer-id/);
+assert.match(form, /<option value="office">Office<\/option><option value="home">Home<\/option>/);
+assert.match(views.renderDesignerPageHtml([]), /input-designer-number[^>]*value="1"/);
+const existing = views.renderDesignerPageHtml([
+  { id: 'sample', designerNumber: 1, loginId: 'sample-id', name: 'Sample', disabled: true, workLocation: 'home', createdAt: '2026-11-24T00:00:00Z' },
+]);
+assert.match(existing, /input-designer-number[^>]*value="2"/);
+assert.match(existing, /Designer No\. 1 · Home/);
 assert.doesNotMatch(form, /role="dialog"|aria-modal="true"/);
 assert.doesNotMatch(readFileSync(path.join(root, 'src/account/TeamWorkspace.tsx'), 'utf8'), /button-team-settings|team-settings-overlay/);
 const paperDate = new Date(2026, 10, 24, 12);

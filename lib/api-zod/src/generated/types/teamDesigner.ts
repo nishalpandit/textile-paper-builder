@@ -5,11 +5,15 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { DesignerWorkLocation } from './designerWorkLocation';
 
 export interface TeamDesigner {
   id: string;
+  /** @minimum 1 */
+  designerNumber: number;
   loginId: string;
   name: string;
+  workLocation?: DesignerWorkLocation;
   disabled: boolean;
   createdAt: string;
 }

@@ -10,6 +10,7 @@ export * from './cloudWorkspace';
 export * from './designerCredentials';
 export * from './designerInput';
 export * from './designerUpdate';
+export * from './designerWorkLocation';
 export * from './desktopApproval';
 export * from './desktopExchange';
 export * from './desktopRedirect';

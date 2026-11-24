@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   useListTeamDesigners, useCreateTeamDesigner, useUpdateTeamDesigner, usePublishTeamYarnNames, useGetTeamYarnNames,
-  getListTeamDesignersQueryKey, getGetTeamYarnNamesQueryKey, type TeamDesigner,
+  getListTeamDesignersQueryKey, getGetTeamYarnNamesQueryKey, type DesignerWorkLocation, type TeamDesigner,
 } from '@workspace/api-client-react';
 import { FolderOpen, KeyRound, PencilLine, RotateCcw, Send, ShieldCheck, UserPlus, Users, X } from 'lucide-react';
 import './account.css';
@@ -10,6 +10,8 @@ import './registration.css';
 import './team-settings.css';
 
 const ID_RE = /^[a-zA-Z][a-zA-Z0-9._-]{2,63}$/;
+const designersKey = (ownerId: string) => [...getListTeamDesignersQueryKey(), ownerId] as const;
+const locationLabel = (location?: DesignerWorkLocation) => location === 'office' ? 'Office' : location === 'home' ? 'Home' : 'Not specified';
 function pwProblem(p: string) {
   if (p.length < 8 || p.length > 128) return 'Password must be 8 to 128 characters.';
   if (!/[A-Za-z]/.test(p) || !/[0-9]/.test(p)) return 'Password must include letters and numbers.';
@@ -25,30 +27,36 @@ type Props = { ownerId: string; embedded?: boolean; onClose: () => void; onOpenW
 export default function TeamSettings({ ownerId, embedded = false, onClose, onOpenWorkspace, getYarnNames }: Props) {
   const qc = useQueryClient();
   const request = { headers: { 'X-Textile-Team': ownerId } };
-  const designers = useListTeamDesigners({ request });
+  const queryKey = designersKey(ownerId);
+  const designers = useListTeamDesigners({ request, query: { queryKey, refetchOnMount: 'always' } });
   const published = useGetTeamYarnNames({ request });
   const create = useCreateTeamDesigner({ request });
   const publish = usePublishTeamYarnNames({ request });
 
   const [name, setName] = useState('');
+  const [workLocation, setWorkLocation] = useState<DesignerWorkLocation | ''>('');
   const [loginId, setLoginId] = useState('');
   const [password, setPassword] = useState('');
   const [createErr, setCreateErr] = useState<string | null>(null);
   const [createOk, setCreateOk] = useState<string | null>(null);
   const [yarnMsg, setYarnMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const nextNumber = designers.data ? designers.data.reduce((max, item) => Math.max(max, item.designerNumber), 0) + 1 : null;
 
   function submitCreate(e: FormEvent) {
     e.preventDefault();
+    if (nextNumber === null || create.isPending) return;
     setCreateErr(null); setCreateOk(null);
     const n = name.trim(); const id = loginId.trim();
     if (n.length < 2 || n.length > 80) return setCreateErr('Name must be 2 to 80 characters.');
+    if (!workLocation) return setCreateErr('Choose Office or Home.');
     if (!ID_RE.test(id)) return setCreateErr('Account ID must be 3 to 64 letters, numbers, dot, underscore or hyphen, starting with a letter.');
     const p = pwProblem(password); if (p) return setCreateErr(p);
-    create.mutate({ data: { name: n, loginId: id, password } }, {
+    create.mutate({ data: { name: n, workLocation, loginId: id, password } }, {
       onSuccess: (d) => {
-        setName(''); setLoginId(''); setPassword('');
-        setCreateOk(`Designer ${d.name} created with ID ${d.loginId}. Share the password with them in person.`);
-        qc.invalidateQueries({ queryKey: getListTeamDesignersQueryKey() });
+        setName(''); setWorkLocation(''); setLoginId(''); setPassword('');
+        setCreateOk(`Designer No. ${d.designerNumber} created: ${d.name} (${locationLabel(d.workLocation)}). Sign-in ID: ${d.loginId}. Share the password with them in person.`);
+        qc.setQueryData<TeamDesigner[]>(queryKey, current => current ? [...current.filter(item => item.id !== d.id), d] : [d]);
+        void qc.invalidateQueries({ queryKey });
       },
       onError: (err) => { setPassword(''); setCreateErr(errMsg(err, 'Designer could not be created. The account ID may already be taken.')); },
     });
@@ -93,8 +101,20 @@ export default function TeamSettings({ ownerId, embedded = false, onClose, onOpe
             <fieldset className="reg-section" disabled={create.isPending}>
               <legend><UserPlus size={15} aria-hidden /> Add designer</legend>
               <div className="reg-grid">
-                <div className="reg-field"><label htmlFor="ts-name">Name</label>
+                <div className="reg-field reg-full"><label htmlFor="ts-number">Designer No.</label>
+                  <input id="ts-number" data-testid="input-designer-number" value={nextNumber ?? ''} placeholder={designers.isError ? 'Unavailable' : 'Loading…'} readOnly aria-describedby="ts-number-hint" />
+                  <span id="ts-number-hint" className="reg-hint">Assigned automatically when you create the designer.</span></div>
+                <div className="reg-field"><label htmlFor="ts-name">Designer Name</label>
                   <input id="ts-name" data-testid="input-designer-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} /></div>
+                <div className="reg-field"><label htmlFor="ts-location">Work Location</label>
+                  <select id="ts-location" data-testid="select-designer-work-location" value={workLocation} required onChange={e => {
+                    const value = e.target.value;
+                    setWorkLocation(value === 'office' || value === 'home' ? value : '');
+                  }}>
+                    <option value="">Select Office or Home</option>
+                    <option value="office">Office</option>
+                    <option value="home">Home</option>
+                  </select></div>
                 <div className="reg-field"><label htmlFor="ts-id">Account ID</label>
                   <input id="ts-id" data-testid="input-designer-id" value={loginId} maxLength={64} autoCapitalize="off" spellCheck={false} autoComplete="off" onChange={(e) => setLoginId(e.target.value)} />
                   <span className="reg-hint">Starts with a letter. Must be unique across all studios.</span></div>
@@ -106,7 +126,7 @@ export default function TeamSettings({ ownerId, embedded = false, onClose, onOpe
             <div className="acct-stack">
               {createErr && <div className="acct-error" role="alert" data-testid="text-create-error">{createErr}</div>}
               {createOk && <div className="ts-ok" role="status" data-testid="text-create-ok">{createOk}</div>}
-              <button className="acct-btn acct-btn-primary" type="submit" disabled={create.isPending} data-testid="button-create-designer">
+              <button className="acct-btn acct-btn-primary" type="submit" disabled={create.isPending || nextNumber === null} data-testid="button-create-designer">
                 {create.isPending ? 'Creating...' : 'Create Designer'}
               </button>
             </div>
@@ -162,7 +182,11 @@ function DesignerRow({ d, ownerId, onOpen }: { d: TeamDesigner; ownerId: string;
   function run(data: { name?: string; password?: string; disabled?: boolean }, done: string) {
     setErr(null); setOk(null);
     update.mutate({ designerId: d.id, data }, {
-      onSuccess: () => { setPw(''); setMode(null); setOk(done); qc.invalidateQueries({ queryKey: getListTeamDesignersQueryKey() }); },
+      onSuccess: (updated) => {
+        const queryKey = designersKey(ownerId);
+        qc.setQueryData<TeamDesigner[]>(queryKey, current => current?.map(item => item.id === updated.id ? updated : item));
+        setPw(''); setMode(null); setOk(done); void qc.invalidateQueries({ queryKey });
+      },
       onError: (e) => { setPw(''); setErr(errMsg(e, 'Change could not be saved.')); },
     });
   }
@@ -173,6 +197,7 @@ function DesignerRow({ d, ownerId, onOpen }: { d: TeamDesigner; ownerId: string;
       <div className="ts-item-top">
         <div>
           <div className="ts-name" data-testid={`text-designer-name-${d.id}`}>{d.name}</div>
+          <div className="ts-id" data-testid={`text-designer-number-location-${d.id}`}>Designer No. {d.designerNumber} · {locationLabel(d.workLocation)}</div>
           <div className="ts-id" data-testid={`text-designer-id-${d.id}`}>ID: {d.loginId} - added {new Date(d.createdAt).toLocaleDateString()}</div>
         </div>
         <span className="ts-badge" data-off={d.disabled}>{d.disabled ? 'Access revoked' : 'Active'}</span>

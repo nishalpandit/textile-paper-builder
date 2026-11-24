@@ -41,10 +41,15 @@ export const LoginDesignerResponse = zod.object({
 export const LogoutDesignerResponse = zod.void()
 
 
+
+
+
 export const ListTeamDesignersResponseItem = zod.object({
   "id": zod.string(),
+  "designerNumber": zod.number().int().min(1),
   "loginId": zod.string(),
   "name": zod.string(),
+  "workLocation": zod.enum(['office', 'home']).optional(),
   "disabled": zod.boolean(),
   "createdAt": zod.string()
 })
@@ -65,13 +70,19 @@ export const createTeamDesignerBodyPasswordRegExp = new RegExp('^(?=.*[A-Za-z])(
 export const CreateTeamDesignerBody = zod.object({
   "loginId": zod.string().regex(createTeamDesignerBodyLoginIdRegExp),
   "name": zod.string().min(createTeamDesignerBodyNameMin).max(createTeamDesignerBodyNameMax),
-  "password": zod.string().min(createTeamDesignerBodyPasswordMin).max(createTeamDesignerBodyPasswordMax).regex(createTeamDesignerBodyPasswordRegExp)
+  "password": zod.string().min(createTeamDesignerBodyPasswordMin).max(createTeamDesignerBodyPasswordMax).regex(createTeamDesignerBodyPasswordRegExp),
+  "workLocation": zod.enum(['office', 'home'])
 })
+
+
+
 
 export const CreateTeamDesignerResponse = zod.object({
   "id": zod.string(),
+  "designerNumber": zod.number().int().min(1),
   "loginId": zod.string(),
   "name": zod.string(),
+  "workLocation": zod.enum(['office', 'home']).optional(),
   "disabled": zod.boolean(),
   "createdAt": zod.string()
 })
@@ -97,10 +108,15 @@ export const UpdateTeamDesignerBody = zod.object({
   "disabled": zod.boolean().optional()
 })
 
+
+
+
 export const UpdateTeamDesignerResponse = zod.object({
   "id": zod.string(),
+  "designerNumber": zod.number().int().min(1),
   "loginId": zod.string(),
   "name": zod.string(),
+  "workLocation": zod.enum(['office', 'home']).optional(),
   "disabled": zod.boolean(),
   "createdAt": zod.string()
 })

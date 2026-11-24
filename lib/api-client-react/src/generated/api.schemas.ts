@@ -34,6 +34,14 @@ export interface DesignerCredentials {
   password: string;
 }
 
+export type DesignerWorkLocation = typeof DesignerWorkLocation[keyof typeof DesignerWorkLocation];
+
+
+export const DesignerWorkLocation = {
+  office: 'office',
+  home: 'home',
+} as const;
+
 export interface DesignerInput {
   /** @pattern ^[a-zA-Z][a-zA-Z0-9._-]{2,63}$ */
   loginId: string;
@@ -48,6 +56,7 @@ export interface DesignerInput {
      * @pattern ^(?=.*[A-Za-z])(?=.*[0-9]).+$
      */
   password: string;
+  workLocation: DesignerWorkLocation;
 }
 
 export interface DesignerUpdate {
@@ -67,8 +76,11 @@ export interface DesignerUpdate {
 
 export interface TeamDesigner {
   id: string;
+  /** @minimum 1 */
+  designerNumber: number;
   loginId: string;
   name: string;
+  workLocation?: DesignerWorkLocation;
   disabled: boolean;
   createdAt: string;
 }
