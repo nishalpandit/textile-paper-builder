@@ -14,9 +14,9 @@ export default function SalesSettingsNotice() {
       <h1>Settings</h1>
       <div className="sales-empty">
         <h2>Create Designer</h2>
-        <p>अपने डिज़ाइनरों की आईडी और पासवर्ड बनाएँ, एक्सेस सँभालें और उनके साझा पेपर खोलें।</p>
+        <p>Create designer IDs and passwords, manage access, and open shared papers.</p>
         {adminSettings ? <button className="sales-settings-create" type="button" data-testid="button-settings-create-designer" onClick={() => setDesignerPage(true)}>Create Designer</button>
-          : <p>यह सुविधा ऑनलाइन वेबसाइट में मुख्य स्टूडियो एडमिन के लॉगिन से उपलब्ध है।</p>}
+          : <p>Sign in as the studio admin on the website to manage designers.</p>}
       </div>
     </div>
   );

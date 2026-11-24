@@ -39,7 +39,7 @@ function readSalesMetres() {
     const raw = localStorage.getItem(salesMetresKey);
     return { metres: raw ? parseSalesMetres(raw) : {}, error: null as string | null, blocked: false };
   } catch {
-    return { metres: {} as Record<string, string>, error: 'Sales के सेव किए हुए मीटर पढ़े नहीं जा सके। पुराना डेटा नहीं बदला गया है।', blocked: true };
+    return { metres: {} as Record<string, string>, error: 'Could not read the saved Sales lengths. Existing data was not changed.', blocked: true };
   }
 }
 
@@ -59,16 +59,16 @@ export function collectSalesRows(beams: WorkspaceBeam[], currentPageId: string, 
           const saved = parseFabricPricing(storage.getItem(keys.salesFabricPricing));
           pagePricing = { ...saved, overrides: parsePickCharges(storage.getItem(keys.salesPickCharges)) };
         } catch {
-          pagePricing = { overrides: {}, gst: {}, weftDefaults: {}, error: 'इस Page की Pick Rate / GST जानकारी पढ़ी नहीं जा सकी।' };
-          errors.push(`${beam.name} / ${page.name} की Sales pricing पढ़ी नहीं जा सकी।`);
+          pagePricing = { overrides: {}, gst: {}, weftDefaults: {}, error: 'Could not read the Pick Rate / GST settings for this page.' };
+          errors.push(`Could not read Sales pricing for ${beam.name} / ${page.name}.`);
         }
       }
       for (const document of documents) {
         const key = JSON.stringify([beam.id, page.id, document.id]);
         const rate = pricing && pagePricing
-          ? pricing.yarnError ? { value: null, reason: 'Yarn Library की जानकारी पढ़ी नहीं जा सकी।' }
+          ? pricing.yarnError ? { value: null, reason: 'Could not read the Yarn Library.' }
             : calculateSalesRate(document.sheet, document.id, pricing.yarns, pagePricing, pricing.globalDefault, pricing.globalError, pricing.globalGstDefault, pricing.globalGstError)
-          : { value: null, reason: 'लागत की जानकारी उपलब्ध नहीं है।' };
+          : { value: null, reason: 'Cost information is not available.' };
         rows.push({
           key, designId: document.id, designNo: document.sheet.details.designNo.trim() || 'Untitled design',
           beamId: beam.id, beamName: beam.name, pageId: page.id, pageName: page.name,
@@ -77,7 +77,7 @@ export function collectSalesRows(beams: WorkspaceBeam[], currentPageId: string, 
         });
       }
     } catch {
-      errors.push(`${beam.name} / ${page.name} के डिज़ाइन पढ़े नहीं जा सके।`);
+      errors.push(`Could not read designs for ${beam.name} / ${page.name}.`);
     }
   }
   return { rows, error: errors.length ? errors.join(' ') : null };
@@ -117,7 +117,7 @@ export function useSalesCosting(beams: WorkspaceBeam[], currentPageId: string, d
       pendingMetres.current = {};
       setState({ metres: merged, error: null, blocked: false });
     } catch {
-      setState({ metres, error: 'मीटर इस ब्राउज़र में सेव नहीं हो सके। पेज खुला रखें; इस टैब में आपकी एंट्री मौजूद है।', blocked: false });
+      setState({ metres, error: 'Could not save the lengths in this browser. Keep this tab open; the values are still here.', blocked: false });
     }
   };
   return { rows: collected.rows, storageError: [state.error, collected.error, pricing.error].filter(Boolean).join(' ') || null, onMetresChange };

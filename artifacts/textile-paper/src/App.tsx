@@ -337,12 +337,12 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
     currentPage: {
       overrides: pickCharges.values, gst: fabricPricing.gst, weftDefaults: fabricPricing.weftDefaults,
       gstWeftDefaults: fabricPricing.gstWeftDefaults,
-      error: pickCharges.blocked || fabricPricing.pageBlocked ? 'इस Page की Pick Rate / GST जानकारी पढ़ी नहीं जा सकी।' : '',
+      error: pickCharges.blocked || fabricPricing.pageBlocked ? 'Could not read the Pick Rate / GST settings for this page.' : '',
     },
     globalDefault: fabricPricing.globalDefault,
     globalGstDefault: fabricPricing.globalGstDefault,
-    globalGstError: fabricPricing.globalGstBlocked ? 'सभी पेपर का डिफॉल्ट GST पढ़ा नहीं जा सका।' : '',
-    globalError: fabricPricing.globalBlocked ? 'सभी पेपर का डिफॉल्ट Pick Rate पढ़ा नहीं जा सका।' : '',
+    globalGstError: fabricPricing.globalGstBlocked ? 'Could not read the default GST for all papers.' : '',
+    globalError: fabricPricing.globalBlocked ? 'Could not read the default Pick Rate for all papers.' : '',
     error: [storageError, pickCharges.error, fabricPricing.error].filter(Boolean).join(' ') || null,
   });
   const effectivePickCharges = useMemo(() => Object.fromEntries(documents.map(document => [

@@ -40,7 +40,7 @@ const views = require(outfile);
 const settings = views.renderAdminSettings();
 assert.match(settings, /User Admin · Settings/);
 assert.match(settings, /data-testid="button-settings-create-designer"/);
-assert.doesNotMatch(settings, /बाद में तय होंगी|Account Settings · Designers/);
+assert.doesNotMatch(settings, /Account Settings · Designers/);
 assert.doesNotMatch(views.renderGuestSettings(), /data-testid="button-settings-create-designer"/);
 const form = views.renderDesignerPageHtml();
 assert.match(form, /team-settings-embedded/);

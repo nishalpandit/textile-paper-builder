@@ -9,15 +9,15 @@ import { AdminSettingsContext } from "../admin-settings-context";
 import "./team-workspace.css";
 
 const Editor = lazy(() => import("../App"));
-const initialView: SyncView = { enabled: false, message: "सुरक्षित वर्कस्पेस खोला जा रहा है…", busy: false, conflict: false, revision: 0, recoveries: 0 };
+const initialView: SyncView = { enabled: false, message: "Opening your workspace…", busy: false, conflict: false, revision: 0, recoveries: 0 };
 
 export default function TeamWorkspace({ identity }: { identity: TeamIdentity }) {
-  const [selected, setSelected] = useState({ id: identity.workspaceId, name: identity.role === "admin" ? "मेरा वर्कस्पेस" : identity.name });
+  const [selected, setSelected] = useState({ id: identity.workspaceId, name: identity.role === "admin" ? "My workspace" : identity.name });
   const getYarnNames = () => {
     const raw = readAccountWorkspaceValue(identity.ownerId, "loom-yarn-library-v1");
     if (!raw) return [];
     const value: unknown = JSON.parse(raw);
-    if (!Array.isArray(value) || value.some(item => !item || typeof item.name !== "string")) throw new Error("एडमिन की यार्न लाइब्रेरी नहीं पढ़ी गई। नाम नहीं बदले गए।");
+    if (!Array.isArray(value) || value.some(item => !item || typeof item.name !== "string")) throw new Error("Could not read the admin yarn library. Shared names were not changed.");
     return [...new Set(value.map((item: { name: string }) => item.name.trim()).filter(Boolean))];
   };
   const context = { ...identity, workspaceId: selected.id };
@@ -25,9 +25,9 @@ export default function TeamWorkspace({ identity }: { identity: TeamIdentity }) 
     renderDesignerPage: onBack => <TeamSettings embedded ownerId={identity.ownerId} onClose={onBack} getYarnNames={getYarnNames} onOpenWorkspace={(id, name) => setSelected({ id, name })} />,
   } : null}><div className="team-workbench">
     <div className="team-toolbar">
-      <div><strong>{selected.name}</strong><span>{identity.role === "admin" ? "एडमिन" : "डिज़ाइनर"} · पेपर और उनसे जुड़े अपलोड ही साझा होते हैं</span></div>
+      <div><strong>{selected.name}</strong><span>{identity.role === "admin" ? "Admin" : "Designer"} · Only papers and their attachments are shared</span></div>
       <div className="team-actions">
-        {identity.role === "admin" && selected.id !== "main" && <button onClick={() => setSelected({ id: "main", name: "मेरा वर्कस्पेस" })}>मेरा वर्कस्पेस</button>}
+        {identity.role === "admin" && selected.id !== "main" && <button onClick={() => setSelected({ id: "main", name: "My workspace" })}>My workspace</button>}
       </div>
     </div>
     <WorkspaceChoice key={`${identity.ownerId}:${selected.id}`} context={context} getYarnNames={getYarnNames} />
@@ -41,18 +41,18 @@ function WorkspaceChoice({ context, getYarnNames }: { context: TeamIdentity; get
       return { selected: getAccountWorkspaceChoice(storageId), error: "" };
     } catch (error) { return { selected: null, error: teamError(error) }; }
   });
-  if (choice.error) return <div className="team-empty" role="alert">{choice.error}<p>पुराने पेपर नहीं बदले गए।</p></div>;
+  if (choice.error) return <div className="team-empty" role="alert">{choice.error}<p>Your existing papers were not changed.</p></div>;
   if (choice.selected) return <ConnectedWorkspace context={context} storageId={storageId} getYarnNames={getYarnNames} />;
   const choose = (mode: "legacy" | "private") => {
     try { selectAccountWorkspace(storageId, mode); setChoice({ selected: mode, error: "" }); }
     catch (error) { setChoice({ selected: null, error: teamError(error) }); }
   };
   return <section className="team-empty">
-    <h1>इस कंप्यूटर पर अपना काम खोलें</h1>
-    <p>पुराने पेपर अपने-आप किसी अकाउंट में नहीं जोड़े जाएँगे। पहले अपना वर्कस्पेस चुनें, फिर चाहें तो उसका ऑनलाइन सिंक चालू करें।</p>
-    {canClaimLegacyWorkspace() && <button onClick={() => choose("legacy")}>पुराने पेपर मेरे हैं · इस अकाउंट से जोड़ें</button>}
-    <button onClick={() => choose("private")}>इस अकाउंट का नया अलग वर्कस्पेस</button>
-    <p>किसी विकल्प से पुराने पेपर मिटेंगे नहीं।</p>
+    <h1>Open your work on this computer</h1>
+    <p>Existing local papers are not linked to any account automatically. Choose your workspace first, then turn on online sync if you wish.</p>
+    {canClaimLegacyWorkspace() && <button onClick={() => choose("legacy")}>Link my existing papers to this account</button>}
+    <button onClick={() => choose("private")}>Create a separate workspace</button>
+    <p>Neither option deletes your existing papers.</p>
   </section>;
 }
 function ConnectedWorkspace({ context, storageId, getYarnNames }: { context: TeamIdentity; storageId: string; getYarnNames: () => string[] }) {
@@ -83,7 +83,7 @@ function ConnectedWorkspace({ context, storageId, getYarnNames }: { context: Tea
         const before = JSON.stringify(captureWorkspace());
         flushSync(() => setReady(false));
         try {
-          if (before !== JSON.stringify(captureWorkspace())) throw new Error("पेपर अभी बदला है। फिर सिंक करें; लोकल कॉपी नहीं बदली गई।");
+          if (before !== JSON.stringify(captureWorkspace())) throw new Error("The paper just changed. Try syncing again. Your local copy was not changed.");
           replaceWorkspace(snapshot);
           setEditorKey(key => key + 1);
         } finally { if (!disposed) setReady(true); }
@@ -95,7 +95,7 @@ function ConnectedWorkspace({ context, storageId, getYarnNames }: { context: Tea
       // This cache contains names only; it never receives administrator prices.
       if (!disposed) {
         try { accountStorage.setItem("loom-team-yarn-names-v1", JSON.stringify(getSharedYarnNames())); }
-        catch { setActionError("यार्न नाम लोकल कैश में सेव नहीं हुए।"); }
+        catch { setActionError("Could not save the yarn names on this computer."); }
       }
     };
     window.addEventListener("team-yarns-updated", cacheNames);
@@ -114,36 +114,37 @@ function ConnectedWorkspace({ context, storageId, getYarnNames }: { context: Tea
   };
   if (boot) return <div className="team-empty" role="alert">{boot}</div>;
   return <>
-    <section className={`team-sync-strip ${view.conflict ? "team-sync-conflict" : ""}`} aria-label="सिंक की स्थिति">
+    <section className={`team-sync-strip ${view.conflict ? "team-sync-conflict" : ""}`} aria-label="Sync status">
       <div role="status" aria-live="polite">{view.message}</div>
       <div className="team-actions">
-        {!view.enabled && <button disabled={view.busy} onClick={() => void act(() => controller.current!.enable())}>इस वर्कस्पेस का सिंक चालू करें</button>}
-        {view.enabled && !view.conflict && <button disabled={view.busy} onClick={() => void act(() => controller.current!.run())}>{view.busy ? "सिंक हो रहा है…" : "अभी सिंक करें"}</button>}
-        {view.enabled && <button disabled={view.busy} onClick={() => void act(async () => setVersions(await controller.current!.versions()))}>पुराने वर्जन</button>}
-        {view.recoveries > 0 && <button disabled={view.busy} onClick={() => setLocalCopies(controller.current!.localCopies())}>लोकल रिकवरी कॉपी</button>}
+        {!view.enabled && <button disabled={view.busy} onClick={() => void act(() => controller.current!.enable())}>Enable workspace sync</button>}
+        {view.enabled && !view.conflict && <button disabled={view.busy} onClick={() => void act(() => controller.current!.run())}>{view.busy ? "Syncing…" : "Sync now"}</button>}
+        {view.enabled && <button disabled={view.busy} onClick={() => void act(async () => setVersions(await controller.current!.versions()))}>Version history</button>}
+        {view.recoveries > 0 && <button disabled={view.busy} onClick={() => setLocalCopies(controller.current!.localCopies())}>Local recovery copies</button>}
       </div>
       {view.conflict && <div className="team-conflict-actions">
-        <p>सर्वर वाले पुराने वर्जन हिस्ट्री में रहते हैं। बदलने से पहले लोकल कॉपी भी इस कंप्यूटर पर सुरक्षित होगी।</p>
-        <button disabled={view.busy} onClick={() => void act(() => controller.current!.resolve("server"))}>सर्वर वाली कॉपी खोलें</button>
+        <p>Previous online versions stay in version history. Before switching copies, the app saves your local copy on this computer.</p>
+        <button disabled={view.busy} onClick={() => void act(() => controller.current!.resolve("server"))}>Open online copy</button>
         <button disabled={view.busy} onClick={() => {
-          if (window.confirm("लोकल कॉपी को नया सर्वर वर्जन बनाएँ? दूसरी कॉपी वर्जन हिस्ट्री में रहेगी।")) void act(() => controller.current!.resolve("local"));
-        }}>मेरे बदलाव अपलोड करें</button>
+          if (window.confirm("Upload this local copy as the new online version? The other copy will stay in version history.")) void act(() => controller.current!.resolve("local"));
+        }}>Upload my changes</button>
       </div>}
       {actionError && <p role="alert">{actionError}</p>}
       {versions !== null && <div className="team-versions">
-        <strong>सुरक्षित पेपर वर्जन</strong><button onClick={() => setVersions(null)}>बंद करें</button>
-        {!versions.length && <p>अभी कोई ऑनलाइन वर्जन नहीं है।</p>}
+        <strong>Saved paper versions</strong><button onClick={() => setVersions(null)}>Close</button>
+        {!versions.length && <p>No online versions yet.</p>}
         {versions.map(version => <button key={version.revision} disabled={view.busy} onClick={() => {
-          if (window.confirm(`वर्जन ${version.revision} खोलें? मौजूदा लोकल कॉपी पहले सुरक्षित रखी जाएगी।`)) void act(async () => { await controller.current!.restore(version); setVersions(null); });
-        }}>वर्जन {version.revision} · {version.updatedAt ? new Date(version.updatedAt).toLocaleString() : ""}</button>)}
+          if (window.confirm(`Restore version ${version.revision}? The app will save your current local copy first.`)) void act(async () => { await controller.current!.restore(version); setVersions(null); });
+        }}>Version {version.revision} · {version.updatedAt ? new Date(version.updatedAt).toLocaleString("en-IN") : ""}</button>)}
       </div>}
       {localCopies !== null && <div className="team-versions">
-        <strong>इस कंप्यूटर की रिकवरी कॉपियाँ</strong><button onClick={() => setLocalCopies(null)}>बंद करें</button>
+        <strong>Recovery copies on this computer</strong><button onClick={() => setLocalCopies(null)}>Close</button>
         {localCopies.map(copy => <button key={`${copy.index}:${copy.createdAt}`} disabled={view.busy} onClick={() => {
-          if (window.confirm(`${copy.papers} सेव पेपर वाली यह लोकल कॉपी खोलें?${copy.papers === 0 ? " इसमें कोई सेव पेपर नहीं है; यह शुरुआती खाली कॉपी भी हो सकती है।" : ""} मौजूदा कॉपी भी पहले सुरक्षित रखी जाएगी।`)) void act(async () => { await controller.current!.recoverLocal(copy.index, copy.createdAt); setLocalCopies(null); });
-        }}>{new Date(copy.createdAt).toLocaleString()} · {copy.papers} पेपर{copy.protected ? " · सुरक्षित रखी हुई" : ""}</button>)}
+          const count = `${copy.papers} saved ${copy.papers === 1 ? "paper" : "papers"}`;
+          if (window.confirm(`Restore this local copy with ${count}?${copy.papers === 0 ? " It may be the original empty workspace." : ""} The app will save your current copy first.`)) void act(async () => { await controller.current!.recoverLocal(copy.index, copy.createdAt); setLocalCopies(null); });
+        }}>{new Date(copy.createdAt).toLocaleString("en-IN")} · {copy.papers} {copy.papers === 1 ? "paper" : "papers"}{copy.protected ? " · Protected" : ""}</button>)}
       </div>}
     </section>
-    <div className="team-editor">{ready ? <Suspense fallback={<p role="status">पेपर खोले जा रहे हैं…</p>}><Editor key={editorKey} /></Suspense> : <p role="status">लोकल कॉपी और सर्वर की जाँच हो रही है…</p>}</div>
+    <div className="team-editor">{ready ? <Suspense fallback={<p role="status">Opening your papers…</p>}><Editor key={editorKey} /></Suspense> : <p role="status">Checking local and online copies…</p>}</div>
   </>;
 }

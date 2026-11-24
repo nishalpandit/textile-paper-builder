@@ -16,6 +16,6 @@ createRoot(document.getElementById('root')!, {
   },
 }).render(
   <ErrorBoundary>
-    <Suspense fallback={<p role="status">Textile Paper Builder खुल रहा है…</p>}><Root /></Suspense>
+    <Suspense fallback={<p role="status">Opening Textile Paper Builder…</p>}><Root /></Suspense>
   </ErrorBoundary>,
 );

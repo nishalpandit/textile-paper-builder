@@ -21,17 +21,17 @@ export default function DesktopWorkspace() {
   const [state, setState] = useState<DesktopAccountState | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
-    if (!window.textileAccount) { setError("यह पेज सुरक्षित Windows ऐप से खोलें।"); return; }
+    if (!window.textileAccount) { setError("Open this page from the Windows app."); return; }
     useNativeWorkspace();
-    void window.textileAccount.getState().then(setState).catch(() => setError("अकाउंट नहीं पढ़ा जा सका।"));
+    void window.textileAccount.getState().then(setState).catch(() => setError("Could not read your account."));
   }, []);
   if (error) return <p role="alert">{error}</p>;
-  if (!state?.user) return <p role="status">मुख्य अकाउंट की जाँच हो रही है…</p>;
+  if (!state?.user) return <p role="status">Checking your main account…</p>;
   return <>
     <div style={{ display: "flex", justifyContent: "space-between", padding: "6px 18px", background: "#e9edf6", color: "#20345a", fontFamily: "system-ui", fontSize: 13 }}>
-      <span>{state.user.name} · {state.user.email} · पेपर केवल इस कंप्यूटर पर सेव हैं</span>
-      <button onClick={() => window.textileAccount?.signOut()}>लॉग आउट</button>
+      <span>{state.user.name} · {state.user.email} · Papers are saved on this computer only</span>
+      <button onClick={() => window.textileAccount?.signOut()}>Sign out</button>
     </div>
-    <Suspense fallback={<p role="status">आपके पेपर खोले जा रहे हैं…</p>}><Editor /></Suspense>
+    <Suspense fallback={<p role="status">Opening your papers…</p>}><Editor /></Suspense>
   </>;
 }

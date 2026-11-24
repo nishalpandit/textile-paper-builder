@@ -17,20 +17,20 @@ export default function YarnResetDialog({ count, disabled, onReset }: {
     <AlertDialog.Portal>
       <AlertDialog.Overlay className="yarn-delete-overlay" />
       <AlertDialog.Content className="yarn-delete-dialog" data-testid="yarn-reset-dialog">
-        <AlertDialog.Title className="yarn-delete-title">Yarn Library खाली करें?</AlertDialog.Title>
+        <AlertDialog.Title className="yarn-delete-title">Clear the Yarn Library?</AlertDialog.Title>
         <AlertDialog.Description className="yarn-delete-description">
-          सभी {count} यार्न और उनके Rate, GST तथा Transportation हट जाएँगे। यह वापस नहीं किया जा सकता।
-          मौजूदा डिज़ाइन पेपर नहीं मिटेंगे, लेकिन यार्न और रेट दोबारा जोड़ने तक उनकी लागत उपलब्ध नहीं होगी।
+          This permanently removes all {count} yarn entries and their rates, GST, and transport charges.
+          Existing design papers will remain, but their yarn costs will be unavailable until you add the yarns and rates again.
         </AlertDialog.Description>
         {error && <p role="alert" className="yarn-delete-error">{error}</p>}
         <div className="yarn-delete-footer">
-          <AlertDialog.Cancel className="yarn-delete-button yarn-delete-cancel" data-testid="yarn-reset-cancel">रद्द करें</AlertDialog.Cancel>
+          <AlertDialog.Cancel className="yarn-delete-button yarn-delete-cancel" data-testid="yarn-reset-cancel">Cancel</AlertDialog.Cancel>
           <AlertDialog.Action className="yarn-delete-button yarn-delete-confirm" data-testid="yarn-reset-confirm"
             onClick={event => {
               event.preventDefault();
               const result = onReset();
               if (result) setError(result); else setOpen(false);
-            }}>हाँ, खाली करें</AlertDialog.Action>
+            }}>Clear library</AlertDialog.Action>
         </div>
       </AlertDialog.Content>
     </AlertDialog.Portal>

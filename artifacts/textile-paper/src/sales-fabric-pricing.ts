@@ -51,11 +51,11 @@ export function resolvePickRate(id: string, count: number, overrides: SalesPickC
 
 export function calculateFabricCost(yarnCost: number | null, weavingCost: number | null, gst: string | undefined) {
   if (yarnCost === null || weavingCost === null || !Number.isFinite(yarnCost) || !Number.isFinite(weavingCost) || yarnCost < 0 || weavingCost < 0) {
-    return { subtotal: null, gstAmount: null, total: null, reason: 'यार्न लागत और Pick Charge की जानकारी पूरी करें।' };
+    return { subtotal: null, gstAmount: null, total: null, reason: 'Complete the yarn cost and Pick Charge.' };
   }
   // Match the two-decimal amounts shown on the paper.
   const subtotal = Number((Number(yarnCost.toFixed(2)) + Number(weavingCost.toFixed(2))).toFixed(2));
-  if (!gst || !validFabricGst(gst)) return { subtotal, gstAmount: null, total: null, reason: 'फैब्रिक GST प्रतिशत भरें; GST नहीं हो तो 0 भरें।' };
+  if (!gst || !validFabricGst(gst)) return { subtotal, gstAmount: null, total: null, reason: 'Enter the fabric GST percentage. Use 0 if GST does not apply.' };
   const gstAmount = Number((subtotal * Number(gst) / 100).toFixed(2));
   return { subtotal, gstAmount, total: Number((subtotal + gstAmount).toFixed(2)), reason: `₹${subtotal.toFixed(2)} Fabric Cost + ${gst}% GST (₹${gstAmount.toFixed(2)})` };
 }
@@ -80,14 +80,14 @@ export function calculateSalesMetreTotal(rate: number | null, metres: string): n
 function usePricingStore<T>(key: string, parse: (raw: string | null) => T, empty: () => T) {
   const [state, setState] = useState(() => {
     try { return { value: parse(localStorage.getItem(key)), error: '', blocked: false }; }
-    catch { return { value: empty(), error: 'Sales की सेव जानकारी नहीं खुली। पुराना डेटा नहीं बदला गया है।', blocked: true }; }
+    catch { return { value: empty(), error: 'Could not open saved Sales data. Existing data was not changed.', blocked: true }; }
   });
   const pending = useRef<Array<(value: T) => T>>([]);
   useEffect(() => {
     const refresh = (event: StorageEvent) => {
       if ((event.key !== key && event.key !== null) || pending.current.length) return;
       try { setState({ value: parse(localStorage.getItem(key)), error: '', blocked: false }); }
-      catch { setState(current => ({ ...current, error: 'Sales की बदली हुई जानकारी नहीं खुली। पुराना डेटा सुरक्षित है।', blocked: true })); }
+      catch { setState(current => ({ ...current, error: 'Could not open updated Sales data. Existing data is safe.', blocked: true })); }
     };
     window.addEventListener('storage', refresh);
     return () => window.removeEventListener('storage', refresh);
@@ -103,7 +103,7 @@ function usePricingStore<T>(key: string, parse: (raw: string | null) => T, empty
       setState({ value: merged, error: '', blocked: false });
       return true;
     } catch {
-      setState({ value, error: 'Sales की यह एंट्री सेव नहीं हो सकी। पेज खुला रखें; आपकी एंट्री इस टैब में है।', blocked: false });
+      setState({ value, error: 'Could not save this Sales entry. Keep this tab open; the entry is still here.', blocked: false });
       return false;
     }
   };
@@ -115,7 +115,7 @@ export function useSalesFabricPricing(key: string) {
   const global = usePricingStore(globalPickDefaultKey, parseGlobalDefault, () => ({ rate: null }));
   const globalGst = usePricingStore(globalGstDefaultKey, parseGlobalGstDefault, () => ({ rate: null }));
   const setGst = (id: string, value: string) => {
-    if (!validFabricGst(value)) { page.reportError('GST प्रतिशत 0 से 100 के बीच भरें।'); return; }
+    if (!validFabricGst(value)) { page.reportError('Enter a GST percentage from 0 to 100.'); return; }
     page.update(current => ({ ...current, gst: { ...current.gst, [id]: value } }));
   };
   const setRpm = (id: string, value: string) => {
@@ -123,7 +123,7 @@ export function useSalesFabricPricing(key: string) {
     page.update(current => ({ ...current, rpm: { ...current.rpm, [id]: value } }));
   };
   const setDefault = (scope: 'weft' | 'all', count: number, rate: string | null) => {
-    if (rate !== null && (!validPickCharge(rate) || rate === '')) { page.reportError('डिफॉल्ट रखने से पहले Pick Rate भरें।'); return false; }
+    if (rate !== null && (!validPickCharge(rate) || rate === '')) { page.reportError('Enter a Pick Rate before setting the default.'); return false; }
     if (scope === 'all') return global.update(() => ({ rate }));
     return page.update(current => {
       const weftDefaults = { ...current.weftDefaults };
@@ -133,7 +133,7 @@ export function useSalesFabricPricing(key: string) {
   };
   const setGstDefault = (scope: 'weft' | 'all', count: number, rate: string | null) => {
     if (rate !== null && (!validFabricGst(rate) || rate === '')) {
-      page.reportError('डिफॉल्ट रखने से पहले GST प्रतिशत 0 से 100 के बीच भरें।'); return false;
+      page.reportError('Enter a GST percentage from 0 to 100 before setting the default.'); return false;
     }
     if (scope === 'all') return globalGst.update(() => ({ rate }));
     return page.update(current => {

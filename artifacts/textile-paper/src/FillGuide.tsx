@@ -102,8 +102,8 @@ export default function FillGuide({ warpIds, weftIds, paused, available = true }
           <button type="button" aria-label="Close fill guide" onClick={close}><X size={15} /></button>
         </div>
         {!available ? <div className="fill-guide-copy" aria-live="polite">
-          <strong>पहले अपना पेपर खोलें</strong>
-          <p>Designer में किसी छोटे Weft पेपर पर क्लिक करें। फिर Fill guide दबाएँ—यह उसी पेपर की जानकारी एक-एक खाने में भरने में मदद करेगा।</p>
+          <strong>Open a paper first</strong>
+          <p>Click a Weft paper thumbnail in Designer, then choose Fill guide to enter its details one field at a time.</p>
         </div> : <>
         <div className="fill-guide-copy" aria-live="polite">
           <strong>{step.title}</strong>

@@ -64,8 +64,8 @@ export default function WelcomePage() {
           <p className="welcome-line">
             Precise <em>Warp, Weft and yarn</em> specifications for real manufacturing.
           </p>
-          <p className="welcome-local" lang="hi" data-testid="text-local-note">
-            आपके पेपर और डिज़ाइन फ़ाइलें इसी कंप्यूटर पर सेव रहती हैं।
+          <p className="welcome-local" data-testid="text-local-note">
+            Your papers and design files are saved on this computer.
           </p>
         </section>
       </main>

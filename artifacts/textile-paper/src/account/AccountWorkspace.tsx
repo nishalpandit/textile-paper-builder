@@ -3,11 +3,11 @@ import TeamWorkspace from "./TeamWorkspace";
 
 export default function AccountWorkspace() {
   const account = useGetTeamIdentity({ query: { retry: false, staleTime: 30_000 } });
-  if (account.isLoading) return <p role="status">आपकी टीम का वर्कस्पेस खोला जा रहा है…</p>;
+  if (account.isLoading) return <p role="status">Opening your team workspace…</p>;
   if (!account.data) return <div className="team-empty" role="alert">
-    <h1>अकाउंट की जाँच नहीं हो सकी</h1>
-    <p>इंटरनेट जाँचें और फिर कोशिश करें। पुराने पेपर नहीं मिटाए गए हैं।</p>
-    <button onClick={() => void account.refetch()}>फिर कोशिश करें</button>
+    <h1>Could not verify your account</h1>
+    <p>Check your connection and try again. Your existing papers were not deleted.</p>
+    <button onClick={() => void account.refetch()}>Try again</button>
   </div>;
   return <TeamWorkspace key={`${account.data.role}:${account.data.id}`} identity={account.data} />;
 }

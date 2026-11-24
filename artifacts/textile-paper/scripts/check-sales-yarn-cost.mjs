@@ -155,7 +155,7 @@ assert.deepEqual(collected.rows.map(row => row.rate), [46.59, 51.87, 44.37]);
 assert.equal(new Set(collected.rows.map(row => row.key)).size, 3);
 collected = collectSalesRows(beams, 'page-a', [doc], {}, storage, { ...pricing, currentPage: { ...pricing.currentPage, gst: { [doc.id]: '0' } }, globalDefault: '0.5' });
 assert.deepEqual(collected.rows.map(row => row.rate), [44.37, 51.87, 51.87]);
-collected = collectSalesRows(beams, 'page-a', [doc], {}, storage, { ...pricing, globalError: 'सभी पेपर का डिफॉल्ट Pick Rate पढ़ा नहीं जा सका।' });
+collected = collectSalesRows(beams, 'page-a', [doc], {}, storage, { ...pricing, globalError: 'Could not read the default Pick Rate for all papers.' });
 assert.equal(collected.rows[0].rate, 46.59);
 assert.equal(collected.rows[2].rate, null);
 const gstDefaultsPricing = {

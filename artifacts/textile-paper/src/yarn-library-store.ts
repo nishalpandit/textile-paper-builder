@@ -193,7 +193,7 @@ export function loadLibrary(storage: Pick<Storage, 'getItem' | 'setItem'> = loca
     }
     return { yarns, storageError: null };
   } catch {
-    return { yarns, storageError: 'Yarn Library पढ़ी या सेव नहीं हो सकी। पुराना डेटा नहीं मिटाया गया है। ब्राउज़र स्टोरेज जाँचें और फिर पेज खोलें।' };
+    return { yarns, storageError: 'Could not read or save the Yarn Library. Existing data was not deleted. Check browser storage and reopen the page.' };
   }
 }
 
@@ -214,7 +214,7 @@ export function useYarnLibrary() {
   }, []);
 
   const commit = (yarns: LibraryYarn[]): string | null => {
-    if (isDesignerWorkspace()) return 'साझा यार्न नाम केवल एडमिन की अपनी लाइब्रेरी से बदले जा सकते हैं।';
+    if (isDesignerWorkspace()) return 'Only the studio admin can change shared yarn names from their own library.';
     // Do not overwrite an unreadable saved library with an empty or partial one.
     if (library.storageError) return library.storageError;
     try {

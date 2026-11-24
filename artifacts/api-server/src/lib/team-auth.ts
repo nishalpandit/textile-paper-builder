@@ -40,7 +40,7 @@ export function assertTeamOrigin(req: Request, res: Response) {
     if (!req.headers.origin || new URL(req.headers.origin).host !== getClerkProxyHost(req)) throw new Error();
     return true;
   } catch {
-    res.status(403).json({ error: "इसी सॉफ्टवेयर के पेज से यह काम करें।" });
+    res.status(403).json({ error: "Complete this action from the Textile Paper Builder website." });
     return false;
   }
 }
@@ -64,29 +64,29 @@ export async function teamIdentity(req: Request): Promise<TeamIdentity | null> {
 }
 export async function requireTeam(req: Request, res: Response, admin = false) {
   const identity = await teamIdentity(req);
-  if (!identity) { res.status(401).json({ error: "अपने अकाउंट में फिर से लॉग इन करें।" }); return null; }
+  if (!identity) { res.status(401).json({ error: "Sign in to your account again." }); return null; }
   if (req.get("X-Textile-Team") && req.get("X-Textile-Team") !== identity.ownerId) {
-    res.status(409).json({ error: "अकाउंट बदल चुका है। सही टीम का पेज फिर खोलें।" }); return null;
+    res.status(409).json({ error: "The active account changed. Reopen the correct team page." }); return null;
   }
-  if (admin && identity.role !== "admin") { res.status(403).json({ error: "यह सुविधा सिर्फ़ आपकी टीम के एडमिन के लिए है।" }); return null; }
+  if (admin && identity.role !== "admin") { res.status(403).json({ error: "Only your studio admin can use this feature." }); return null; }
   return identity;
 }
 export async function requireTeamWorkspace(req: Request, res: Response) {
   const identity = await requireTeam(req, res);
   if (!identity) return null;
   if (!["GET", "HEAD"].includes(req.method) && req.get("X-Textile-Team") !== identity.ownerId) {
-    res.status(409).json({ error: "अकाउंट बदल चुका है। सही वर्कस्पेस फिर से खोलें।" }); return null;
+    res.status(409).json({ error: "The active account changed. Reopen the correct workspace." }); return null;
   }
   const id = req.params.workspaceId;
   if (typeof id !== "string" || !/^(main|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/.test(id)) {
-    res.status(404).json({ error: "वर्कस्पेस नहीं मिला।" }); return null;
+    res.status(404).json({ error: "Workspace not found." }); return null;
   }
   if (identity.role === "designer" && id !== identity.workspaceId) {
-    res.status(404).json({ error: "वर्कस्पेस नहीं मिला।" }); return null;
+    res.status(404).json({ error: "Workspace not found." }); return null;
   }
   if (identity.role === "admin" && id !== "main") {
     const [member] = await db.select({ id: designers.id }).from(designers).where(and(eq(designers.id, id), eq(designers.ownerId, identity.ownerId)));
-    if (!member) { res.status(404).json({ error: "वर्कस्पेस नहीं मिला।" }); return null; }
+    if (!member) { res.status(404).json({ error: "Workspace not found." }); return null; }
   }
   return { ...identity, workspaceId: id, key: `${identity.ownerId}:${id}` };
 }

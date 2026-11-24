@@ -5,12 +5,12 @@ import { paperQualityNamesKey } from './paper-quality-names';
 import { legacySheetKey, paperArchiveKey, parsePaperArchive } from './paper-workspace';
 
 export const workspaceTabColors = [
-  { id: 'blue', label: 'नीला', value: '#4b75ce' },
-  { id: 'violet', label: 'बैंगनी', value: '#7555c8' },
-  { id: 'teal', label: 'हरा-नीला', value: '#178d8a' },
-  { id: 'green', label: 'हरा', value: '#4b8d58' },
-  { id: 'amber', label: 'नारंगी', value: '#c27a22' },
-  { id: 'rose', label: 'गुलाबी', value: '#c25770' },
+  { id: 'blue', label: 'Blue', value: '#4b75ce' },
+  { id: 'violet', label: 'Violet', value: '#7555c8' },
+  { id: 'teal', label: 'Teal', value: '#178d8a' },
+  { id: 'green', label: 'Green', value: '#4b8d58' },
+  { id: 'amber', label: 'Amber', value: '#c27a22' },
+  { id: 'rose', label: 'Rose', value: '#c25770' },
 ] as const;
 export type WorkspaceTabColor = typeof workspaceTabColors[number]['id'] | `#${string}`;
 export function normalizeWorkspaceTabColor(color: unknown): WorkspaceTabColor | null {

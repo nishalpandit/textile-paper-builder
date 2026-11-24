@@ -31,21 +31,21 @@ export default function SalesCostingView({ rows, onMetresChange, onOpenDesign, s
       <header className="sales-head">
         <div>
           <p className="sales-eyebrow">Sales · Costing</p>
-          <h1>डिज़ाइन लागत तालिका</h1>
-          <p className="sales-sub">Rate / metre में पेपर का GST सहित Total Fabric Cost है। मीटर भरें — कुल लागत अपने आप निकलेगी। सभी रकम ₹ में हैं।</p>
+          <h1>Design costing</h1>
+          <p className="sales-sub">Rate / metre is the paper’s Total Fabric Cost including GST. Enter the length in metres to calculate the total cost. All amounts are in ₹.</p>
         </div>
       </header>
 
       {storageError && (
         <div className="sales-error" role="alert" data-testid="sales-storage-error">
-          <strong>ध्यान दें:</strong> {storageError}
+          <strong>Note:</strong> {storageError}
         </div>
       )}
 
       {rows.length === 0 ? (
         <div className="sales-empty" data-testid="sales-costing-empty">
-          <h2>अभी कोई डिज़ाइन नहीं है</h2>
-          <p>लागत तालिका में पंक्तियाँ देखने के लिए पहले Designer में एक पेपर बनाएँ और उसकी Design No. भरें।</p>
+          <h2>No designs yet</h2>
+          <p>Create a paper in Designer and enter its Design No. to see it in this table.</p>
         </div>
       ) : (
         <div className="sales-table-wrap" tabIndex={0} role="region" aria-label="Costing table">
@@ -61,13 +61,13 @@ export default function SalesCostingView({ rows, onMetresChange, onOpenDesign, s
             <tbody>
               {rows.map((r) => {
                 const id = safeId(r.key);
-                const label = r.designNo || "(बिना नंबर)";
+                const label = r.designNo || "(No design number)";
                 const total = calculateSalesTotal(r.rate, r.metres);
                 return (
                   <tr key={r.key} data-testid={`sales-row-${id}`}>
                     <td>
                       <div className="sales-design-cell">
-                        <button type="button" className="sales-open" onClick={() => onOpenDesign(r)} data-testid={`sales-open-${id}`} aria-label={`Designer में ${label} खोलें`}>
+                        <button type="button" className="sales-open" onClick={() => onOpenDesign(r)} data-testid={`sales-open-${id}`} aria-label={`Open ${label} in Designer`}>
                           {label}
                         </button>
                         <span className="sales-context">Beam: {r.beamName} · Page: {r.pageName} · Weft: {r.weftCount}</span>
@@ -85,7 +85,7 @@ export default function SalesCostingView({ rows, onMetresChange, onOpenDesign, s
                         min={0}
                         step="any"
                         value={r.metres}
-                        aria-label={`${label} (${r.beamName} / ${r.pageName}) के मीटर`}
+                        aria-label={`Metres for ${label} (${r.beamName} / ${r.pageName})`}
                         data-testid={`sales-metres-${id}`}
                         onChange={(e) => {
                           const v = e.target.value;

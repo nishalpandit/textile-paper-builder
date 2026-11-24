@@ -53,11 +53,11 @@ function canonicalSnapshot(snapshot: WorkspaceSnapshot): WorkspaceSnapshot {
   return { version: 1, values };
 }
 export function validateSnapshot(value: unknown): WorkspaceSnapshot {
-  if (!value || typeof value !== "object") throw new Error("पेपर फ़ाइल सही नहीं है।");
+  if (!value || typeof value !== "object") throw new Error("Invalid paper file.");
   const data = value as WorkspaceSnapshot;
-  if (data.version !== 1 || !data.values || typeof data.values !== "object" || Array.isArray(data.values)) throw new Error("पेपर फ़ाइल सही नहीं है।");
+  if (data.version !== 1 || !data.values || typeof data.values !== "object" || Array.isArray(data.values)) throw new Error("Invalid paper file.");
   for (const [key, content] of Object.entries(data.values)) {
-    if (!sharedPaperKey.test(key) || typeof content !== "string") throw new Error("इस फ़ाइल में पेपर से अलग डेटा है। पुराना डेटा नहीं बदला गया।");
+    if (!sharedPaperKey.test(key) || typeof content !== "string") throw new Error("This file contains data outside the paper workspace. Existing data was not changed.");
     if (/^loom-paper-designs-/.test(key)) parsePaperArchive(content);
     else JSON.parse(content);
   }
@@ -72,7 +72,7 @@ export function replaceWorkspace(snapshot: WorkspaceSnapshot) {
   };
   try { write(normalized); } catch {
     try { write(previous); } catch { /* Full previous copy was saved to IndexedDB before entering this function. */ }
-    throw new Error("ब्राउज़र की जगह कम है। रिकवरी कॉपी सुरक्षित है; स्टोरेज खाली करके वही कॉपी फिर खोलें।");
+    throw new Error("Browser storage is low. Your recovery copy is safe. Free up space and reopen that copy.");
   }
 }
 async function fingerprint(snapshot: WorkspaceSnapshot) {
@@ -83,8 +83,8 @@ async function fingerprint(snapshot: WorkspaceSnapshot) {
 }
 export function teamError(error: unknown) {
   const api = error as { data?: { error?: string }; status?: number };
-  if (api?.status === 401) return "सत्र समाप्त या एक्सेस बंद है। लोकल बदलाव सुरक्षित हैं; फिर लॉग इन करें।";
-  return api?.data?.error || (error instanceof Error ? error.message : "सिंक नहीं हुआ। इंटरनेट जाँचें।");
+  if (api?.status === 401) return "Your session expired or access was revoked. Local changes are safe. Sign in again.";
+  return api?.data?.error || (error instanceof Error ? error.message : "Could not sync. Check your internet connection.");
 }
 export type SyncView = { enabled: boolean; message: string; busy: boolean; conflict: boolean; revision: number; recoveries: number };
 type Config = {
@@ -123,7 +123,7 @@ export class TeamSync {
   private async download(head: CloudWorkspace) {
     if (!head.assetId) return { version: 1 as const, values: {} };
     const response = await fetch(teamAssetUrl(this.config.context, head.assetId), this.options);
-    if (!response.ok) throw new Error("सर्वर वाला पेपर नहीं खुला। कोई लोकल पेपर नहीं बदला गया।");
+    if (!response.ok) throw new Error("Could not open the online paper. No local papers were changed.");
     return validateSnapshot(await response.json());
   }
   private async protectLocal(preserve = false) {
@@ -136,7 +136,7 @@ export class TeamSync {
     await this.protectLocal(preserve);
     if (this.stopped) return false;
     const current = await fingerprint(captureWorkspace());
-    if (current !== expectedFingerprint) throw new Error("इस बीच लोकल पेपर बदला है। फिर से सिंक करें; दोनों कॉपी सुरक्षित हैं।");
+    if (current !== expectedFingerprint) throw new Error("The local paper changed during sync. Try again. Both copies are safe.");
     this.config.onApply(snapshot, () => !this.stopped);
     return true;
   }
@@ -158,11 +158,11 @@ export class TeamSync {
   async run() {
     if (this.busy || this.stopped || this.conflict) return;
     this.busy = true;
-    this.view("सिंक की जाँच…");
+    this.view("Checking sync…");
     try {
       await this.yarns();
       if (this.stopped) return;
-      if (!this.state.enabled) { this.view("पेपर अभी केवल इस कंप्यूटर पर हैं। सिंक चालू करने पर इस अकाउंट से जुड़ेंगे।"); return; }
+      if (!this.state.enabled) { this.view("Your papers are only on this computer. Enable sync to link them to this account."); return; }
       const local = captureWorkspace();
       const localFingerprint = await fingerprint(local);
       const head = await getTeamWorkspace(this.config.context.workspaceId, this.options);
@@ -173,7 +173,7 @@ export class TeamSync {
         if (this.stopped) return;
         if (localFingerprint !== this.state.fingerprint && Object.keys(local.values).length && localFingerprint !== remoteFingerprint) {
           this.conflict = { head, snapshot: remote };
-          this.view("दोनों तरफ़ बदलाव हैं। कोई कॉपी नहीं मिटाई गई। नीचे अपना विकल्प चुनें।");
+          this.view("Both copies have changed. Neither was deleted. Choose which copy to keep working on.");
           return;
         }
         if (localFingerprint !== remoteFingerprint && !await this.apply(remote, localFingerprint)) return;
@@ -182,7 +182,7 @@ export class TeamSync {
         await this.persist();
       } else if (localFingerprint !== this.state.fingerprint) {
         const blob = new Blob([JSON.stringify(local)], { type: "application/json" });
-        if (blob.size > 64 * 1024 * 1024) throw new Error("इस वर्कस्पेस का पेपर डेटा 64 MB से बड़ा है। लोकल काम सुरक्षित है; छोटे अलग वर्कस्पेस में बाँटें।");
+        if (blob.size > 64 * 1024 * 1024) throw new Error("This workspace exceeds the 64 MB paper sync limit. Your local work is safe. Split it into smaller workspaces.");
         const uploaded = await uploadTeamBlob(this.config.context, blob, "papers.json", "snapshot", undefined, this.abort.signal);
         if (this.stopped) return;
         const saved = await saveTeamWorkspace(this.config.context.workspaceId, { assetId: uploaded.id, expectedRevision: this.state.revision }, this.options);
@@ -191,10 +191,10 @@ export class TeamSync {
         this.state.fingerprint = localFingerprint;
         await this.persist();
       }
-      this.view(`पेपर सिंक हैं · वर्जन ${this.state.revision} · अटैचमेंट ऑनलाइन साझा हैं`);
+      this.view(`Papers synced · Version ${this.state.revision} · Attachments shared online`);
     } catch (error) {
       if (this.stopped) return;
-      this.view((error as { status?: number })?.status === 409 ? "दूसरी तरफ़ बदलाव हुआ है। फिर से सिंक करके दोनों कॉपी देखें।" : teamError(error));
+      this.view((error as { status?: number })?.status === 409 ? "The online copy changed. Sync again to review both copies." : teamError(error));
     } finally { this.busy = false; if (!this.stopped) this.config.onView(this.lastView()); }
   }
   private lastMessage = "";

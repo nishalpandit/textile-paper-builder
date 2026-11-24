@@ -24,16 +24,16 @@ router.use("/team", (req, res, next) => {
   next();
 });
 router.post("/team/designer-login", async (req, res): Promise<void> => {
-  if (getAuth(req).userId) { res.status(409).json({ error: "डिज़ाइनर बनने से पहले एडमिन अकाउंट से लॉग आउट करें।" }); return; }
+  if (getAuth(req).userId) { res.status(409).json({ error: "Sign out of your admin account before signing in as a designer." }); return; }
   const input = LoginDesignerBody.safeParse(req.body);
-  if (!input.success) { res.status(400).json({ error: "सही अकाउंट आईडी और पासवर्ड भरें।" }); return; }
+  if (!input.success) { res.status(400).json({ error: "Enter a valid account ID and password." }); return; }
   const loginId = input.data.loginId.trim().toLowerCase();
   if (!await consumeLoginAttempt(`ip:${req.ip}`, 100) || !await consumeLoginAttempt(`login:${loginId}`, 10)) {
-    res.set("Retry-After", "900").status(429).json({ error: "कई कोशिशें हो चुकी हैं। 15 मिनट बाद फिर कोशिश करें।" }); return;
+    res.set("Retry-After", "900").status(429).json({ error: "Too many attempts. Try again in 15 minutes." }); return;
   }
   const [designer] = await db.select().from(designers).where(eq(designers.loginId, loginId));
   const verified = await verifyDesignerPassword(input.data.password, designer?.passwordHash);
-  if (!designer || !verified || designer.disabled) { res.status(401).json({ error: "आईडी या पासवर्ड गलत है, या एडमिन ने एक्सेस रोका है।" }); return; }
+  if (!designer || !verified || designer.disabled) { res.status(401).json({ error: "The ID or password is incorrect, or your admin has disabled access." }); return; }
   // Serialize login with password resets/revocations: an old password cannot
   // produce a live session after the administrator has revoked that password.
   const token = randomBytes(32).toString("hex");
@@ -48,7 +48,7 @@ router.post("/team/designer-login", async (req, res): Promise<void> => {
     await tx.delete(teamLoginLimits).where(lt(teamLoginLimits.expiresAt, new Date()));
     return true;
   });
-  if (!created) { res.status(401).json({ error: "अकाउंट में बदलाव हुआ है। फिर से लॉग इन करें।" }); return; }
+  if (!created) { res.status(401).json({ error: "The account changed. Sign in again." }); return; }
   setDesignerCookie(req, res, token);
   res.json(GetTeamIdentityResponse.parse({ id: designer.id, ownerId: designer.ownerId, workspaceId: designer.id, name: designer.name, role: "designer" }));
 });
@@ -72,12 +72,12 @@ router.post("/team/designers", async (req, res): Promise<void> => {
   const identity = await requireTeam(req, res, true);
   if (!identity) return;
   const input = CreateTeamDesignerBody.safeParse(req.body);
-  if (!input.success || input.data.name.trim().length < 2) { res.status(400).json({ error: "नाम, आईडी और अक्षर-अंक वाला 8+ वर्ण का पासवर्ड भरें।" }); return; }
+  if (!input.success || input.data.name.trim().length < 2) { res.status(400).json({ error: "Enter a name, an account ID, and a password of at least 8 characters with letters and numbers." }); return; }
   const [row] = await db.insert(designers).values({
     id: randomUUID(), ownerId: identity.ownerId, loginId: input.data.loginId.toLowerCase(),
     name: input.data.name.trim(), passwordHash: await hashDesignerPassword(input.data.password),
   }).onConflictDoNothing().returning();
-  if (!row) { res.status(409).json({ error: "यह अकाउंट आईडी उपलब्ध नहीं है। अपने स्टूडियो के नाम वाली अलग आईडी चुनें।" }); return; }
+  if (!row) { res.status(409).json({ error: "This account ID is unavailable. Try a different ID that includes your studio name." }); return; }
   res.status(201).json(CreateTeamDesignerResponse.parse(publicDesigner(row)));
 });
 router.patch("/team/designers/:designerId", async (req, res): Promise<void> => {
@@ -85,7 +85,7 @@ router.patch("/team/designers/:designerId", async (req, res): Promise<void> => {
   if (!identity) return;
   const input = UpdateTeamDesignerBody.safeParse(req.body);
   if (!input.success || !Object.keys(input.data).length || (input.data.name !== undefined && input.data.name.trim().length < 2)) {
-    res.status(400).json({ error: "अकाउंट में करने वाला सही बदलाव भरें।" }); return;
+    res.status(400).json({ error: "Enter a valid account update." }); return;
   }
   const id = req.params.designerId;
   if (typeof id !== "string") { res.sendStatus(404); return; }
@@ -100,7 +100,7 @@ router.patch("/team/designers/:designerId", async (req, res): Promise<void> => {
     if (updated && (passwordHash || patch.disabled)) await tx.delete(designerSessions).where(eq(designerSessions.designerId, id));
     return updated;
   });
-  if (!row) { res.status(404).json({ error: "डिज़ाइनर नहीं मिला।" }); return; }
+  if (!row) { res.status(404).json({ error: "Designer not found." }); return; }
   res.json(UpdateTeamDesignerResponse.parse(publicDesigner(row)));
 });
 router.get("/team/yarn-names", async (req, res): Promise<void> => {
@@ -113,7 +113,7 @@ router.put("/team/yarn-names", async (req, res): Promise<void> => {
   const identity = await requireTeam(req, res, true);
   if (!identity) return;
   const input = PublishTeamYarnNamesBody.safeParse(req.body);
-  if (!input.success || input.data.names.some(name => !name.trim())) { res.status(400).json({ error: "सही यार्न नाम भेजें।" }); return; }
+  if (!input.success || input.data.names.some(name => !name.trim())) { res.status(400).json({ error: "Enter valid yarn names." }); return; }
   const names = [...new Set(input.data.names.map(name => name.trim()))];
   await db.update(teams).set({ yarnNames: names }).where(eq(teams.ownerId, identity.ownerId));
   res.json(GetTeamYarnNamesResponse.parse(names));
@@ -121,6 +121,6 @@ router.put("/team/yarn-names", async (req, res): Promise<void> => {
 router.use(cloudRouter);
 router.use((error: unknown, req: import("express").Request, res: import("express").Response, _next: import("express").NextFunction) => {
   req.log.error({ errorType: error instanceof Error ? error.name : "Error" }, "Team service failed");
-  if (!res.headersSent) res.status(503).json({ error: "टीम सेवा अभी उपलब्ध नहीं है। आपका लोकल काम नहीं मिटाया गया। फिर कोशिश करें।" });
+  if (!res.headersSent) res.status(503).json({ error: "The team service is temporarily unavailable. Your local work was not deleted. Try again." });
 });
 export default router;

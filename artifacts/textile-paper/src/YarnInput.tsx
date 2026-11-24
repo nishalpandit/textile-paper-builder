@@ -111,7 +111,7 @@ export default function YarnInput({ label, value, suggestions, onChange, onKeyDo
             onClick={() => choose(yarn)}>
             <span>{yarn.denier ?? '—'}</span><span>{yarn.name}</span>
           </div>)}
-          {!matches.length && <div className="yarn-picker-empty">कोई यार्न नहीं मिला। अपना नाम लिख सकते हैं।</div>}
+          {!matches.length && <div className="yarn-picker-empty">No matching yarns. You can enter a name manually.</div>}
         </div>
       </div>, document.body)}
   </span>;

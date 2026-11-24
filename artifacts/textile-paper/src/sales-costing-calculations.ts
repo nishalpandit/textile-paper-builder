@@ -36,14 +36,14 @@ export function calculateSalesRate(sheet: SavedSheet, id: string, yarns: Library
   const scopedGst = page.gstWeftDefaults?.[String(sheet.weftRows.length)];
   if (page.gst[id] === undefined && scopedGst === undefined && globalGstError) return { value: null, reason: globalGstError };
   const fabric = calculateFabricCost(yarn.value, weaving.value, resolveFabricGst(page.gst[id], scopedGst, globalGstDefault));
-  if (fabric.total !== null && !Number.isFinite(fabric.total)) return { value: null, reason: 'फैब्रिक लागत बहुत बड़ी है; सही रेट और वजन भरें।' };
+  if (fabric.total !== null && !Number.isFinite(fabric.total)) return { value: null, reason: 'The fabric cost is too large. Check the rate and weight.' };
   return { value: fabric.total, reason: fabric.reason };
 }
 
 export function calculateSalesTotal(rate: number | null, metres: string) {
-  if (rate === null) return { value: null, reason: 'प्रति मीटर लागत की जानकारी पूरी करें।' };
-  if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(metres)) return { value: null, reason: 'कुल लागत के लिए मीटर भरें।' };
+  if (rate === null) return { value: null, reason: 'Complete the cost per metre.' };
+  if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(metres)) return { value: null, reason: 'Enter the length in metres to calculate the total cost.' };
   const value = calculateSalesMetreTotal(rate, metres);
-  if (value === null) return { value: null, reason: 'सही मीटर भरें; कुल लागत बहुत बड़ी है।' };
+  if (value === null) return { value: null, reason: 'The total cost is too large. Check the length entered.' };
   return { value, reason: `₹${rate.toFixed(2)}/m × ${metres} m` };
 }

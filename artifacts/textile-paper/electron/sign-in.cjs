@@ -8,7 +8,7 @@ async function refreshAccount() {
     const state = await window.textileAccount.getState();
     errorBox.textContent = state.error;
     errorBox.hidden = !state.error;
-    statusBox.textContent = state.waiting ? 'ब्राउज़र में रजिस्ट्रेशन / लॉगिन पूरा करें। यह ऐप खुला रहने दें।' : '';
+    statusBox.textContent = state.waiting ? 'Finish creating your account or signing in in the browser. Keep this app open.' : '';
     signupButton.disabled = !state.configured || state.waiting;
     loginButton.disabled = !state.configured || state.waiting;
     cancelButton.hidden = !state.waiting;
@@ -16,7 +16,7 @@ async function refreshAccount() {
     loginButton.classList.toggle('primary', state.everSignedIn);
   } catch {
     errorBox.hidden = false;
-    errorBox.textContent = 'अकाउंट सेवा नहीं खुल सकी। ऐप में कोई पेपर नहीं बदला गया है।';
+    errorBox.textContent = 'Could not open the account service. No papers were changed.';
   }
 }
 async function beginAccount(mode) {

@@ -89,7 +89,7 @@ export default function SamplePaperPreview() {
       onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
     >
       <div className="welcome-sample-paper" role="img"
-        aria-label={`नमूना पेपर ${sample.name}, 4-Weft रंगीन जकार्ड शीट`}
+        aria-label={`Sample paper ${sample.name}, a colorful 4-weft jacquard sheet`}
         data-testid="img-sample-paper" data-design={sample.slug}>
         {previousIndex !== null && <div className="welcome-sample-layer welcome-sample-layer-out" aria-hidden="true">
           <PaperThumbnail weftCount={4} sheet={sheets[previousIndex]} />
@@ -102,9 +102,9 @@ export default function SamplePaperPreview() {
         <span className="welcome-sample-name" title={sample.name} data-testid="sample-design-name">{sample.name}</span>
       </div>
       {imageState.error && <div className="welcome-sample-error" role="alert">
-        नमूना तस्वीर नहीं खुली।
-        <button type="button" onClick={() => setRetry(value => value + 1)} aria-label="नमूना तस्वीर फिर लोड करें">
-          <RotateCcw size={11} /> फिर कोशिश करें
+        Could not load the sample image.
+        <button type="button" onClick={() => setRetry(value => value + 1)} aria-label="Reload sample image">
+          <RotateCcw size={11} /> Try again
         </button>
       </div>}
     </div>

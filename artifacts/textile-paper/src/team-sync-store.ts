@@ -9,8 +9,8 @@ async function openDb() {
     const req = indexedDB.open(dbName, 1);
     req.onupgradeneeded = () => req.result.createObjectStore("states");
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(new Error("सुरक्षित सिंक की लोकल स्थिति नहीं खुली। ब्राउज़र स्टोरेज जाँचें।"));
-    req.onblocked = () => reject(new Error("सिंक खोलने के लिए सॉफ्टवेयर की पुरानी विंडो बंद करें और फिर कोशिश करें।"));
+    req.onerror = () => reject(new Error("Could not open local sync storage. Check your browser storage."));
+    req.onblocked = () => reject(new Error("Close other windows of the app and try syncing again."));
   });
 }
 export async function readSyncState(key: string): Promise<SyncState | undefined> {
@@ -21,7 +21,7 @@ export async function readSyncState(key: string): Promise<SyncState | undefined>
     let value: SyncState | undefined;
     req.onsuccess = () => { value = req.result as SyncState | undefined; };
     tx.oncomplete = () => { db.close(); resolve(value); };
-    tx.onerror = () => { db.close(); reject(new Error("लोकल सिंक की स्थिति नहीं पढ़ी गई।")); };
+    tx.onerror = () => { db.close(); reject(new Error("Could not read the local sync state.")); };
   });
 }
 export async function writeSyncState(key: string, state: SyncState) {
@@ -30,6 +30,6 @@ export async function writeSyncState(key: string, state: SyncState) {
     const tx = db.transaction("states", "readwrite");
     tx.objectStore("states").put(state, key);
     tx.oncomplete = () => { db.close(); resolve(); };
-    tx.onerror = tx.onabort = () => { db.close(); reject(new Error("लोकल रिकवरी कॉपी सेव नहीं हुई। स्टोरेज खाली करें; कोई सर्वर कॉपी नहीं बदली गई।")); };
+    tx.onerror = tx.onabort = () => { db.close(); reject(new Error("Could not save the local recovery copy. Free up storage space. No online copy was changed.")); };
   });
 }

@@ -141,7 +141,7 @@ function Shell({ children, scrollable = false }: { children: ReactNode; scrollab
       <header className="acct-top">
         <Link href="/" className="acct-brand" data-testid="link-home">
           <img src={`${basePath}/account-logo.svg`} alt="" />
-          <span>Textile Paper Builder<small>प्रोडक्शन पेपर वर्कस्पेस</small></span>
+          <span>Textile Paper Builder<small>Production paper workspace</small></span>
         </Link>
       </header>
       <main className="acct-main">{children}</main>
@@ -153,7 +153,7 @@ function LocalNote() {
   return (
     <div className="acct-note" data-testid="text-local-note">
       <HardDrive size={18} aria-hidden />
-      <span>यही खाता दूसरे कंप्यूटर पर भी चलेगा। अपने वर्कस्पेस का सिंक चालू करके पेपर ऑनलाइन साझा करें। पुराने लोकल पेपर आपकी अनुमति के बिना नहीं जोड़े जाएँगे।</span>
+      <span>Use the same account on other computers. Turn on workspace sync to share papers online. Existing local papers will only be linked with your permission.</span>
     </div>
   );
 }
@@ -171,7 +171,7 @@ function Loading({ label }: { label: string }) {
 function HomeRedirect() {
   const { isLoaded, isSignedIn } = useAuth();
   const team = useGetTeamIdentity({ query: { enabled: isLoaded && !isSignedIn, retry: false, staleTime: 30_000 } });
-  if (!isLoaded) return <Shell><Loading label="खाता सेवा खुल रही है..." /></Shell>;
+  if (!isLoaded) return <Shell><Loading label="Loading the account service…" /></Shell>;
   if (!isSignedIn && team.data?.role === 'designer') return <Redirect to="/workspace" />;
   return (
     <>
@@ -186,7 +186,7 @@ function SignInPage() {
     <Shell>
       <div className="acct-fade" style={{ width: '100%' }}>
         <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} forceRedirectUrl={postAuthUrl()} />
-        <p style={{ textAlign: 'center', marginTop: 18 }}><Link href="/designer-sign-in">एडमिन से मिली आईडी है? डिज़ाइनर लॉग इन</Link></p>
+        <p style={{ textAlign: 'center', marginTop: 18 }}><Link href="/designer-sign-in">Have an ID from your studio admin? Designer sign in</Link></p>
       </div>
     </Shell>
   );
@@ -199,7 +199,7 @@ function RegistrationDetails() {
 
 function SignUpPage({ hasViewedTerms }: { hasViewedTerms: boolean }) {
   const { isLoaded, isSignedIn } = useAuth();
-  if (!isLoaded) return <Shell><Loading label="खाता सेवा खुल रही है..." /></Shell>;
+  if (!isLoaded) return <Shell><Loading label="Loading the account service…" /></Shell>;
   if (isSignedIn) return <Redirect to={stripBase(postAuthUrl())} />;
   // Keep Clerk's canonical callback subpaths working for existing flows.
   const isCallback = window.location.pathname.replace(/\/$/, '') !== `${basePath}/sign-up`;
@@ -233,30 +233,30 @@ function ProfileForm() {
       if (company.trim()) meta.company = company.trim(); else delete meta.company;
       await user.update({ unsafeMetadata: meta });
     } catch {
-      setError('प्रोफ़ाइल सेव नहीं हो सकी। इंटरनेट जाँचकर फिर से कोशिश करें।');
+      setError('Could not save your profile. Check your connection and try again.');
     } finally { setSaving(false); }
   }
 
   return (
     <Shell>
       <form className="acct-card acct-center acct-fade" onSubmit={submit} noValidate>
-        <span className="acct-eyebrow">एक बार की जानकारी</span>
-        <h2>आपका परिचय</h2>
-        <p>यह सिर्फ़ एक बार पूछा जाएगा। नाम ज़रूरी है, कंपनी वैकल्पिक है।</p>
+        <span className="acct-eyebrow">One-time setup</span>
+        <h2>Complete your profile</h2>
+        <p>Your name is required. Your company name is optional.</p>
         <div className="acct-stack">
           <div className="acct-field">
-            <label htmlFor="pf-name">नाम</label>
+            <label htmlFor="pf-name">Name</label>
             <input id="pf-name" data-testid="input-name" value={name} maxLength={80} autoComplete="name"
               aria-invalid={touched && !nameOk} aria-describedby="pf-name-err" onChange={(e) => setName(e.target.value)} />
-            {touched && !nameOk && <span id="pf-name-err" className="hint" style={{ color: 'hsl(2 62% 44%)' }}>कृपया अपना नाम लिखें।</span>}
+            {touched && !nameOk && <span id="pf-name-err" className="hint" style={{ color: 'hsl(2 62% 44%)' }}>Enter your name.</span>}
           </div>
           <div className="acct-field">
-            <label htmlFor="pf-company">कंपनी / मिल <span className="hint">(वैकल्पिक)</span></label>
+            <label htmlFor="pf-company">Company / Mill <span className="hint">(optional)</span></label>
             <input id="pf-company" data-testid="input-company" value={company} maxLength={120} autoComplete="organization" onChange={(e) => setCompany(e.target.value)} />
           </div>
           {error && <div className="acct-error" role="alert">{error}</div>}
           <button className="acct-btn acct-btn-primary" type="submit" disabled={saving} data-testid="button-save-profile">
-            {saving ? 'सेव हो रहा है...' : 'सेव करें और आगे बढ़ें'}
+            {saving ? 'Saving…' : 'Save and continue'}
           </button>
           <LogoutButton />
         </div>
@@ -268,9 +268,9 @@ function ProfileForm() {
 function SignedInGate({ children }: { children: ReactNode }) {
   const { isLoaded, isSignedIn } = useAuth();
   const { user } = useUser();
-  if (!isLoaded) return <Shell><Loading label="खाता जाँचा जा रहा है..." /></Shell>;
+  if (!isLoaded) return <Shell><Loading label="Checking your account…" /></Shell>;
   if (!isSignedIn) return <Redirect to="/" />;
-  if (!user) return <Shell><Loading label="खाता जाँचा जा रहा है..." /></Shell>;
+  if (!user) return <Shell><Loading label="Checking your account…" /></Shell>;
   if (!registrationDisplayName(user)) return <ProfileForm />;
   return <>{children}</>;
 }
@@ -284,12 +284,12 @@ function LogoutButton() {
     setError('');
     clearDesktop();
     try { await signOut({ redirectUrl: basePath || '/' }); }
-    catch { setError('लॉग आउट नहीं हुआ। फिर कोशिश करें।'); setPending(false); }
+    catch { setError('Could not sign out. Try again.'); setPending(false); }
   }
   return (
     <span>
       <button type="button" data-testid="button-logout" onClick={logout} disabled={pending}>
-        <LogOut size={15} aria-hidden /> {pending ? 'लॉग आउट हो रहा है…' : 'लॉग आउट'}
+        <LogOut size={15} aria-hidden /> {pending ? 'Signing out…' : 'Sign out'}
       </button>
       {error && <span role="alert">{error}</span>}
     </span>
@@ -298,16 +298,16 @@ function LogoutButton() {
 
 function WorkspaceInner({ children }: { children: ReactNode }) {
   const account = useGetMainAccount({ query: { queryKey: getGetMainAccountQueryKey(), retry: 1, staleTime: 5 * 60_000 } });
-  if (account.isLoading) return <Shell><Loading label="मुख्य खाते की पुष्टि हो रही है..." /></Shell>;
+  if (account.isLoading) return <Shell><Loading label="Verifying your main account…" /></Shell>;
   if (account.isError || !account.data) {
     return (
       <Shell>
         <div className="acct-card acct-center acct-fade" role="alert">
-          <h2>खाते की पुष्टि नहीं हो सकी</h2>
-          <p>सर्वर से खाते की जाँच पूरी नहीं हुई। इंटरनेट कनेक्शन देखें और फिर कोशिश करें।</p>
+          <h2>Could not verify your account</h2>
+          <p>Check your internet connection and try again.</p>
           <div className="acct-stack">
             <button className="acct-btn acct-btn-primary" onClick={() => account.refetch()} disabled={account.isFetching} data-testid="button-retry-account">
-              <RotateCcw size={16} aria-hidden /> {account.isFetching ? 'जाँच हो रही है...' : 'फिर से कोशिश करें'}
+              <RotateCcw size={16} aria-hidden /> {account.isFetching ? 'Checking…' : 'Try again'}
             </button>
             <LogoutButton />
           </div>
@@ -335,12 +335,12 @@ function DesignerWorkspaceFrame({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
-  if (account.isLoading) return <Shell><Loading label="डिज़ाइनर अकाउंट जाँचा जा रहा है…" /></Shell>;
+  if (account.isLoading) return <Shell><Loading label="Checking your designer account…" /></Shell>;
   if ((account.error as { status?: number } | null)?.status === 401) return <Redirect to="/designer-sign-in" />;
   if (!account.data || account.data.role !== 'designer') return <Shell><div className="acct-card">
-    <p role="alert">डिज़ाइनर अकाउंट की पुष्टि नहीं हुई। लोकल पेपर नहीं बदले गए हैं।</p>
-    <button onClick={() => void account.refetch()}>फिर कोशिश करें</button>
-    <Link href="/designer-sign-in">डिज़ाइनर लॉग इन</Link>
+    <p role="alert">Could not verify your designer account. Your local papers were not changed.</p>
+    <button onClick={() => void account.refetch()}>Try again</button>
+    <Link href="/designer-sign-in">Designer sign in</Link>
   </div></Shell>;
   const logout = async () => {
     setPending(true); setError('');
@@ -348,12 +348,12 @@ function DesignerWorkspaceFrame({ children }: { children: ReactNode }) {
       await logoutDesigner();
       queryClient.clear();
       window.location.assign(basePath || '/');
-    } catch { setError('लॉग आउट नहीं हुआ। इंटरनेट जाँचें और फिर कोशिश करें।'); setPending(false); }
+    } catch { setError('Could not sign out. Check your connection and try again.'); setPending(false); }
   };
   return <div className="team-account-frame">
     <div className="acct-bar">
-      <span>{account.data.name} · डिज़ाइनर अकाउंट</span>
-      <button disabled={pending} onClick={() => void logout()}>{pending ? 'लॉग आउट…' : 'लॉग आउट'}</button>
+      <span>{account.data.name} · Designer account</span>
+      <button disabled={pending} onClick={() => void logout()}>{pending ? 'Signing out…' : 'Sign out'}</button>
       {error && <span role="alert">{error}</span>}
     </div>
     {children}
@@ -361,7 +361,7 @@ function DesignerWorkspaceFrame({ children }: { children: ReactNode }) {
 }
 function WorkspaceAccess({ children }: { children: ReactNode }) {
   const { isLoaded, isSignedIn } = useAuth();
-  if (!isLoaded) return <Shell><Loading label="खाता जाँचा जा रहा है…" /></Shell>;
+  if (!isLoaded) return <Shell><Loading label="Checking your account…" /></Shell>;
   if (isSignedIn) return <SignedInGate><WorkspaceInner>{children}</WorkspaceInner></SignedInGate>;
   return <DesignerWorkspaceFrame>{children}</DesignerWorkspaceFrame>;
 }
@@ -377,31 +377,31 @@ function DesktopConnect() {
     return (
       <Shell>
         <div className="acct-card acct-center acct-fade" role="alert">
-          <h2>अमान्य कनेक्शन लिंक</h2>
-          <p>यह लिंक अधूरा या बदला हुआ है। कृपया Windows ऐप में फिर से "ब्राउज़र से लॉग इन" चुनें ताकि नया लिंक खुले।</p>
-          <Link href="/" className="acct-btn acct-btn-ghost" data-testid="link-home-invalid">मुख्य पेज पर जाएँ</Link>
+          <h2>Invalid connection link</h2>
+          <p>This link is incomplete or has changed. Start sign-in from the Windows app again to open a new link.</p>
+          <Link href="/" className="acct-btn acct-btn-ghost" data-testid="link-home-invalid">Go to home page</Link>
         </div>
       </Shell>
     );
   }
-  if (!isLoaded) return <Shell><Loading label="खाता जाँचा जा रहा है..." /></Shell>;
+  if (!isLoaded) return <Shell><Loading label="Checking your account…" /></Shell>;
   if (!isSignedIn) {
     return (
       <Shell>
         <div className="acct-card acct-center acct-fade">
-          <span className="acct-eyebrow">Windows ऐप</span>
-          <h2>पहले अपने मुख्य खाते में आएँ</h2>
-          <p>लॉग इन या खाता बनाने के बाद आप यहीं वापस आएँगे और ऐप को अनुमति दे सकेंगे।</p>
+          <span className="acct-eyebrow">Windows app</span>
+          <h2>Connect your main account</h2>
+          <p>After signing in or creating an account, you will return here to approve access for the app.</p>
           <div className="acct-stack">
             {params.mode === 'signup' ? (
               <>
-                <Link href="/sign-up" className="acct-btn acct-btn-primary" data-testid="link-desktop-signup">नया खाता बनाएँ <small>Create account</small></Link>
-                <Link href="/sign-in" className="acct-btn acct-btn-ghost" data-testid="link-desktop-login">पहले से खाता है? लॉग इन करें</Link>
+                <Link href="/sign-up" className="acct-btn acct-btn-primary" data-testid="link-desktop-signup">Create account</Link>
+                <Link href="/sign-in" className="acct-btn acct-btn-ghost" data-testid="link-desktop-login">Already have an account? Sign in</Link>
               </>
             ) : (
               <>
-                <Link href="/sign-in" className="acct-btn acct-btn-primary" data-testid="link-desktop-login">लॉग इन करें <small>Log in</small></Link>
-                <Link href="/sign-up" className="acct-btn acct-btn-ghost" data-testid="link-desktop-signup">नया खाता बनाएँ <small>Create account</small></Link>
+                <Link href="/sign-in" className="acct-btn acct-btn-primary" data-testid="link-desktop-login">Sign in</Link>
+                <Link href="/sign-up" className="acct-btn acct-btn-ghost" data-testid="link-desktop-signup">Create account</Link>
               </>
             )}
             <LocalNote />
@@ -425,40 +425,40 @@ function DesktopConsent({ params }: { params: DesktopParams }) {
     authorize.mutate({ data: { challenge: params.challenge, port: params.port, state: params.state } }, {
       onSuccess: (res) => {
         if (!isSafeCallback(res.redirectUrl, params.port)) {
-          setError('सर्वर से मिला वापसी पता सुरक्षित नहीं लगा, इसलिए आगे नहीं बढ़ाया गया।');
+          setError('The return address could not be verified. You were not redirected.');
           return;
         }
         clearDesktop();
         setDone(true);
         window.location.assign(res.redirectUrl);
       },
-      onError: () => setError('अनुमति नहीं दी जा सकी। लिंक की समय-सीमा खत्म हो गई हो सकती है — Windows ऐप से फिर से शुरू करें।'),
+      onError: () => setError('Could not approve access. The link may have expired. Start again from the Windows app.'),
     });
   }
 
   return (
     <Shell>
       <div className="acct-card acct-center acct-fade">
-        <span className="acct-eyebrow"><MonitorSmartphone size={14} aria-hidden /> Windows ऐप</span>
-        <h2>इस कंप्यूटर के ऐप को अनुमति दें?</h2>
-        <p>इंस्टॉल किया हुआ Textile Paper Builder आपके मुख्य खाते से लॉग इन करना चाहता है।</p>
+        <span className="acct-eyebrow"><MonitorSmartphone size={14} aria-hidden /> Windows app</span>
+        <h2>Allow this app to sign in?</h2>
+        <p>The installed Textile Paper Builder app is requesting access to your main account.</p>
         <dl className="acct-dl">
-          <dt>नाम</dt><dd data-testid="text-consent-name">{user ? registrationDisplayName(user) : ''}</dd>
-          <dt>ईमेल</dt><dd data-testid="text-consent-email">{email}</dd>
-          <dt>लोकल पोर्ट</dt><dd>{params.port}</dd>
+          <dt>Name</dt><dd data-testid="text-consent-name">{user ? registrationDisplayName(user) : ''}</dd>
+          <dt>Email</dt><dd data-testid="text-consent-email">{email}</dd>
+          <dt>Local port</dt><dd>{params.port}</dd>
         </dl>
         <div className="acct-stack">
-          <div className="acct-note"><ShieldCheck size={18} aria-hidden /><span>अनुमति तभी दें जब आपने अभी-अभी Windows ऐप से लॉग इन शुरू किया हो।</span></div>
+          <div className="acct-note"><ShieldCheck size={18} aria-hidden /><span>Only approve this request if you just started signing in from the Windows app.</span></div>
           <LocalNote />
           {error && <div className="acct-error" role="alert">{error}</div>}
           {done ? (
-            <div className="acct-note" role="status"><CheckCircle2 size={18} aria-hidden /><span>अनुमति दी गई। Windows ऐप पर लौटें।</span></div>
+            <div className="acct-note" role="status"><CheckCircle2 size={18} aria-hidden /><span>Access approved. Return to the Windows app.</span></div>
           ) : (
             <button className="acct-btn acct-btn-primary" onClick={approve} disabled={authorize.isPending} data-testid="button-authorize-desktop">
-              {authorize.isPending ? 'अनुमति भेजी जा रही है...' : 'अनुमति दें'}
+              {authorize.isPending ? 'Approving…' : 'Allow access'}
             </button>
           )}
-          <Link href="/workspace" className="acct-btn acct-btn-ghost" onClick={() => clearDesktop()} data-testid="link-cancel-desktop">रद्द करें</Link>
+          <Link href="/workspace" className="acct-btn acct-btn-ghost" onClick={() => clearDesktop()} data-testid="link-cancel-desktop">Cancel</Link>
         </div>
       </div>
     </Shell>
@@ -469,9 +469,9 @@ function NotFound() {
   return (
     <Shell>
       <div className="acct-card acct-center">
-        <h2>पेज नहीं मिला</h2>
-        <p><Info size={16} aria-hidden /> यह पता मौजूद नहीं है।</p>
-        <Link href="/" className="acct-btn acct-btn-ghost" data-testid="link-home-404">मुख्य पेज पर जाएँ</Link>
+        <h2>Page not found</h2>
+        <p><Info size={16} aria-hidden /> This page does not exist.</p>
+        <Link href="/" className="acct-btn acct-btn-ghost" data-testid="link-home-404">Go to home page</Link>
       </div>
     </Shell>
   );
@@ -518,14 +518,14 @@ function ClerkProviderWithRoutes({ children, queryClient }: { children: ReactNod
       localization={{
         signIn: {
           start: {
-            title: 'लॉग इन करें',
-            subtitle: 'अपने Textile Paper Builder खाते में वापस आएँ',
+            title: 'Sign in',
+            subtitle: 'Access your Textile Paper Builder account',
           },
         },
         signUp: {
           start: {
-            title: 'नया खाता बनाएँ',
-            subtitle: 'एक बार बनाइए, हर कंप्यूटर पर लॉग इन कीजिए',
+            title: 'Create your account',
+            subtitle: 'Use the same account on any computer',
           },
         },
       }}

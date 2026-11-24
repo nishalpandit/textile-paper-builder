@@ -1,3 +1,4 @@
+- [App interface language](app-interface-language.md) — The user wants the whole Textile Paper Builder interface in English, regardless of chat language.
 - [Windows offline packaging](windows-offline-packaging.md) — Windows 10/11 target; use native NSIS compilation on this Linux host rather than Wine.
 - [Online main account](online-main-account.md) — Same account across computers; paper sync is separate and existing local work must be preserved.
 - [Designer team accounts](designer-team-accounts.md) — Admin creates designer credentials, shares only yarn names, and wants designer work backed up into their account.

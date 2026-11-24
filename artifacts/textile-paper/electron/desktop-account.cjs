@@ -81,10 +81,10 @@ async function windowPartition(window, userId) {
     let legacy = false;
     if (legacyExists) {
       const result = await dialog.showMessageBox(window, {
-        type: 'question', title: 'आपके पुराने पेपर सुरक्षित हैं',
-        message: 'क्या इस कंप्यूटर के पुराने पेपर आपके हैं?',
-        detail: 'पुराने workspace को इस खाते से जोड़ें, या इस खाते के लिए अलग workspace बनाएँ। किसी भी विकल्प से पुराने पेपर नहीं मिटेंगे।',
-        buttons: ['मेरे पुराने पेपर जोड़ें', 'अलग नया workspace', 'अभी वापस जाएँ'],
+        type: 'question', title: 'Your existing papers are safe',
+        message: 'Do the existing papers on this computer belong to you?',
+        detail: 'Link the existing workspace to this account or create a separate workspace. Neither option deletes the existing papers.',
+        buttons: ['Link my existing papers', 'Create a separate workspace', 'Go back'],
         defaultId: 2, cancelId: 2,
       });
       if (result.response === 2) return null;
@@ -123,7 +123,7 @@ function stopPending() {
 async function restore() {
   try {
     serviceUrl = loadServiceUrl();
-    if (!serviceUrl) { errorMessage = 'ऑनलाइन अकाउंट सेवा का प्रकाशित पता अभी इस सेटअप में नहीं जोड़ा गया है।'; return null; }
+    if (!serviceUrl) { errorMessage = 'This installer does not have a published account service address configured.'; return null; }
     const saved = readSession();
     if (!saved || saved.expiresAt <= Date.now()) return null;
     try {
@@ -133,15 +133,15 @@ async function restore() {
     } catch (error) {
       if (error.status === 401 || error.status === 403) {
         fs.rmSync(sessionPath(), { force: true });
-        errorMessage = 'कृपया अपने मुख्य अकाउंट में दोबारा लॉग इन करें।';
+        errorMessage = 'Sign in to your main account again.';
       } else if (saved.offlineUntil > Date.now()) {
         // A bounded, OS-encrypted offline lease is usable only after a verified online login.
         activeSession = saved;
         return saved;
-      } else errorMessage = 'लॉगिन सत्यापन के लिए इंटरनेट जोड़ें। आपके स्थानीय पेपर नहीं मिटे हैं।';
+      } else errorMessage = 'Connect to the internet to verify your sign-in. Your local papers were not deleted.';
     }
   } catch {
-    errorMessage = 'अकाउंट की सेव जानकारी नहीं पढ़ी जा सकी। आपके पेपर नहीं बदले गए हैं।';
+    errorMessage = 'Could not read the saved account information. Your papers were not changed.';
   }
   return null;
 }
@@ -173,13 +173,13 @@ async function startLogin(mode, onComplete, onStateChange) {
       const settings = readSettings();
       settings.everSignedIn = true;
       writeSettings(settings);
-      res.end('लॉगिन हो गया। अब Textile Paper Builder ऐप में वापस जाएँ। आप यह ब्राउज़र टैब बंद कर सकते हैं।');
+      res.end('You are signed in. Return to Textile Paper Builder. You can close this browser tab.');
       stopPending();
       await onComplete(activeSession);
     } catch (error) {
       activeSession = null;
       errorMessage = error.message;
-      res.writeHead(503); res.end('लॉगिन पूरा नहीं हो सका। ऐप में वापस जाकर फिर कोशिश करें।');
+      res.writeHead(503); res.end('Could not complete sign-in. Return to the app and try again.');
       stopPending();
       onStateChange();
     }
@@ -195,7 +195,7 @@ async function startLogin(mode, onComplete, onStateChange) {
   link.searchParams.set('port', String(server.address().port));
   link.searchParams.set('mode', mode === 'signup' ? 'signup' : 'login');
   pendingTimer = setTimeout(() => {
-    stopPending(); errorMessage = 'साइन-इन लिंक की समय-सीमा पूरी हुई। फिर कोशिश करें।'; onStateChange();
+    stopPending(); errorMessage = 'The sign-in link expired. Try again.'; onStateChange();
   }, 5 * 60_000);
   await shell.openExternal(link.href).catch(error => { stopPending(); throw error; });
   onStateChange();

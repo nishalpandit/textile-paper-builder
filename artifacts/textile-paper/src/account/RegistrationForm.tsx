@@ -97,19 +97,19 @@ function Details({ c }: { c: RegistrationController }) {
                 <select {...a('state', 'reg-state')} {...text('state')} autoComplete="address-level1" required data-testid="select-state">
                   <option value="">Select state</option>
                   {INDIAN_STATES.map(s => <option key={s} value={s}>{s}</option>)}
-                  <option value={OTHER}>Other (manual type karein)</option>
+                  <option value={OTHER}>Other (enter manually)</option>
                 </select> })}
               {v.state === OTHER && Field({ id: 'reg-other-state', k: 'otherState', label: 'Your State', required: true, children:
-                <input {...a('otherState', 'reg-other-state')} {...text('otherState')} type="text" autoComplete="address-level1" placeholder="Apna State yahan type karein" required data-testid="input-other-state" /> })}
+                <input {...a('otherState', 'reg-other-state')} {...text('otherState')} type="text" autoComplete="address-level1" placeholder="Enter your state" required data-testid="input-other-state" /> })}
               {Field({ id: 'reg-pin', k: 'pincode', label: 'Pincode', required: true, children:
                 <input {...a('pincode', 'reg-pin')} {...text('pincode')} type="text" autoComplete="postal-code" inputMode={v.country === 'India' ? 'numeric' : 'text'} placeholder="400001" required data-testid="input-pincode" /> })}
               {Field({ id: 'reg-country', k: 'country', label: 'Country', required: true, children:
                 <select {...a('country', 'reg-country')} {...text('country')} autoComplete="country-name" required data-testid="select-country">
                   {COUNTRIES.map(s => <option key={s} value={s}>{s}</option>)}
-                  <option value={OTHER}>Other (manual type karein)</option>
+                  <option value={OTHER}>Other (enter manually)</option>
                 </select> })}
               {v.country === OTHER && Field({ id: 'reg-other-country', k: 'otherCountry', label: 'Your Country', required: true, children:
-                <input {...a('otherCountry', 'reg-other-country')} {...text('otherCountry')} type="text" autoComplete="country-name" placeholder="Apna Country yahan type karein" required data-testid="input-other-country" /> })}
+                <input {...a('otherCountry', 'reg-other-country')} {...text('otherCountry')} type="text" autoComplete="country-name" placeholder="Enter your country" required data-testid="input-other-country" /> })}
             </div>
           </fieldset>
 

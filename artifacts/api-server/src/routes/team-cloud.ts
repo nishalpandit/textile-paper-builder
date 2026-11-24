@@ -30,13 +30,13 @@ router.put(base, async (req, res): Promise<void> => {
   const scope = await requireTeamWorkspace(req, res);
   if (!scope) return;
   const input = SaveTeamWorkspaceBody.safeParse(req.body);
-  if (!input.success) { res.status(400).json({ error: "सही पेपर वर्जन भेजें।" }); return; }
+  if (!input.success) { res.status(400).json({ error: "A valid paper version is required." }); return; }
   const [asset] = await db.select().from(teamAssets).where(and(
     eq(teamAssets.id, input.data.assetId), eq(teamAssets.ownerId, scope.ownerId),
     eq(teamAssets.workspaceId, scope.workspaceId), eq(teamAssets.kind, "snapshot"),
     eq(teamAssets.complete, true), isNull(teamAssets.deletedAt),
   ));
-  if (!asset) { res.status(400).json({ error: "पहले इस वर्कस्पेस का पूरा पेपर अपलोड करें।" }); return; }
+  if (!asset) { res.status(400).json({ error: "Finish uploading the paper data for this workspace first." }); return; }
   const result = await db.transaction(async tx => {
     await tx.insert(teamWorkspaces).values({ key: scope.key, ownerId: scope.ownerId, workspaceId: scope.workspaceId }).onConflictDoNothing();
     const [current] = await tx.select().from(teamWorkspaces).where(eq(teamWorkspaces.key, scope.key)).for("update");
@@ -49,7 +49,7 @@ router.put(base, async (req, res): Promise<void> => {
       .where(eq(teamWorkspaces.key, scope.key)).returning();
     return saved!;
   });
-  if (!result) { res.status(409).json({ error: "दूसरी तरफ़ पेपर बदल चुका है। दोनों कॉपी सुरक्षित हैं; पहले बदलाव मिलाएँ।" }); return; }
+  if (!result) { res.status(409).json({ error: "The online paper changed. Both copies are safe. Resolve the conflict before syncing." }); return; }
   res.json(GetTeamWorkspaceResponse.parse(publicWorkspace(result)));
 });
 router.get(`${base}/versions`, async (req, res): Promise<void> => {
@@ -75,10 +75,10 @@ router.post(`${base}/assets`, async (req, res): Promise<void> => {
   if (!input.success || /[/\\\x00-\x1f\x7f]/.test(input.data.name) || /[\r\n]/.test(input.data.contentType)
     || (input.data.kind === "attachment" && !input.data.paperId)
     || (input.data.kind === "snapshot" && (input.data.contentType !== "application/json" || input.data.size > snapshotLimit))) {
-    res.status(400).json({ error: "फ़ाइल का नाम, प्रकार या आकार सही नहीं है। पेपर सिंक की अधिकतम सीमा 64 MB है।" }); return;
+    res.status(400).json({ error: "Invalid file name, type, or size. The paper sync limit is 64 MB." }); return;
   }
   if (!await consumeLoginAttempt(`upload:${scope.id}:${scope.workspaceId}`, 300)) {
-    res.status(429).json({ error: "कई अपलोड हो चुके हैं। थोड़ी देर बाद कोशिश करें।" }); return;
+    res.status(429).json({ error: "Too many uploads. Try again shortly." }); return;
   }
   const uploadUrl = await storage.getObjectEntityUploadURL();
   const id = randomUUID();
@@ -99,11 +99,11 @@ router.post(`${base}/assets/:assetId/complete`, async (req, res): Promise<void> 
     eq(teamAssets.id, id), eq(teamAssets.ownerId, scope.ownerId),
     eq(teamAssets.workspaceId, scope.workspaceId), isNull(teamAssets.deletedAt),
   ));
-  if (!row) { res.status(404).json({ error: "अपलोड नहीं मिला।" }); return; }
+  if (!row) { res.status(404).json({ error: "Upload not found." }); return; }
   if (!row.complete) {
     const file = await storage.getObjectEntityFile(row.objectPath);
     const [metadata] = await file.getMetadata();
-    if (Number(metadata.size) !== row.size) { res.status(400).json({ error: "फ़ाइल पूरी अपलोड नहीं हुई या उसका आकार बदल गया।" }); return; }
+    if (Number(metadata.size) !== row.size) { res.status(400).json({ error: "The upload is incomplete or the file size has changed." }); return; }
     // Read/copy the exact verified generation, not a mutable signed-PUT target.
     const source = file.bucket.file(file.name, { generation: metadata.generation });
     if (row.kind === "snapshot") {
@@ -116,7 +116,7 @@ router.post(`${base}/assets/:assetId/complete`, async (req, res): Promise<void> 
           if (!/^loom-(?:paper-designs|sheet|quality-names|paper-quality-names|paper-choices|paper-quality-choices|workspace-tabs|workspace-beams|sales-pick-charges|sales-fabric-pricing)-v[12](?::[a-zA-Z0-9_-]+)*$/.test(key) || typeof value !== "string") throw new Error();
           JSON.parse(value);
         }
-      } catch { res.status(400).json({ error: "पेपर डेटा पढ़ने योग्य नहीं है। कोई पुराना वर्जन नहीं बदला गया।" }); return; }
+      } catch { res.status(400).json({ error: "The paper data could not be read. No existing version was changed." }); return; }
     }
     // A still-valid presigned upload URL must never be able to rewrite a
     // committed paper or attachment after completion/revocation.
@@ -146,7 +146,7 @@ router.get(`${base}/assets/:assetId`, async (req, res): Promise<void> => {
     eq(teamAssets.id, id), eq(teamAssets.ownerId, scope.ownerId),
     eq(teamAssets.workspaceId, scope.workspaceId), eq(teamAssets.complete, true), isNull(teamAssets.deletedAt),
   ));
-  if (!row) { res.status(404).json({ error: "फ़ाइल नहीं मिली।" }); return; }
+  if (!row) { res.status(404).json({ error: "File not found." }); return; }
   const file = await storage.getObjectEntityFile(row.objectPath);
   const image = /^image\/(bmp|jpeg|png)$/i.test(row.contentType);
   res.set({
@@ -166,7 +166,7 @@ router.delete(`${base}/assets/:assetId`, async (req, res): Promise<void> => {
     eq(teamAssets.id, id), eq(teamAssets.ownerId, scope.ownerId), eq(teamAssets.workspaceId, scope.workspaceId),
     eq(teamAssets.kind, "attachment"),
   )).returning({ id: teamAssets.id });
-  if (!rows.length) { res.status(404).json({ error: "फ़ाइल नहीं मिली।" }); return; }
+  if (!rows.length) { res.status(404).json({ error: "File not found." }); return; }
   res.sendStatus(204);
 });
 export default router;
