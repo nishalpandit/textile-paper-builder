@@ -9,11 +9,11 @@
 .team-workbench button:focus-visible { outline:2px solid #4a70e8; outline-offset:2px; }
 .workspace-zoom-dock.team-status-dock { left:0; }
 .workspace-dock-status { grid-column:1; grid-row:1; justify-self:start; }
-.workspace-connection-button { display:grid; place-items:center; box-sizing:border-box; width:30px; height:30px; padding:0; border:1px solid transparent; border-radius:6px; color:#51617a; background:transparent; cursor:pointer; }
-.workspace-connection-button[data-connection="online"] { color:#147346; }
-.workspace-connection-button[data-connection="offline"] { color:#b12f3e; }
-.workspace-connection-button[data-attention="true"] { border-color:#b88025; }
-.workspace-connection-button:hover,.workspace-connection-button[data-state="open"] { background:#e8edf7; }
+.workspace-connection-button { display:grid; place-items:center; box-sizing:border-box; width:36px; height:32px; padding:0; border:1px solid #67758a; border-radius:8px; color:#fff; background:#51617a; cursor:pointer; }
+.workspace-connection-button[data-connection="online"] { background:#157248; border-color:#11643f; }
+.workspace-connection-button[data-connection="offline"] { background:#a32839; border-color:#922334; }
+.workspace-connection-button[data-attention="true"] { box-shadow:0 0 0 2px #b88025; }
+.workspace-connection-button:hover,.workspace-connection-button[data-state="open"] { filter:brightness(1.12); }
 .workspace-connection-panel { z-index:60; width:min(360px, calc(100vw - 24px)); max-height:min(68vh, var(--radix-popover-content-available-height, 68vh)); overflow:auto; padding:14px; background:#fff; color:#242252; border-color:#c4cce6; font-family:Cambria,Georgia,serif; }
 .workspace-connection-panel h2 { margin:0 0 6px; font-size:17px; }
 .team-sync-details { display:grid; gap:8px; font-size:13px; }

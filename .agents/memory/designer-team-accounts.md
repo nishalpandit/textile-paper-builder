@@ -25,8 +25,10 @@ bottom bar, with paper sync and recovery controls available on demand.
 **Why:** The user marked both top bars for removal and asked for a single
 bottom-bar icon to tell whether the software is online or offline.
 
-**How to apply:** Keep connection status independent of whether paper sync is
-enabled. Do not remove explicit consent to sync or the existing recovery actions.
+**How to apply:** Use a clearly recognizable Wi-Fi symbol, with a slash for
+offline; the user found the previous cloud icon hard to identify. Keep
+connection status independent of whether paper sync is enabled. Do not remove
+explicit consent to sync or the existing recovery actions.
 
 **Why:** When email-based login was raised, the user clarified, “हम अपने
 सॉफ्टवेयर की बात कर रहे हैं.”
