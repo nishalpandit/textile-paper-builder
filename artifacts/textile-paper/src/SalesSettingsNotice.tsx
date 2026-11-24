@@ -70,7 +70,7 @@ export default function SalesSettingsNotice() {
   const activePage = adminSettings ? page : null;
   return <>
     {adminSettings && <SettingsNavigation activePage={activePage} onSelect={setPage} />}
-    {activePage && adminSettings ? activePage === "create-designer" ? adminSettings.renderDesignerPage(back) :
+    {activePage && adminSettings ? activePage === "create-designer" ? adminSettings.renderDesignerPage() :
       <SettingsDetail page={activePage} onBack={back}>
         {activePage === "profile" && adminSettings.renderProfile()}
         {activePage === "daily-backup" && adminSettings.renderBackup()}

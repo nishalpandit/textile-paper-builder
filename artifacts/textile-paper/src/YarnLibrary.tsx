@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useContext, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Check, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { formatYarnName, formatYarnNameInput, parseDenier, parseYarnPricing, parseTransportation, totalYarnRate, type LibraryYarn, type YarnPricing } from './yarn-library-store';
 import './yarn-library.css';
 import YarnDeleteDialog from './YarnDeleteDialog';
 import YarnResetDialog from './YarnResetDialog';
+import { AdminSettingsContext } from './admin-settings-context';
 
 type Yarn = LibraryYarn;
 type Props = {
@@ -17,6 +18,7 @@ type Props = {
 
 const money = (value: number | null) => value === null ? 'Not set' : value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError }: Props) {
+  const admin = useContext(AdminSettingsContext);
   const [name, setName] = useState('');
   const [denier, setDenier] = useState('');
   const [rate, setRate] = useState('');
@@ -119,6 +121,7 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError }
         </div>
       </div>
       {storageError && <p className="yarn-library-error-banner" role="alert" data-testid="text-yarn-storage-error">{storageError}</p>}
+      {!storageError && admin?.renderYarnSharing()}
 
       <form className="yarn-library-panel yarn-library-add" onSubmit={submitAdd} noValidate>
         <div className="yarn-library-field yarn-library-price-field">

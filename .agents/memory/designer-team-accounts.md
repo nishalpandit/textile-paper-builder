@@ -18,6 +18,13 @@ empty Settings page inside User Admin.
 **How to apply:** Keep designer management inside that existing section,
 including the account creation form, rather than adding a parallel entry point.
 
+Keep the designer management page minimal: one Create Designer button,
+the form closed by default, and compact newest-first designer rows. Show
+account actions inside a row only when opened, not as permanent buttons.
+
+**Why:** The user expects many designers and asked to remove the other
+material so the list is easy to scan.
+
 On Create Designer, show the next automatic number first, then Designer Name
 and an Office / Home work-location choice. The number is separate from the
 sign-in ID and runs 1, 2, 3… within each admin account.

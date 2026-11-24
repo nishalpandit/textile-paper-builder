@@ -15,16 +15,16 @@ await build({
       import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
       import { getListTeamDesignersQueryKey } from '@workspace/api-client-react';
       import Settings, { SettingsDetail, SettingsNavigation } from './src/SalesSettingsNotice';
-      import TeamSettings from './src/account/TeamSettings';
+      import TeamSettings, { DesignerCreateForm } from './src/account/TeamSettings';
+      import TeamYarnSharing from './src/account/TeamYarnSharing';
       import DailyBackupPage from './src/account/DailyBackupPage';
       import { AdminSettingsContext } from './src/admin-settings-context';
       export { encodeWorkspaceBackup } from './src/workspace-backup';
       const noop = () => {};
-      const renderDesignerPage = onBack => <TeamSettings embedded ownerId="test-owner"
-        onClose={onBack} onOpenWorkspace={noop} getYarnNames={() => []} />;
+      const renderDesignerPage = () => <TeamSettings ownerId="test-owner" onOpenWorkspace={noop} />;
       export function renderAdminSettings() {
         return renderToStaticMarkup(<AdminSettingsContext.Provider value={{
-          renderDesignerPage, renderProfile: noop, renderBackup: noop,
+          renderDesignerPage, renderProfile: noop, renderBackup: noop, renderYarnSharing: noop,
         }}>
           <Settings />
         </AdminSettingsContext.Provider>);
@@ -38,9 +38,15 @@ await build({
         const client = new QueryClient();
         if (rows) client.setQueryData([...getListTeamDesignersQueryKey(), 'test-owner'], rows);
         return renderToStaticMarkup(<QueryClientProvider client={client}>
-          {renderDesignerPage(noop)}
+          {renderDesignerPage()}
         </QueryClientProvider>);
       };
+      export const renderCreateFormHtml = nextNumber => renderToStaticMarkup(<QueryClientProvider client={new QueryClient()}>
+        <DesignerCreateForm ownerId="test-owner" nextNumber={nextNumber} onCancel={noop} onCreated={noop} />
+      </QueryClientProvider>);
+      export const renderYarnSharingHtml = () => renderToStaticMarkup(<QueryClientProvider client={new QueryClient()}>
+        <TeamYarnSharing ownerId="test-owner" getYarnNames={() => []} />
+      </QueryClientProvider>);
     `,
     resolveDir: root, loader: 'tsx',
   },
@@ -68,23 +74,30 @@ assert.match(views.renderDetail('storage'), /Purchased.*Used.*Remaining/);
 assert.doesNotMatch(views.renderDetail('storage'), /\b\d+ ?(?:%|GB)/);
 assert.match(views.renderDetail('daily-backup'), /data-testid="button-download-daily-backup"/);
 assert.doesNotMatch(settings, /Account Settings · Designers/);
-const form = views.renderDesignerPageHtml();
-assert.match(form, /team-settings-embedded/);
-assert.match(form, /User Admin · Settings · Create Designer/);
-assert.match(form, /Back to Settings/);
+const overview = views.renderDesignerPageHtml([]);
+assert.match(overview, /team-settings-embedded/);
+assert.match(overview, /aria-expanded="false" data-testid="button-open-create-designer"/);
+assert.match(overview, /No designers yet\./);
+assert.equal((overview.match(/<button\b/g) ?? []).length, 1);
+assert.doesNotMatch(overview, /form-create-designer|input-designer-number|Back to Settings|Admin \(you\)|Publish yarn names|role="dialog"|aria-modal="true"/);
+const form = views.renderCreateFormHtml(1);
 assert.match(form, /data-testid="button-create-designer"/);
 for (const field of ['number', 'name', 'id', 'password']) {
   assert.match(form, new RegExp(`data-testid="input-designer-${field}"`));
 }
 assert.match(form, /input-designer-number.*input-designer-name.*select-designer-work-location.*input-designer-id/);
 assert.match(form, /<option value="office">Office<\/option><option value="home">Home<\/option>/);
-assert.match(views.renderDesignerPageHtml([]), /input-designer-number[^>]*value="1"/);
+assert.match(form, /input-designer-number[^>]*value="1"/);
+assert.match(form, /button-cancel-create-designer/);
 const existing = views.renderDesignerPageHtml([
   { id: 'sample', designerNumber: 1, loginId: 'sample-id', name: 'Sample', disabled: true, workLocation: 'home', createdAt: '2026-11-24T00:00:00Z' },
+  { id: 'newer', designerNumber: 2, loginId: 'newer-id', name: 'Newer', disabled: false, workLocation: 'office', createdAt: '2026-11-24T01:00:00Z' },
 ]);
-assert.match(existing, /input-designer-number[^>]*value="2"/);
-assert.match(existing, /Designer No\. 1 · Home/);
-assert.doesNotMatch(form, /role="dialog"|aria-modal="true"/);
+assert.match(existing, /row-designer-newer.*row-designer-sample/);
+assert.match(existing, /text-designer-location-sample">Home/);
+assert.match(existing, /aria-expanded="false" data-testid="button-designer-details-newer"/);
+assert.doesNotMatch(existing, /form-create-designer|button-reset-password|button-open-workspace|button-publish-yarns/);
+assert.match(views.renderYarnSharingHtml(), /button-publish-yarns/);
 assert.doesNotMatch(readFileSync(path.join(root, 'src/account/TeamWorkspace.tsx'), 'utf8'), /button-team-settings|team-settings-overlay/);
 const paperDate = new Date(2026, 10, 24, 12);
 const iso = paperDate.toISOString();
@@ -115,4 +128,4 @@ assert.equal(manifest.attachments.length, 1);
 assert.equal(manifest.attachments[0].path, 'attachments/1/_design.des');
 assert.equal(await zip.file(manifest.attachments[0].path).async('string'), 'data');
 await assert.rejects(() => views.encodeWorkspaceBackup(snapshot, files, paperDate, async () => new Blob(['bad']), signal), /complete attachment/);
-console.log('PASS: single Settings top bar with six admin-only buttons and active highlighting, preserved designer form and backup.');
+console.log('PASS: designer form closed by default, compact newest-first rows, preserved creation fields, yarn sharing and backup.');
