@@ -19,7 +19,7 @@ await build({
 const { WorkspaceConnectionButton } = require(outfile);
 const { createElement } = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
-for (const [connection, label, icon] of [['checking', 'Checking connection', 'loader-circle'], ['online', 'Online', 'wifi'], ['offline', 'Offline', 'wifi-off']]) {
+for (const [connection, label, icon] of [['checking', 'Checking connection', 'loader-circle'], ['online', 'Online', 'cloud'], ['offline', 'Offline', 'cloud-off']]) {
   const html = renderToStaticMarkup(createElement(WorkspaceConnectionButton, { connection }, 'Enable workspace sync'));
   assert.equal(html.match(/data-testid="workspace-connection"/g)?.length, 1);
   assert.match(html, new RegExp(`data-connection="${connection}"`));

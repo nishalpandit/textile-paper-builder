@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { LoaderCircle, Wifi, WifiOff } from "lucide-react";
+import { Cloud, CloudOff, LoaderCircle } from "lucide-react";
 import { healthCheck } from "@workspace/api-client-react";
 import { Popover, PopoverContent, PopoverTrigger } from "../components/ui/popover";
 
@@ -58,13 +58,13 @@ export function WorkspaceConnectionButton({ connection, needsAttention, children
   children?: ReactNode;
 }) {
   const label = `${labels[connection]}${needsAttention ? " · Paper sync needs attention" : ""}`;
-  const Icon = connection === "online" ? Wifi : connection === "offline" ? WifiOff : LoaderCircle;
+  const Icon = connection === "online" ? Cloud : connection === "offline" ? CloudOff : LoaderCircle;
   return <Popover>
     <PopoverTrigger asChild>
       <button type="button" className="workspace-connection-button" data-testid="workspace-connection"
         data-connection={connection} data-attention={needsAttention || undefined}
         title={label} aria-label={`${label}. Connection and sync details`}>
-        <Icon size={22} strokeWidth={2.5} aria-hidden="true" />
+        <Icon size={24} strokeWidth={2.5} fill={connection === "online" ? "currentColor" : "none"} aria-hidden="true" />
       </button>
     </PopoverTrigger>
     <span className="sr-only" role="status">{label}</span>
