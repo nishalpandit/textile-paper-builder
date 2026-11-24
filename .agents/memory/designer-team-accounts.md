@@ -21,9 +21,10 @@ including the account creation form, rather than adding a parallel entry point.
 
 Keep the designer management page minimal: one Create Designer button,
 the form closed by default, and one separate compact card per designer,
-newest first. Match the user's Designer Account reference: an initial, four
-rows for PC No., Name, PC Name and Login ID, with Pause/Resume and Edit
-visible. Keep workspace and password reset behind the three dots.
+newest first. Put the designer's name in the card heading and their designer
+number in the square badge, rather than a generic heading or initial.
+Keep rows for PC No., Name, PC Name and Login ID, with Pause/Resume and
+Edit visible. Keep workspace and password reset behind the three dots.
 
 **Why:** The user expects many designers and asked to remove the other
 material so the list is easy to scan. They clarified that each designer

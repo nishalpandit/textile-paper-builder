@@ -97,7 +97,10 @@ const existing = views.renderDesignerPageHtml([
 assert.match(existing, /row-designer-newer.*row-designer-sample/);
 assert.match(existing, /class="ts-designer-grid"/);
 assert.equal((existing.match(/class="ts-designer-card"/g) ?? []).length, 2);
-assert.match(existing, /Designer Account.*Account information.*<dt>PC No\.<\/dt>.*<dt>Name<\/dt>.*<dt>PC Name<\/dt>.*<dt>Login ID<\/dt>/);
+assert.match(existing, /class="ts-card-number" aria-hidden="true">2<\/span><h3 class="ts-card-heading">Newer<\/h3>/);
+assert.match(existing, /class="ts-card-number" aria-hidden="true">1<\/span><h3 class="ts-card-heading">Sample<\/h3>/);
+assert.match(existing, /<dt>PC No\.<\/dt>.*<dt>Name<\/dt>.*<dt>PC Name<\/dt>.*<dt>Login ID<\/dt>/);
+assert.doesNotMatch(existing, />Designer Account<|>Account information</);
 assert.match(existing, /text-designer-location-newer">Office PC 2/);
 assert.match(existing, /text-designer-location-sample">Home PC 1/);
 assert.match(existing, /text-designer-login-sample">sample-id/);

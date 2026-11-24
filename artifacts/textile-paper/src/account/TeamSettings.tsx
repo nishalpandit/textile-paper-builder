@@ -201,11 +201,8 @@ function DesignerCard({ d, ownerId, onOpen, onDeleted }: {
   const moreOpen = mode === 'more' || mode === 'password';
   return <li className="ts-designer-card" data-disabled={d.disabled} data-testid={`row-designer-${d.id}`} aria-label={d.name}>
     <div className="ts-card-head">
-      <span className="ts-avatar" aria-hidden="true">{[...d.name.trim()][0]?.toLocaleUpperCase() || 'D'}</span>
-      <div className="ts-card-heading">
-        <h3>Designer Account</h3>
-        <p>Account information</p>
-      </div>
+      <span className="ts-card-number" aria-hidden="true">{d.designerNumber}</span>
+      <h3 className="ts-card-heading">{d.name}</h3>
       <button type="button" className="ts-more" aria-label={`More options for ${d.name}`} aria-expanded={moreOpen} aria-controls={moreOpen ? extraId : undefined}
         disabled={busy} onClick={() => open(mode === 'password' ? 'password' : 'more')} data-testid={`button-designer-details-${d.id}`}>
         <Ellipsis size={17} aria-hidden="true" />
