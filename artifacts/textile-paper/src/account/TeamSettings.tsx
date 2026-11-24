@@ -9,7 +9,6 @@ import './account.css';
 import './registration.css';
 import './team-settings.css';
 
-const ID_RE = /^[a-zA-Z][a-zA-Z0-9._-]{2,63}$/;
 const designersKey = (ownerId: string) => [...getListTeamDesignersQueryKey(), ownerId] as const;
 const locationLabel = (location?: DesignerWorkLocation) => location === 'office' ? 'Office' : location === 'home' ? 'Home' : 'Not specified';
 function pwProblem(p: string) {
@@ -51,7 +50,7 @@ export default function TeamSettings({ ownerId, onOpenWorkspace }: Props) {
       {formOpen && <DesignerCreateForm ownerId={ownerId} nextNumber={nextNumber} numberUnavailable={designers.isError} onCancel={closeForm}
         onCreated={designer => {
           closeForm();
-          setNotice(`Designer No. ${designer.designerNumber} created: ${designer.name}.`);
+          setNotice(`Designer No. ${designer.designerNumber} created: ${designer.name}. Login ID: ${designer.loginId}.`);
         }} />}
       {notice && <div className="ts-ok" role="status" data-testid="text-create-ok">{notice}</div>}
       {designers.isLoading ? <div className="ts-empty" role="status">Loading designers…</div> :
@@ -71,6 +70,7 @@ export default function TeamSettings({ ownerId, onOpenWorkspace }: Props) {
                   <span className="ts-number" aria-label={`Designer No. ${d.designerNumber}`}>#{d.designerNumber}</span>
                   <span className="ts-card-text">
                     <span className="ts-name" data-testid={`text-designer-name-${d.id}`}>{d.name}</span>
+                    <span className="ts-id" data-testid={`text-designer-login-${d.id}`}>Login ID: {d.loginId}</span>
                     {(d.workLocation || d.disabled) && <span className="ts-card-meta">
                       {d.workLocation && <span className="ts-id" data-testid={`text-designer-location-${d.id}`}>{locationLabel(d.workLocation)}</span>}
                       {d.disabled && <span className="ts-badge">Access revoked</span>}
@@ -101,7 +101,6 @@ export function DesignerCreateForm({ ownerId, nextNumber, numberUnavailable, onC
   const nameInput = useRef<HTMLInputElement>(null);
   const [name, setName] = useState('');
   const [workLocation, setWorkLocation] = useState<DesignerWorkLocation | ''>('');
-  const [loginId, setLoginId] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   useEffect(() => { nameInput.current?.focus(); }, []);
@@ -110,14 +109,13 @@ export function DesignerCreateForm({ ownerId, nextNumber, numberUnavailable, onC
     e.preventDefault();
     if (nextNumber === null || create.isPending) return;
     setError('');
-    const n = name.trim(); const id = loginId.trim();
+    const n = name.trim();
     if (n.length < 2 || n.length > 80) return setError('Name must be 2 to 80 characters.');
     if (!workLocation) return setError('Choose Office or Home.');
-    if (!ID_RE.test(id)) return setError('Account ID must be 3 to 64 letters, numbers, dot, underscore or hyphen, starting with a letter.');
     const p = pwProblem(password); if (p) return setError(p);
-    create.mutate({ data: { name: n, workLocation, loginId: id, password } }, {
+    create.mutate({ data: { name: n, workLocation, password } }, {
       onSuccess: onCreated,
-      onError: err => { setPassword(''); setError(errMsg(err, 'Designer could not be created. The account ID may already be taken.')); },
+      onError: err => { setPassword(''); setError(errMsg(err, 'Designer could not be created. Try again.')); },
     });
   }
 
@@ -141,9 +139,10 @@ export function DesignerCreateForm({ ownerId, nextNumber, numberUnavailable, onC
             <option value="home">Home</option>
           </select>
         </div>
-        <div className="reg-field"><label htmlFor="ts-id">Account ID</label>
-          <input id="ts-id" data-testid="input-designer-id" value={loginId} maxLength={64} autoCapitalize="off" spellCheck={false} autoComplete="off" onChange={e => setLoginId(e.target.value)} />
-          <span className="reg-hint">Starts with a letter. Must be unique across all studios.</span>
+        <div className="reg-field reg-full">
+          <label htmlFor="ts-id">Login ID</label>
+          <input id="ts-id" data-testid="input-designer-id" placeholder="Assigned automatically when you save" value="" readOnly aria-describedby="ts-id-hint" />
+          <span id="ts-id-hint" className="reg-hint">Uses the designer number and name. The final ID is shown on the card.</span>
         </div>
         <div className="reg-field reg-full"><label htmlFor="ts-pw">Password</label>
           <input id="ts-pw" data-testid="input-designer-password" type="password" value={password} maxLength={128} autoComplete="new-password" onChange={e => setPassword(e.target.value)} />

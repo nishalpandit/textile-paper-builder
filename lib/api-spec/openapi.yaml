@@ -62,11 +62,11 @@ paths:
             schema: { $ref: "#/components/schemas/DesignerInput" }
       responses:
         "201":
-          description: Designer created
+          description: Designer created with a server-generated login ID
           content:
             application/json:
               schema: { $ref: "#/components/schemas/TeamDesigner" }
-        "409": { description: Login ID unavailable }
+        "503": { description: Automatic login ID could not be assigned }
   /team/designers/{designerId}:
     parameters:
       - { in: path, name: designerId, required: true, schema: { type: string } }
@@ -317,9 +317,8 @@ components:
       enum: [office, home]
     DesignerInput:
       type: object
-      required: [loginId, name, password, workLocation]
+      required: [name, password, workLocation]
       properties:
-        loginId: { type: string, pattern: "^[a-zA-Z][a-zA-Z0-9._-]{2,63}$" }
         name: { type: string, minLength: 2, maxLength: 80 }
         password: { type: string, minLength: 8, maxLength: 128, pattern: "^(?=.*[A-Za-z])(?=.*[0-9]).+$" }
         workLocation: { $ref: "#/components/schemas/DesignerWorkLocation" }

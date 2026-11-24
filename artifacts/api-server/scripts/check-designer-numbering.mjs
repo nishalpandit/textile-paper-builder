@@ -2,15 +2,16 @@ import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 import { resolveDesignerNumbers } from '../src/lib/designer-numbering.ts';
+import { insertWithDesignerLoginId } from '../src/lib/designer-login-id.ts';
 
 const schemas = await build({
   stdin: {
-    contents: "export { CreateTeamDesignerBody, ListTeamDesignersResponse } from '@workspace/api-zod';",
+    contents: "export { CreateTeamDesignerBody, ListTeamDesignersResponse, LoginDesignerBody } from '@workspace/api-zod';",
     resolveDir: fileURLToPath(new URL('../', import.meta.url)),
   },
   platform: 'node', format: 'esm', bundle: true, write: false,
 });
-const { CreateTeamDesignerBody, ListTeamDesignersResponse } = await import(
+const { CreateTeamDesignerBody, ListTeamDesignersResponse, LoginDesignerBody } = await import(
   `data:text/javascript;base64,${Buffer.from(schemas.outputFiles[0].text).toString('base64')}`
 );
 
@@ -31,13 +32,28 @@ const preAssigned = resolveDesignerNumbers([{ id: 'kept', designerNumber: 1 }, {
 assert.equal(preAssigned.numbers.get('kept'), 1);
 assert.equal(preAssigned.numbers.get('legacy'), 2);
 
-const payload = { name: 'Sample Designer', loginId: 'studio-test', password: 'TestValue12345' };
+const payload = { name: 'Sample Designer', password: 'TestValue12345' };
 assert.equal(CreateTeamDesignerBody.safeParse(payload).success, false);
 assert.equal(CreateTeamDesignerBody.safeParse({ ...payload, workLocation: 'other' }).success, false);
 assert.equal(CreateTeamDesignerBody.safeParse({ ...payload, workLocation: 'office' }).success, true);
 assert.equal(CreateTeamDesignerBody.safeParse({ ...payload, workLocation: 'home' }).success, true);
+assert.equal(CreateTeamDesignerBody.parse({ ...payload, workLocation: 'home', loginId: 'not-assigned-by-the-client' }).loginId, undefined);
 assert.equal(ListTeamDesignersResponse.safeParse([{
   designerNumber: 1, id: 'legacy', loginId: 'legacy-id', name: 'Existing Designer', disabled: false,
   createdAt: '2026-11-24T00:00:00Z',
 }]).success, true);
-console.log('PASS: owner-local sequential numbering, legacy records, and Office/Home validation.');
+const claimed = new Set();
+const tryInsert = async loginId => {
+  if (claimed.has(loginId)) return undefined;
+  claimed.add(loginId);
+  return loginId;
+};
+assert.equal(await insertWithDesignerLoginId(3, 'Kavita', tryInsert), 'pc3kavita');
+const collision = await insertWithDesignerLoginId(3, '  KAVITA ', tryInsert);
+assert.match(collision, /^pc3kavita-[0-9a-f]{8}$/);
+assert.equal(LoginDesignerBody.safeParse({ loginId: collision, password: payload.password }).success, true);
+assert.equal(await insertWithDesignerLoginId(4, 'Éva Patel', tryInsert), 'pc4evapatel');
+assert.equal(await insertWithDesignerLoginId(5, 'कविता', tryInsert), 'pc5designer');
+assert.equal((await insertWithDesignerLoginId(6, 'a'.repeat(80), tryInsert)).length, 64);
+assert.equal(await insertWithDesignerLoginId(3, 'Kavita', async () => undefined), undefined);
+console.log('PASS: sequential numbering, automatic valid login IDs, collision handling, legacy records, and Office/Home validation.');

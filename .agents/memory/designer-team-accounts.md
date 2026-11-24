@@ -4,7 +4,8 @@ description: Product requirements for designer credentials, shared yarn names an
 ---
 
 An admin user manages multiple designers working for them. In account settings,
-that admin creates each designer's account ID/name and password and grants access.
+that admin enters the designer's name and password and grants access. The
+software generates the sign-in ID for new designer accounts.
 Designers use their own assigned credentials, not the admin's login.
 These are user accounts inside the user's own Textile Paper Builder software.
 
@@ -36,6 +37,14 @@ later.
 **How to apply:** Assign the final number on successful creation, not when
 the form opens. Do not guess a location for existing designers or change
 their sign-in credentials.
+
+Use the user's reference pattern for new designer Login IDs: PC number 3
+and name Kavita produce `pc3kavita`. Only add a suffix when the base ID is
+already taken; show the actual ID on the card. Editing the name must not
+change an existing login ID.
+
+**Why:** The user found their original designer account reference and
+pointed out that the Login ID was generated automatically.
 
 User Admin → Settings is also the home for separate pages for Profile, Create
 Production Account, the app user's plan and bills, storage, and Daily Backup.

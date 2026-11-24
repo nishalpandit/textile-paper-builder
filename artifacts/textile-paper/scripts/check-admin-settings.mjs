@@ -86,6 +86,7 @@ for (const field of ['number', 'name', 'id', 'password']) {
   assert.match(form, new RegExp(`data-testid="input-designer-${field}"`));
 }
 assert.match(form, /input-designer-number.*input-designer-name.*select-designer-work-location.*input-designer-id/);
+assert.match(form, /<input[^>]*data-testid="input-designer-id"[^>]*placeholder="Assigned automatically when you save"[^>]*readOnly/i);
 assert.match(form, /<option value="office">Office<\/option><option value="home">Home<\/option>/);
 assert.match(form, /input-designer-number[^>]*value="1"/);
 assert.match(form, /button-cancel-create-designer/);
@@ -97,6 +98,7 @@ assert.match(existing, /row-designer-newer.*row-designer-sample/);
 assert.match(existing, /class="ts-designer-grid"/);
 assert.equal((existing.match(/class="ts-designer-card"/g) ?? []).length, 2);
 assert.match(existing, /text-designer-location-sample">Home/);
+assert.match(existing, /text-designer-login-sample">Login ID: sample-id/);
 assert.match(existing, /aria-expanded="false" data-testid="button-designer-details-newer"/);
 assert.doesNotMatch(existing, /form-create-designer|button-reset-password|button-open-workspace|button-publish-yarns/);
 assert.match(views.renderYarnSharingHtml(), /button-publish-yarns/);

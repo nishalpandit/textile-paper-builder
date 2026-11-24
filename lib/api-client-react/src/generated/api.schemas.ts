@@ -43,8 +43,6 @@ export const DesignerWorkLocation = {
 } as const;
 
 export interface DesignerInput {
-  /** @pattern ^[a-zA-Z][a-zA-Z0-9._-]{2,63}$ */
-  loginId: string;
   /**
      * @minLength 2
      * @maxLength 80

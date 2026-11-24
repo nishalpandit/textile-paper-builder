@@ -13,6 +13,7 @@ import {
   requireTeam, sessionLifetime, setDesignerCookie, verifyDesignerPassword,
 } from "../lib/team-auth";
 import { resolveDesignerNumbers } from "../lib/designer-numbering";
+import { insertWithDesignerLoginId } from "../lib/designer-login-id";
 import cloudRouter from "./team-cloud";
 
 const router: IRouter = Router();
@@ -78,18 +79,22 @@ router.post("/team/designers", async (req, res): Promise<void> => {
   const identity = await requireTeam(req, res, true);
   if (!identity) return;
   const input = CreateTeamDesignerBody.safeParse(req.body);
-  if (!input.success || input.data.name.trim().length < 2) { res.status(400).json({ error: "Enter a designer name, choose Office or Home, and provide a valid account ID and password." }); return; }
-  const { name, workLocation, loginId, password } = input.data;
+  if (!input.success || input.data.name.trim().length < 2) { res.status(400).json({ error: "Enter a designer name, choose Office or Home, and provide a valid password." }); return; }
+  const { name, workLocation, password } = input.data;
   const passwordHash = await hashDesignerPassword(password);
   const created = await db.transaction(async tx => {
     // Serialize numbering for this owner only; two tabs cannot claim a number.
     await tx.select({ ownerId: teams.ownerId }).from(teams).where(eq(teams.ownerId, identity.ownerId)).for("no key update");
     const existing = await numberingRows(tx, identity.ownerId);
     const { numbers, next } = resolveDesignerNumbers(existing);
-    const [row] = await tx.insert(designers).values({
-      id: randomUUID(), ownerId: identity.ownerId, designerNumber: next, loginId: loginId.toLowerCase(),
-      name: name.trim(), workLocation, passwordHash,
-    }).onConflictDoNothing({ target: designers.loginId }).returning();
+    const id = randomUUID();
+    const row = await insertWithDesignerLoginId(next, name, async loginId => {
+      const [inserted] = await tx.insert(designers).values({
+        id, ownerId: identity.ownerId, designerNumber: next, loginId,
+        name: name.trim(), workLocation, passwordHash,
+      }).onConflictDoNothing({ target: designers.loginId }).returning();
+      return inserted;
+    });
     if (!row) return null;
     for (const legacy of existing) {
       if (legacy.designerNumber === null) {
@@ -99,7 +104,7 @@ router.post("/team/designers", async (req, res): Promise<void> => {
     }
     return publicDesigner(row, next);
   });
-  if (!created) { res.status(409).json({ error: "This account ID is unavailable. Try a different ID that includes your studio name." }); return; }
+  if (!created) { res.status(503).json({ error: "Could not assign a login ID. No designer was created. Try again." }); return; }
   res.status(201).json(CreateTeamDesignerResponse.parse(created));
 });
 router.patch("/team/designers/:designerId", async (req, res): Promise<void> => {

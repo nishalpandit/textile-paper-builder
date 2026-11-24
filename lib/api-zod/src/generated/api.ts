@@ -56,7 +56,6 @@ export const ListTeamDesignersResponseItem = zod.object({
 export const ListTeamDesignersResponse = zod.array(ListTeamDesignersResponseItem)
 
 
-export const createTeamDesignerBodyLoginIdRegExp = new RegExp('^[a-zA-Z][a-zA-Z0-9._-]{2,63}$');
 export const createTeamDesignerBodyNameMin = 2;
 export const createTeamDesignerBodyNameMax = 80;
 
@@ -68,7 +67,6 @@ export const createTeamDesignerBodyPasswordRegExp = new RegExp('^(?=.*[A-Za-z])(
 
 
 export const CreateTeamDesignerBody = zod.object({
-  "loginId": zod.string().regex(createTeamDesignerBodyLoginIdRegExp),
   "name": zod.string().min(createTeamDesignerBodyNameMin).max(createTeamDesignerBodyNameMax),
   "password": zod.string().min(createTeamDesignerBodyPasswordMin).max(createTeamDesignerBodyPasswordMax).regex(createTeamDesignerBodyPasswordRegExp),
   "workLocation": zod.enum(['office', 'home'])
