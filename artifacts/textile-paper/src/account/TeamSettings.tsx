@@ -5,7 +5,7 @@ import {
   useDeleteTeamDesigner, useOpenTeamDesignerWorkspace,
   getListTeamDesignersQueryKey, type DesignerDirectory, type DesignerWorkLocation, type TeamDesigner,
 } from '@workspace/api-client-react';
-import { Ellipsis, FolderOpen, KeyRound, RotateCcw, UserPlus } from 'lucide-react';
+import { Ellipsis, Eye, EyeOff, FolderOpen, KeyRound, RotateCcw, UserPlus } from 'lucide-react';
 import './account.css';
 import './registration.css';
 import './team-settings.css';
@@ -90,6 +90,7 @@ export function DesignerCreateForm({ ownerId, nextNumber, numberUnavailable, onC
   const [name, setName] = useState('');
   const [workLocation, setWorkLocation] = useState<DesignerWorkLocation | ''>('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(true);
   const [error, setError] = useState('');
   useEffect(() => { nameInput.current?.focus(); }, []);
 
@@ -133,7 +134,16 @@ export function DesignerCreateForm({ ownerId, nextNumber, numberUnavailable, onC
           <span id="ts-id-hint" className="reg-hint">Uses the designer number and name. The final ID is shown on the card.</span>
         </div>
         <div className="reg-field reg-full"><label htmlFor="ts-pw">Password</label>
-          <input id="ts-pw" data-testid="input-designer-password" type="password" value={password} maxLength={128} autoComplete="new-password" onChange={e => setPassword(e.target.value)} />
+          <div className="reg-pw">
+            <input id="ts-pw" data-testid="input-designer-password" type={showPassword ? 'text' : 'password'}
+              value={password} maxLength={128} autoComplete="new-password" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+              onChange={e => setPassword(e.target.value)} />
+            <button type="button" onClick={() => setShowPassword(visible => !visible)}
+              aria-controls="ts-pw" aria-label={showPassword ? 'Hide password' : 'Show password'}
+              title={showPassword ? 'Hide password' : 'Show password'} data-testid="button-toggle-designer-password">
+              {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+            </button>
+          </div>
           <span className="reg-hint">8 to 128 characters with letters and numbers. Choose a new one for each designer.</span>
         </div>
       </div>

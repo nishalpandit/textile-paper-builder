@@ -90,6 +90,8 @@ assert.match(form, /<input[^>]*data-testid="input-designer-id"[^>]*placeholder="
 assert.match(form, /<option value="office">Office<\/option><option value="home">Home<\/option>/);
 assert.match(form, /input-designer-number[^>]*value="1"/);
 assert.match(form, /button-cancel-create-designer/);
+assert.match(form, /<input[^>]*data-testid="input-designer-password"[^>]*type="text"/);
+assert.match(form, /<button type="button" aria-controls="ts-pw" aria-label="Hide password"[^>]*data-testid="button-toggle-designer-password"/);
 const existing = views.renderDesignerPageHtml([
   { id: 'sample', designerNumber: 1, loginId: 'sample-id', name: 'Sample', disabled: true, canDelete: false, workLocation: 'home', createdAt: '2026-11-24T00:00:00Z' },
   { id: 'newer', designerNumber: 2, loginId: 'newer-id', name: 'Newer', disabled: false, canDelete: true, workLocation: 'office', createdAt: '2026-11-24T01:00:00Z' },

@@ -41,6 +41,11 @@ later.
 the form opens. Do not guess a location for existing designers or change
 their sign-in credentials.
 
+In Create Designer, show the password as the admin types it, with an eye
+button to hide it. Do not reveal saved passwords or change sign-in visibility.
+
+**Why:** The admin needs to check the password when creating a designer account.
+
 Use the user's reference pattern for new designer Login IDs: PC number 3
 and name Kavita produce `pc3kavita`. Only add a suffix when the base ID is
 already taken; show the actual ID on the card. Editing the name must not
