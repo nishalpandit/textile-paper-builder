@@ -1,3 +1,6 @@
+.sales-settings-create { margin-top: 18px; padding: 10px 20px; border: 1px solid #374dc0; border-radius: 7px; background: linear-gradient(110deg, #1677ad, #443bd1); color: white; font: inherit; font-weight: 600; cursor: pointer; }
+.sales-settings-create:hover { filter: brightness(1.08); }
+.sales-settings-create:focus-visible { outline: 2px solid #3b54cb; outline-offset: 3px; }
 .sales-nav { display: flex; align-items: center; gap: 10px; flex: 0 0 42px; height: 42px; min-width: 0; padding: 4px 10px; border-bottom: 1px solid #20345b; background: #20345b; color: #edf4ff; font-family: Cambria, Georgia, serif; }
 .sales-nav-label { flex: 0 0 auto; font-size: 13px; font-weight: bold; color: #c6deff; }
 .workspace-app:has(.app-sidebar:not([hidden])) .sales-nav-label { flex-basis: calc(var(--workspace-sidebar-width) - 10px); }

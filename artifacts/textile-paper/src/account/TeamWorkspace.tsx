@@ -5,6 +5,7 @@ import { activateAccountWorkspace, accountStorage, canClaimLegacyWorkspace, getA
 import { getSharedYarnNames, getTeamContext, setSharedYarnNames, setTeamContext } from "../team-runtime";
 import { captureWorkspace, replaceWorkspace, TeamSync, teamError, type SyncView } from "../team-sync";
 import TeamSettings from "./TeamSettings";
+import { AdminSettingsContext } from "../admin-settings-context";
 import "./team-workspace.css";
 
 const Editor = lazy(() => import("../App"));
@@ -12,7 +13,6 @@ const initialView: SyncView = { enabled: false, message: "सुरक्षि�
 
 export default function TeamWorkspace({ identity }: { identity: TeamIdentity }) {
   const [selected, setSelected] = useState({ id: identity.workspaceId, name: identity.role === "admin" ? "मेरा वर्कस्पेस" : identity.name });
-  const [settings, setSettings] = useState(false);
   const getYarnNames = () => {
     const raw = readAccountWorkspaceValue(identity.ownerId, "loom-yarn-library-v1");
     if (!raw) return [];
@@ -21,19 +21,17 @@ export default function TeamWorkspace({ identity }: { identity: TeamIdentity }) 
     return [...new Set(value.map((item: { name: string }) => item.name.trim()).filter(Boolean))];
   };
   const context = { ...identity, workspaceId: selected.id };
-  return <div className="team-workbench">
+  return <AdminSettingsContext.Provider value={identity.role === "admin" ? {
+    renderDesignerPage: onBack => <TeamSettings embedded ownerId={identity.ownerId} onClose={onBack} getYarnNames={getYarnNames} onOpenWorkspace={(id, name) => setSelected({ id, name })} />,
+  } : null}><div className="team-workbench">
     <div className="team-toolbar">
       <div><strong>{selected.name}</strong><span>{identity.role === "admin" ? "एडमिन" : "डिज़ाइनर"} · पेपर और उनसे जुड़े अपलोड ही साझा होते हैं</span></div>
       <div className="team-actions">
         {identity.role === "admin" && selected.id !== "main" && <button onClick={() => setSelected({ id: "main", name: "मेरा वर्कस्पेस" })}>मेरा वर्कस्पेस</button>}
-        {identity.role === "admin" && <button onClick={() => setSettings(true)} data-testid="button-team-settings">Account Settings · Designers</button>}
       </div>
     </div>
     <WorkspaceChoice key={`${identity.ownerId}:${selected.id}`} context={context} getYarnNames={getYarnNames} />
-    {settings && identity.role === "admin" && <div className="team-settings-overlay">
-      <TeamSettings ownerId={identity.ownerId} onClose={() => setSettings(false)} getYarnNames={getYarnNames} onOpenWorkspace={(id, name) => { setSelected({ id, name }); setSettings(false); }} />
-    </div>}
-  </div>;
+  </div></AdminSettingsContext.Provider>;
 }
 function WorkspaceChoice({ context, getYarnNames }: { context: TeamIdentity; getYarnNames: () => string[] }) {
   const storageId = context.workspaceId === "main" ? context.ownerId : `team-workspace:${context.ownerId}:${context.workspaceId}`;

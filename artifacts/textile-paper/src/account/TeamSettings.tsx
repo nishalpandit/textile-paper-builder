@@ -20,9 +20,9 @@ function errMsg(e: unknown, fallback: string) {
   return d && typeof d.error === 'string' && d.error ? d.error : fallback;
 }
 
-type Props = { ownerId: string; onClose: () => void; onOpenWorkspace: (id: string, name: string) => void; getYarnNames: () => string[] };
+type Props = { ownerId: string; embedded?: boolean; onClose: () => void; onOpenWorkspace: (id: string, name: string) => void; getYarnNames: () => string[] };
 
-export default function TeamSettings({ ownerId, onClose, onOpenWorkspace, getYarnNames }: Props) {
+export default function TeamSettings({ ownerId, embedded = false, onClose, onOpenWorkspace, getYarnNames }: Props) {
   const qc = useQueryClient();
   const request = { headers: { 'X-Textile-Team': ownerId } };
   const designers = useListTeamDesigners({ request });
@@ -72,16 +72,16 @@ export default function TeamSettings({ ownerId, onClose, onOpenWorkspace, getYar
   }
 
   return (
-    <div className="acct acct-scrollable" role="dialog" aria-modal="true" aria-labelledby="ts-title">
+    <div className={`acct ${embedded ? 'team-settings-embedded' : 'acct-scrollable'}`} role={embedded ? undefined : "dialog"} aria-modal={embedded ? undefined : true} aria-labelledby="ts-title">
       <main className="acct-main" style={{ alignItems: 'flex-start' }}>
         <div className="ts-wrap acct-fade">
           <div className="ts-head">
             <div>
-              <span className="acct-eyebrow">Account settings - Admin only</span>
-              <h1 id="ts-title">Studio team</h1>
+              <span className="acct-eyebrow">User Admin · Settings · Create Designer</span>
+              <h1 id="ts-title">Create Designer</h1>
               <p>Create designer accounts, control their access and open their shared workspaces.</p>
             </div>
-            <button className="acct-btn acct-btn-ghost" onClick={onClose} data-testid="button-close-team"><X size={16} aria-hidden /> Close</button>
+            <button className="acct-btn acct-btn-ghost" onClick={onClose} data-testid="button-close-team"><X size={16} aria-hidden /> {embedded ? 'Back to Settings' : 'Close'}</button>
           </div>
 
           <div className="ts-roles">
@@ -107,7 +107,7 @@ export default function TeamSettings({ ownerId, onClose, onOpenWorkspace, getYar
               {createErr && <div className="acct-error" role="alert" data-testid="text-create-error">{createErr}</div>}
               {createOk && <div className="ts-ok" role="status" data-testid="text-create-ok">{createOk}</div>}
               <button className="acct-btn acct-btn-primary" type="submit" disabled={create.isPending} data-testid="button-create-designer">
-                {create.isPending ? 'Creating...' : 'Create designer'}
+                {create.isPending ? 'Creating...' : 'Create Designer'}
               </button>
             </div>
           </form>

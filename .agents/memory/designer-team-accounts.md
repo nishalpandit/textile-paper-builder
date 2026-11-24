@@ -8,6 +8,16 @@ that admin creates each designer's account ID/name and password and grants acces
 Designers use their own assigned credentials, not the admin's login.
 These are user accounts inside the user's own Textile Paper Builder software.
 
+The required navigation is **User Admin → Settings → Create Designer page →
+Create Designer button**. Do not put designer management in a separate
+top-level account toolbar or full-screen overlay.
+
+**Why:** The user corrected the placement and pointed to the already-existing
+empty Settings page inside User Admin.
+
+**How to apply:** Keep designer management inside that existing section,
+including the account creation form, rather than adding a parallel entry point.
+
 **Why:** When email-based login was raised, the user clarified, “हम अपने
 सॉफ्टवेयर की बात कर रहे हैं.”
 
