@@ -18,6 +18,16 @@ empty Settings page inside User Admin.
 **How to apply:** Keep designer management inside that existing section,
 including the account creation form, rather than adding a parallel entry point.
 
+Do not show permanent admin/sharing or sync banners above the editor. The
+online workspace should have just one always-visible connection icon in the
+bottom bar, with paper sync and recovery controls available on demand.
+
+**Why:** The user marked both top bars for removal and asked for a single
+bottom-bar icon to tell whether the software is online or offline.
+
+**How to apply:** Keep connection status independent of whether paper sync is
+enabled. Do not remove explicit consent to sync or the existing recovery actions.
+
 **Why:** When email-based login was raised, the user clarified, “हम अपने
 सॉफ्टवेयर की बात कर रहे हैं.”
 

@@ -10,7 +10,7 @@ rmSync(staging, { recursive: true, force: true });
 mkdirSync(path.join(staging, 'src'), { recursive: true });
 mkdirSync(path.dirname(output), { recursive: true });
 cpSync(path.join(root, 'src/WeftDetailsDialog.tsx'), path.join(staging, 'src/WeftDetailsDialog.tsx'));
-for (const file of ['DesignFiles.tsx', 'design-files.css', 'design-files-client.ts', 'account-storage.ts']) {
+for (const file of ['DesignFiles.tsx', 'design-files.css', 'design-files-client.ts', 'account-storage.ts', 'workspace-dock.ts']) {
   cpSync(path.join(root, 'src', file), path.join(staging, 'src', file));
 }
 for (const file of ['TitleDetailsDialog.tsx', 'WarpDetailsDialog.tsx', 'shared-heading.ts', 'weft-one-defaults.ts', 'App.tsx', 'PaperDeck.tsx', 'PaperChoices.tsx', 'paper-template-preferences.ts', 'paper-quality-names.ts', 'shared-warp.ts', 'PaperThumbnail.tsx', 'PaperDeleteDialog.tsx', 'PaperEditorViewport.tsx', 'workspace-zoom.tsx', 'WorkspaceZoomSurface.tsx', 'paper-deck.css', 'paper-workspace.ts', 'sheet-types.ts', 'index.css', 'cell-formatting.tsx', 'cell-formatting.css', 'YarnLibrary.tsx', 'YarnDeleteDialog.tsx', 'ResetSheetDialog.tsx', 'FillGuide.tsx', 'fill-guide-steps.ts', 'fill-guide.css', 'ResizableSwatch.tsx', 'resizable-swatch.css', 'yarn-library.css', 'yarn-library-store.ts', 'weft-calculations.ts', 'warp-calculations.ts', 'wpm-calculations.ts', 'spreadsheet-navigation.ts']) {

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { CloudWorkspace, TeamIdentity } from "@workspace/api-client-react";
 import { activateAccountWorkspace, accountStorage, canClaimLegacyWorkspace, getAccountWorkspaceChoice, readAccountWorkspaceValue, selectAccountWorkspace } from "../account-storage";
@@ -6,6 +6,8 @@ import { getSharedYarnNames, getTeamContext, setSharedYarnNames, setTeamContext 
 import { captureWorkspace, replaceWorkspace, TeamSync, teamError, type SyncView } from "../team-sync";
 import TeamSettings from "./TeamSettings";
 import { AdminSettingsContext } from "../admin-settings-context";
+import { WorkspaceDockContext } from "../workspace-dock";
+import { useWorkspaceConnection, WorkspaceConnectionButton } from "./WorkspaceConnection";
 import "./team-workspace.css";
 
 const Editor = lazy(() => import("../App"));
@@ -13,6 +15,7 @@ const initialView: SyncView = { enabled: false, message: "Opening your workspace
 
 export default function TeamWorkspace({ identity }: { identity: TeamIdentity }) {
   const [selected, setSelected] = useState({ id: identity.workspaceId, name: identity.role === "admin" ? "My workspace" : identity.name });
+  const connection = useWorkspaceConnection();
   const getYarnNames = () => {
     const raw = readAccountWorkspaceValue(identity.ownerId, "loom-yarn-library-v1");
     if (!raw) return [];
@@ -24,16 +27,22 @@ export default function TeamWorkspace({ identity }: { identity: TeamIdentity }) 
   return <AdminSettingsContext.Provider value={identity.role === "admin" ? {
     renderDesignerPage: onBack => <TeamSettings embedded ownerId={identity.ownerId} onClose={onBack} getYarnNames={getYarnNames} onOpenWorkspace={(id, name) => setSelected({ id, name })} />,
   } : null}><div className="team-workbench">
-    <div className="team-toolbar">
-      <div><strong>{selected.name}</strong><span>{identity.role === "admin" ? "Admin" : "Designer"} · Only papers and their attachments are shared</span></div>
-      <div className="team-actions">
-        {identity.role === "admin" && selected.id !== "main" && <button onClick={() => setSelected({ id: "main", name: "My workspace" })}>My workspace</button>}
-      </div>
-    </div>
-    <WorkspaceChoice key={`${identity.ownerId}:${selected.id}`} context={context} getYarnNames={getYarnNames} />
+    <WorkspaceChoice key={`${identity.ownerId}:${selected.id}`} context={context} getYarnNames={getYarnNames}
+      connection={connection} workspaceName={selected.name}
+      onReturn={identity.role === "admin" && selected.id !== "main" ? () => setSelected({ id: "main", name: "My workspace" }) : undefined} />
   </div></AdminSettingsContext.Provider>;
 }
-function WorkspaceChoice({ context, getYarnNames }: { context: TeamIdentity; getYarnNames: () => string[] }) {
+type WorkspaceProps = {
+  context: TeamIdentity;
+  getYarnNames: () => string[];
+  connection: ReturnType<typeof useWorkspaceConnection>;
+  workspaceName: string;
+  onReturn?: () => void;
+};
+function StatusDock({ children }: { children: ReactNode }) {
+  return <div className="workspace-zoom-dock team-status-dock no-print"><div className="workspace-dock-status">{children}</div></div>;
+}
+function WorkspaceChoice({ context, getYarnNames, connection, workspaceName, onReturn }: WorkspaceProps) {
   const storageId = context.workspaceId === "main" ? context.ownerId : `team-workspace:${context.ownerId}:${context.workspaceId}`;
   const [choice, setChoice] = useState(() => {
     try {
@@ -41,21 +50,22 @@ function WorkspaceChoice({ context, getYarnNames }: { context: TeamIdentity; get
       return { selected: getAccountWorkspaceChoice(storageId), error: "" };
     } catch (error) { return { selected: null, error: teamError(error) }; }
   });
-  if (choice.error) return <div className="team-empty" role="alert">{choice.error}<p>Your existing papers were not changed.</p></div>;
-  if (choice.selected) return <ConnectedWorkspace context={context} storageId={storageId} getYarnNames={getYarnNames} />;
+  if (!choice.error && choice.selected) return <ConnectedWorkspace context={context} storageId={storageId} getYarnNames={getYarnNames} connection={connection} workspaceName={workspaceName} onReturn={onReturn} />;
   const choose = (mode: "legacy" | "private") => {
     try { selectAccountWorkspace(storageId, mode); setChoice({ selected: mode, error: "" }); }
     catch (error) { setChoice({ selected: null, error: teamError(error) }); }
   };
-  return <section className="team-empty">
+  return <>{choice.error ? <div className="team-empty" role="alert">{choice.error}<p>Your existing papers were not changed.</p></div> : <section className="team-empty">
     <h1>Open your work on this computer</h1>
     <p>Existing local papers are not linked to any account automatically. Choose your workspace first, then turn on online sync if you wish.</p>
     {canClaimLegacyWorkspace() && <button onClick={() => choose("legacy")}>Link my existing papers to this account</button>}
     <button onClick={() => choose("private")}>Create a separate workspace</button>
     <p>Neither option deletes your existing papers.</p>
-  </section>;
+  </section>}<StatusDock><WorkspaceConnectionButton connection={connection}>
+    {onReturn && <button type="button" onClick={onReturn}>Back to my workspace</button>}
+  </WorkspaceConnectionButton></StatusDock></>;
 }
-function ConnectedWorkspace({ context, storageId, getYarnNames }: { context: TeamIdentity; storageId: string; getYarnNames: () => string[] }) {
+function ConnectedWorkspace({ context, storageId, getYarnNames, connection, workspaceName, onReturn }: WorkspaceProps & { storageId: string }) {
   const [boot] = useState(() => {
     try {
       activateAccountWorkspace(storageId);
@@ -112,12 +122,14 @@ function ConnectedWorkspace({ context, storageId, getYarnNames }: { context: Tea
     setActionError("");
     try { await action(); } catch (error) { setActionError(teamError(error)); }
   };
-  if (boot) return <div className="team-empty" role="alert">{boot}</div>;
-  return <>
-    <section className={`team-sync-strip ${view.conflict ? "team-sync-conflict" : ""}`} aria-label="Sync status">
+  const status = <WorkspaceConnectionButton connection={connection} needsAttention={view.conflict || !!actionError}>
+    <section className="team-sync-details" aria-label="Paper sync">
+      <strong>{workspaceName}</strong>
+      {onReturn && <div><button type="button" onClick={onReturn}>Back to my workspace</button></div>}
+      {boot ? <p role="alert">{boot}</p> : <>
       <div role="status" aria-live="polite">{view.message}</div>
       <div className="team-actions">
-        {!view.enabled && <button disabled={view.busy} onClick={() => void act(() => controller.current!.enable())}>Enable workspace sync</button>}
+        {!view.enabled && <button disabled={view.busy || !ready || connection !== "online"} onClick={() => void act(() => controller.current!.enable())}>Enable workspace sync</button>}
         {view.enabled && !view.conflict && <button disabled={view.busy} onClick={() => void act(() => controller.current!.run())}>{view.busy ? "Syncing…" : "Sync now"}</button>}
         {view.enabled && <button disabled={view.busy} onClick={() => void act(async () => setVersions(await controller.current!.versions()))}>Version history</button>}
         {view.recoveries > 0 && <button disabled={view.busy} onClick={() => setLocalCopies(controller.current!.localCopies())}>Local recovery copies</button>}
@@ -144,7 +156,12 @@ function ConnectedWorkspace({ context, storageId, getYarnNames }: { context: Tea
           if (window.confirm(`Restore this local copy with ${count}?${copy.papers === 0 ? " It may be the original empty workspace." : ""} The app will save your current copy first.`)) void act(async () => { await controller.current!.recoverLocal(copy.index, copy.createdAt); setLocalCopies(null); });
         }}>{new Date(copy.createdAt).toLocaleString("en-IN")} · {copy.papers} {copy.papers === 1 ? "paper" : "papers"}{copy.protected ? " · Protected" : ""}</button>)}
       </div>}
+      </>}
     </section>
-    <div className="team-editor">{ready ? <Suspense fallback={<p role="status">Opening your papers…</p>}><Editor key={editorKey} /></Suspense> : <p role="status">Checking local and online copies…</p>}</div>
-  </>;
+  </WorkspaceConnectionButton>;
+  const loading = (text: string) => <><p role="status">{text}</p><StatusDock>{status}</StatusDock></>;
+  if (boot) return <><div className="team-empty" role="alert">{boot}</div><StatusDock>{status}</StatusDock></>;
+  return <div className="team-editor">{ready ? <WorkspaceDockContext.Provider value={status}>
+    <Suspense fallback={loading("Opening your papers…")}><Editor key={editorKey} /></Suspense>
+  </WorkspaceDockContext.Provider> : loading("Checking local and online copies…")}</div>;
 }

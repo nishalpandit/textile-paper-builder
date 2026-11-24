@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { WorkspaceDockContext } from './workspace-dock';
 import { accountStorage as localStorage } from './account-storage';
 import { PanelLeftClose, PanelLeftOpen, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { CellFormattingProvider, FormattedTable, FormatBox } from './cell-formatting';
@@ -868,6 +869,7 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
         </WorkspaceZoomSurface>
       )}
       <div className="workspace-zoom-dock no-print" data-testid="workspace-zoom-dock">
+        <WorkspaceDockStatus />
         {showDesigner && editing && <span className="workspace-weft-indicator" data-testid="workspace-weft-indicator">{sheet.weftRows.length} Weft</span>}
         <WorkspaceZoomControls />
       </div>
@@ -928,6 +930,11 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
     </CellFormattingProvider>
     </WorkspaceZoomProvider>
   );
+}
+
+function WorkspaceDockStatus() {
+  const status = useContext(WorkspaceDockContext);
+  return status ? <div className="workspace-dock-status">{status}</div> : null;
 }
 
 function App() {
