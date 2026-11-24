@@ -34,6 +34,13 @@ its pages; the user explicitly rejected the card grid.
 The user wants the pages first. Do not invent pricing, quota, or production
 account permissions while their business model is undecided.
 
+The Profile page should follow the user's reference: show a compact account
+summary with an Edit Profile action; keep the sign-in email locked while
+allowing the admin to edit their own contact and billing information.
+
+**Why:** The user provided separate summary and edit-state references and
+asked to make billing information editable from the Profile button.
+
 Do not show permanent admin/sharing or sync banners above the editor. The
 online workspace should have just one always-visible connection icon in the
 bottom bar, with paper sync and recovery controls available on demand.
