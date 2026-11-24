@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Cloud, CloudOff, LoaderCircle } from "lucide-react";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { LoaderCircle } from "lucide-react";
 import { healthCheck } from "@workspace/api-client-react";
 import { Popover, PopoverContent, PopoverTrigger } from "../components/ui/popover";
 
@@ -57,14 +57,26 @@ export function WorkspaceConnectionButton({ connection, needsAttention, children
   needsAttention?: boolean;
   children?: ReactNode;
 }) {
+  const gradientId = useId();
   const label = `${labels[connection]}${needsAttention ? " · Paper sync needs attention" : ""}`;
-  const Icon = connection === "online" ? Cloud : connection === "offline" ? CloudOff : LoaderCircle;
   return <Popover>
     <PopoverTrigger asChild>
       <button type="button" className="workspace-connection-button" data-testid="workspace-connection"
         data-connection={connection} data-attention={needsAttention || undefined}
         title={label} aria-label={`${label}. Connection and sync details`}>
-        <Icon size={24} strokeWidth={2.5} fill={connection === "online" ? "currentColor" : "none"} aria-hidden="true" />
+        {connection === "checking" ? <LoaderCircle size={21} aria-hidden="true" /> :
+          <svg className="workspace-cloud-icon" width="32" height="23" viewBox="0 0 44 29"
+            fill="none" strokeWidth="2.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            {connection === "online" && <defs>
+              <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="65%">
+                <stop stopColor="#159bb4" />
+                <stop offset="1" stopColor="#235ad9" />
+              </linearGradient>
+            </defs>}
+            <path d="M21 24H7.6a5.4 5.4 0 1 1 0-10.8h.9A8.6 8.6 0 0 1 24.8 7a7.1 7.1 0 0 1 11.4 6.2 5.4 5.4 0 0 1-.6 10.8h-3.9M25.9 24h.65"
+              stroke={connection === "online" ? `url(#${gradientId})` : "currentColor"} />
+            {connection === "offline" && <path d="m9 3 24 24" stroke="currentColor" data-offline-slash="" />}
+          </svg>}
       </button>
     </PopoverTrigger>
     <span className="sr-only" role="status">{label}</span>

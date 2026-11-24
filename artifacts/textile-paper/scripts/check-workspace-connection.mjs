@@ -19,12 +19,15 @@ await build({
 const { WorkspaceConnectionButton } = require(outfile);
 const { createElement } = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
-for (const [connection, label, icon] of [['checking', 'Checking connection', 'loader-circle'], ['online', 'Online', 'cloud'], ['offline', 'Offline', 'cloud-off']]) {
+for (const [connection, label] of [['checking', 'Checking connection'], ['online', 'Online'], ['offline', 'Offline']]) {
   const html = renderToStaticMarkup(createElement(WorkspaceConnectionButton, { connection }, 'Enable workspace sync'));
   assert.equal(html.match(/data-testid="workspace-connection"/g)?.length, 1);
   assert.match(html, new RegExp(`data-connection="${connection}"`));
   assert.match(html, new RegExp(`aria-label="${label}\\. Connection and sync details"`));
-  assert.match(html, new RegExp(`lucide-${icon}(?=[" ])`));
+  assert.equal(html.match(/<svg\b/g)?.length, 1);
+  assert.equal(html.includes('workspace-cloud-icon'), connection !== 'checking');
+  assert.equal(html.includes('<linearGradient'), connection === 'online');
+  assert.equal(html.includes('data-offline-slash'), connection === 'offline');
   assert.doesNotMatch(html, /Enable workspace sync/, 'Sync controls are not shown until the icon is opened');
 }
 const conflict = renderToStaticMarkup(createElement(WorkspaceConnectionButton, { connection: 'online', needsAttention: true }));
