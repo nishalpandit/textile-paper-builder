@@ -94,6 +94,8 @@ const existing = views.renderDesignerPageHtml([
   { id: 'newer', designerNumber: 2, loginId: 'newer-id', name: 'Newer', disabled: false, workLocation: 'office', createdAt: '2026-11-24T01:00:00Z' },
 ]);
 assert.match(existing, /row-designer-newer.*row-designer-sample/);
+assert.match(existing, /class="ts-designer-grid"/);
+assert.equal((existing.match(/class="ts-designer-card"/g) ?? []).length, 2);
 assert.match(existing, /text-designer-location-sample">Home/);
 assert.match(existing, /aria-expanded="false" data-testid="button-designer-details-newer"/);
 assert.doesNotMatch(existing, /form-create-designer|button-reset-password|button-open-workspace|button-publish-yarns/);
@@ -128,4 +130,4 @@ assert.equal(manifest.attachments.length, 1);
 assert.equal(manifest.attachments[0].path, 'attachments/1/_design.des');
 assert.equal(await zip.file(manifest.attachments[0].path).async('string'), 'data');
 await assert.rejects(() => views.encodeWorkspaceBackup(snapshot, files, paperDate, async () => new Blob(['bad']), signal), /complete attachment/);
-console.log('PASS: designer form closed by default, compact newest-first rows, preserved creation fields, yarn sharing and backup.');
+console.log('PASS: designer form closed by default, separate compact newest-first cards, preserved creation fields, yarn sharing and backup.');

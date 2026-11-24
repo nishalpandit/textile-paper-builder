@@ -61,17 +61,21 @@ export default function TeamSettings({ ownerId, onOpenWorkspace }: Props) {
             <button type="button" className="acct-btn acct-btn-ghost" onClick={() => void designers.refetch()} data-testid="button-retry-designers"><RotateCcw size={15} aria-hidden /> Try again</button>
           </div>
         ) : rows.length === 0 ? <p className="ts-empty" data-testid="text-no-designers">No designers yet.</p> :
-          <ul className="ts-list" aria-label="Designers, newest first">
+          <ul className="ts-designer-grid" aria-label="Designers, newest first">
             {rows.map(d => {
               const open = expandedId === d.id;
               const detailsId = `ts-designer-details-${d.id}`;
-              return <li className="ts-item" key={d.id} data-disabled={d.disabled} data-testid={`row-designer-${d.id}`}>
+              return <li className="ts-designer-card" key={d.id} data-disabled={d.disabled} data-testid={`row-designer-${d.id}`}>
                 <button className="ts-item-top" type="button" aria-expanded={open} aria-controls={open ? detailsId : undefined}
                   onClick={() => setExpandedId(open ? null : d.id)} data-testid={`button-designer-details-${d.id}`}>
                   <span className="ts-number" aria-label={`Designer No. ${d.designerNumber}`}>#{d.designerNumber}</span>
-                  <span className="ts-name" data-testid={`text-designer-name-${d.id}`}>{d.name}</span>
-                  {d.workLocation && <span className="ts-id" data-testid={`text-designer-location-${d.id}`}>{locationLabel(d.workLocation)}</span>}
-                  {d.disabled && <span className="ts-badge" data-off="true">Access revoked</span>}
+                  <span className="ts-card-text">
+                    <span className="ts-name" data-testid={`text-designer-name-${d.id}`}>{d.name}</span>
+                    {(d.workLocation || d.disabled) && <span className="ts-card-meta">
+                      {d.workLocation && <span className="ts-id" data-testid={`text-designer-location-${d.id}`}>{locationLabel(d.workLocation)}</span>}
+                      {d.disabled && <span className="ts-badge">Access revoked</span>}
+                    </span>}
+                  </span>
                   <ChevronDown size={15} aria-hidden="true" />
                 </button>
                 {open && <div className="ts-item-detail" id={detailsId}><DesignerActions d={d} ownerId={ownerId} onOpen={onOpenWorkspace} /></div>}

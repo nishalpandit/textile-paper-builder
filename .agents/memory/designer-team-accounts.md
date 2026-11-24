@@ -19,11 +19,12 @@ empty Settings page inside User Admin.
 including the account creation form, rather than adding a parallel entry point.
 
 Keep the designer management page minimal: one Create Designer button,
-the form closed by default, and compact newest-first designer rows. Show
-account actions inside a row only when opened, not as permanent buttons.
+the form closed by default, and one separate compact card per designer,
+newest first. Show account actions inside a card only when opened.
 
 **Why:** The user expects many designers and asked to remove the other
-material so the list is easy to scan.
+material so the list is easy to scan. They clarified that each designer
+needs a separate card rather than a row.
 
 On Create Designer, show the next automatic number first, then Designer Name
 and an Office / Home work-location choice. The number is separate from the
