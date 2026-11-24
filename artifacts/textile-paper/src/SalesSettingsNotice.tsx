@@ -1,5 +1,5 @@
 import { useContext, useState, type ReactNode } from "react";
-import { ArrowLeft, ChevronRight, CircleUserRound, CloudDownload, Factory, HardDrive, ReceiptText, UserPlus } from "lucide-react";
+import { ArrowLeft, CircleUserRound, CloudDownload, Factory, HardDrive, ReceiptText, UserPlus } from "lucide-react";
 import { AdminSettingsContext } from "./admin-settings-context";
 import "./sales.css";
 import "./admin-settings.css";
@@ -13,6 +13,18 @@ const pages = {
   "daily-backup": { title: "Daily Backup", description: "Download a dated workspace copy to your PC.", icon: CloudDownload },
 };
 type Page = keyof typeof pages;
+
+export function SettingsNavigation({ activePage, onSelect }: { activePage: Page | null; onSelect: (page: Page) => void }) {
+  return <nav className="admin-settings-bar" aria-label="User Admin Settings" data-testid="admin-settings-bar">
+    {(Object.keys(pages) as Page[]).map(id => {
+      const { title, icon: Icon } = pages[id];
+      return <button className="admin-settings-tab" key={id} type="button" aria-current={id === activePage ? "page" : undefined}
+        data-testid={`button-settings-${id}`} onClick={() => onSelect(id)}>
+        <Icon size={15} aria-hidden="true" /> {title}
+      </button>;
+    })}
+  </nav>;
+}
 
 export function SettingsDetail({ page, onBack, children }: { page: Exclude<Page, "create-designer">; onBack: () => void; children?: ReactNode }) {
   return <section className="sales-settings-notice admin-settings" aria-labelledby="admin-settings-title" data-testid={`page-settings-${page}`}>
@@ -55,28 +67,19 @@ export default function SalesSettingsNotice() {
   const adminSettings = useContext(AdminSettingsContext);
   const [page, setPage] = useState<Page | null>(null);
   const back = () => setPage(null);
-  if (page && adminSettings) {
-    if (page === "create-designer") return adminSettings.renderDesignerPage(back);
-    return <SettingsDetail page={page} onBack={back}>
-      {page === "profile" && adminSettings.renderProfile()}
-      {page === "daily-backup" && adminSettings.renderBackup()}
-    </SettingsDetail>;
-  }
-  return <section className="sales-settings-notice admin-settings" aria-labelledby="admin-settings-title" data-testid="sales-settings-notice">
-    <p className="sales-eyebrow">User Admin · Settings</p>
-    <h1 id="admin-settings-title">Settings</h1>
-    {adminSettings ? <>
-      <p className="sales-sub">Manage your account, team, storage, and backups.</p>
-      <nav className="admin-settings-grid" aria-label="User Admin Settings">
-        {(Object.keys(pages) as Page[]).map(id => {
-          const { title, description, icon: Icon } = pages[id];
-          return <button className="admin-settings-card" key={id} type="button" data-testid={`button-settings-${id}`} onClick={() => setPage(id)}>
-            <span className="admin-settings-icon"><Icon size={21} aria-hidden="true" /></span>
-            <span><strong>{title}</strong><span>{description}</span></span>
-            <ChevronRight size={16} aria-hidden="true" />
-          </button>;
-        })}
-      </nav>
-    </> : <div className="sales-empty"><p>Sign in as the studio admin on the website to open account settings.</p></div>}
-  </section>;
+  const activePage = adminSettings ? page : null;
+  return <>
+    {adminSettings && <SettingsNavigation activePage={activePage} onSelect={setPage} />}
+    {activePage && adminSettings ? activePage === "create-designer" ? adminSettings.renderDesignerPage(back) :
+      <SettingsDetail page={activePage} onBack={back}>
+        {activePage === "profile" && adminSettings.renderProfile()}
+        {activePage === "daily-backup" && adminSettings.renderBackup()}
+      </SettingsDetail>
+      : <section className="sales-settings-notice admin-settings" aria-labelledby="admin-settings-title" data-testid="sales-settings-notice">
+        <p className="sales-eyebrow">User Admin · Settings</p>
+        <h1 id="admin-settings-title">Settings</h1>
+        {adminSettings ? <p className="sales-sub">Choose a page above to manage your account, team, storage, or backups.</p>
+          : <div className="sales-empty"><p>Sign in as the studio admin on the website to open account settings.</p></div>}
+      </section>}
+  </>;
 }

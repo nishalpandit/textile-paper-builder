@@ -13,7 +13,7 @@ await build({
     contents: `
       import { renderToStaticMarkup } from 'react-dom/server';
       import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-      import Settings, { SettingsDetail } from './src/SalesSettingsNotice';
+      import Settings, { SettingsDetail, SettingsNavigation } from './src/SalesSettingsNotice';
       import TeamSettings from './src/account/TeamSettings';
       import DailyBackupPage from './src/account/DailyBackupPage';
       import { AdminSettingsContext } from './src/admin-settings-context';
@@ -29,6 +29,7 @@ await build({
         </AdminSettingsContext.Provider>);
       }
       export const renderGuestSettings = () => renderToStaticMarkup(<Settings />);
+      export const renderActiveBar = activePage => renderToStaticMarkup(<SettingsNavigation activePage={activePage} onSelect={noop} />);
       export const renderDetail = page => renderToStaticMarkup(<SettingsDetail page={page} onBack={noop}>
         {page === 'daily-backup' && <DailyBackupPage workspaceName="My workspace" />}
       </SettingsDetail>);
@@ -46,9 +47,15 @@ await build({
 const views = require(outfile);
 const settings = views.renderAdminSettings();
 assert.match(settings, /User Admin · Settings/);
+assert.equal((settings.match(/data-testid="admin-settings-bar"/g) ?? []).length, 1);
+assert.match(settings, /data-testid="admin-settings-bar"[\s\S]*<\/nav>\s*<section/);
+assert.doesNotMatch(settings, /admin-settings-card|admin-settings-grid/);
 for (const page of ['profile', 'create-designer', 'create-production-account', 'plan-bills', 'storage', 'daily-backup']) {
   assert.match(settings, new RegExp(`data-testid="button-settings-${page}"`));
   assert.doesNotMatch(views.renderGuestSettings(), new RegExp(`data-testid="button-settings-${page}"`));
+  const activeBar = views.renderActiveBar(page);
+  assert.equal((activeBar.match(/aria-current="page"/g) ?? []).length, 1);
+  assert.match(activeBar, new RegExp(`aria-current="page" data-testid="button-settings-${page}"`));
   if (page !== 'create-designer') assert.match(views.renderDetail(page), /Back to Settings/);
 }
 assert.match(views.renderDetail('create-production-account'), /Account creation is not enabled/);
@@ -96,4 +103,4 @@ assert.equal(manifest.attachments.length, 1);
 assert.equal(manifest.attachments[0].path, 'attachments/1/_design.des');
 assert.equal(await zip.file(manifest.attachments[0].path).async('string'), 'data');
 await assert.rejects(() => views.encodeWorkspaceBackup(snapshot, files, paperDate, async () => new Blob(['bad']), signal), /complete attachment/);
-console.log('PASS: six admin-only Settings pages, preserved designer form, honest billing and storage states, dated ZIP with matching attachments, and download failure on incomplete files.');
+console.log('PASS: single Settings top bar with six admin-only buttons and active highlighting, preserved designer form and backup.');

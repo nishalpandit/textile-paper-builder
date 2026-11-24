@@ -29,6 +29,8 @@ software's User Admin Settings.
 
 **How to apply:** Treat the app user's plan and bills as distinct from Replit
 billing, and the PC download as distinct from online team synchronization.
+Keep the six page buttons in one top bar within Settings, visible across
+its pages; the user explicitly rejected the card grid.
 The user wants the pages first. Do not invent pricing, quota, or production
 account permissions while their business model is undecided.
 

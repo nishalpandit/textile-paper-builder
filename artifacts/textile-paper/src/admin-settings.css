@@ -1,10 +1,9 @@
 .admin-settings { padding-bottom: 62px; }
-.admin-settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; margin-top: 18px; }
-.admin-settings-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 88px; padding: 13px; border: 1px solid #cad4e9; border-radius: 10px; background: linear-gradient(150deg, #fff, #f3f6ff); color: #20345b; text-align: left; cursor: pointer; }
-.admin-settings-card:hover { border-color: #758fdb; background: #edf2ff; }
-.admin-settings-card strong { display: block; font-size: 16px; }
-.admin-settings-card strong + span { display: block; margin-top: 4px; color: #52607d; font-size: 13px; line-height: 1.35; }
-.admin-settings-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 8px; background: #e6edff; color: #354cc6; }
+.admin-settings-bar { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 7px clamp(14px, 3vw, 32px); overflow-x: auto; scrollbar-width: thin; border-bottom: 1px solid #c9d5ed; background: #edf2fc; font-family: Cambria, Georgia, serif; }
+.admin-settings-tab { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; min-height: 34px; padding: 0 10px; border: 1px solid #c1cfea; border-radius: 6px; background: #fff; color: #20345b; font-size: 14px; font-weight: bold; white-space: nowrap; cursor: pointer; }
+.admin-settings-tab:hover { border-color: #758fdb; background: #e4ecff; }
+.admin-settings-tab[aria-current="page"] { border-color: #374dc0; background: linear-gradient(110deg, #1677ad, #443bd1); color: #fff; }
+.admin-settings-tab:focus-visible { outline: 2px solid #3b54cb; outline-offset: 2px; }
 .admin-settings-back { display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; margin-bottom: 10px; color: #374dc0; font-weight: bold; cursor: pointer; }
 .admin-settings :is(button, a):focus-visible { outline: 2px solid #3b54cb; outline-offset: 3px; }
 .admin-settings-panel { margin-top: 18px; padding: clamp(14px, 3vw, 22px); border: 1px solid #cad4e9; border-radius: 10px; background: linear-gradient(150deg, #fff, #f3f6ff); }
