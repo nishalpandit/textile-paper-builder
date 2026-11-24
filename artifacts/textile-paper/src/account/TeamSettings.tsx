@@ -4,7 +4,7 @@ import {
   useListTeamDesigners, useCreateTeamDesigner, useUpdateTeamDesigner,
   getListTeamDesignersQueryKey, type DesignerWorkLocation, type TeamDesigner,
 } from '@workspace/api-client-react';
-import { ChevronDown, FolderOpen, KeyRound, PencilLine, RotateCcw, UserPlus } from 'lucide-react';
+import { Ellipsis, FolderOpen, KeyRound, RotateCcw, UserPlus } from 'lucide-react';
 import './account.css';
 import './registration.css';
 import './team-settings.css';
@@ -27,7 +27,6 @@ export default function TeamSettings({ ownerId, onOpenWorkspace }: Props) {
   const queryKey = designersKey(ownerId);
   const designers = useListTeamDesigners({ request: { headers: { 'X-Textile-Team': ownerId } }, query: { queryKey, refetchOnMount: 'always' } });
   const [formOpen, setFormOpen] = useState(false);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const createTrigger = useRef<HTMLButtonElement>(null);
   const rows = useMemo(() => [...(designers.data ?? [])].sort((a, b) => b.designerNumber - a.designerNumber), [designers.data]);
@@ -61,26 +60,7 @@ export default function TeamSettings({ ownerId, onOpenWorkspace }: Props) {
           </div>
         ) : rows.length === 0 ? <p className="ts-empty" data-testid="text-no-designers">No designers yet.</p> :
           <ul className="ts-designer-grid" aria-label="Designers, newest first">
-            {rows.map(d => {
-              const open = expandedId === d.id;
-              const detailsId = `ts-designer-details-${d.id}`;
-              return <li className="ts-designer-card" key={d.id} data-disabled={d.disabled} data-testid={`row-designer-${d.id}`}>
-                <button className="ts-item-top" type="button" aria-expanded={open} aria-controls={open ? detailsId : undefined}
-                  onClick={() => setExpandedId(open ? null : d.id)} data-testid={`button-designer-details-${d.id}`}>
-                  <span className="ts-number" aria-label={`Designer No. ${d.designerNumber}`}>#{d.designerNumber}</span>
-                  <span className="ts-card-text">
-                    <span className="ts-name" data-testid={`text-designer-name-${d.id}`}>{d.name}</span>
-                    <span className="ts-id" data-testid={`text-designer-login-${d.id}`}>Login ID: {d.loginId}</span>
-                    {(d.workLocation || d.disabled) && <span className="ts-card-meta">
-                      {d.workLocation && <span className="ts-id" data-testid={`text-designer-location-${d.id}`}>{locationLabel(d.workLocation)}</span>}
-                      {d.disabled && <span className="ts-badge">Access revoked</span>}
-                    </span>}
-                  </span>
-                  <ChevronDown size={15} aria-hidden="true" />
-                </button>
-                {open && <div className="ts-item-detail" id={detailsId}><DesignerActions d={d} ownerId={ownerId} onOpen={onOpenWorkspace} /></div>}
-              </li>;
-            })}
+            {rows.map(d => <DesignerCard key={d.id} d={d} ownerId={ownerId} onOpen={onOpenWorkspace} />)}
           </ul>}
     </div>
   </section>;
@@ -160,7 +140,7 @@ export function DesignerCreateForm({ ownerId, nextNumber, numberUnavailable, onC
   </form>;
 }
 
-function DesignerActions({ d, ownerId, onOpen }: { d: TeamDesigner; ownerId: string; onOpen: (id: string, name: string) => void }) {
+function DesignerCard({ d, ownerId, onOpen }: { d: TeamDesigner; ownerId: string; onOpen: (id: string, name: string) => void }) {
   const qc = useQueryClient();
   const update = useUpdateTeamDesigner({
     request: { headers: { 'X-Textile-Team': ownerId } },
@@ -170,7 +150,8 @@ function DesignerActions({ d, ownerId, onOpen }: { d: TeamDesigner; ownerId: str
       void qc.invalidateQueries({ queryKey });
     } },
   });
-  const [mode, setMode] = useState<null | 'name' | 'password' | 'access'>(null);
+  type Mode = 'name' | 'password' | 'access' | 'more';
+  const [mode, setMode] = useState<Mode | null>(null);
   const [name, setName] = useState(d.name);
   const [pw, setPw] = useState('');
   const [err, setErr] = useState<string | null>(null);
@@ -182,15 +163,36 @@ function DesignerActions({ d, ownerId, onOpen }: { d: TeamDesigner; ownerId: str
       onError: e => { setPw(''); setErr(errMsg(e, 'Change could not be saved.')); },
     });
   }
-  function open(m: 'name' | 'password' | 'access') { setMode(mode === m ? null : m); setErr(null); setOk(null); setPw(''); setName(d.name); }
-  return <>
-    <div className="ts-id" data-testid={`text-designer-id-${d.id}`}>ID: {d.loginId} · Added {new Date(d.createdAt).toLocaleDateString()}</div>
-    <div className="ts-actions">
-      <button type="button" className="acct-btn acct-btn-primary" onClick={() => onOpen(d.id, d.name)} data-testid={`button-open-workspace-${d.id}`}><FolderOpen size={15} aria-hidden /> Open workspace</button>
-      <button type="button" className="acct-btn acct-btn-ghost" onClick={() => open('name')} aria-expanded={mode === 'name'} data-testid={`button-edit-name-${d.id}`}><PencilLine size={15} aria-hidden /> Edit name</button>
-      <button type="button" className="acct-btn acct-btn-ghost" onClick={() => open('password')} aria-expanded={mode === 'password'} data-testid={`button-reset-password-${d.id}`}><KeyRound size={15} aria-hidden /> Reset password</button>
-      <button type="button" className={`acct-btn acct-btn-ghost${d.disabled ? '' : ' ts-danger'}`} onClick={() => open('access')} aria-expanded={mode === 'access'} data-testid={`button-access-${d.id}`}>{d.disabled ? 'Grant access' : 'Revoke access'}</button>
+  function open(m: Mode) { setMode(mode === m ? null : m); setErr(null); setOk(null); setPw(''); setName(d.name); }
+  const extraId = `ts-designer-more-${d.id}`;
+  const moreOpen = mode === 'more' || mode === 'password';
+  return <li className="ts-designer-card" data-disabled={d.disabled} data-testid={`row-designer-${d.id}`} aria-label={d.name}>
+    <div className="ts-card-head">
+      <span className="ts-avatar" aria-hidden="true">{[...d.name.trim()][0]?.toLocaleUpperCase() || 'D'}</span>
+      <div className="ts-card-heading">
+        <h3>Designer Account</h3>
+        <p>Account information</p>
+      </div>
+      <button type="button" className="ts-more" aria-label={`More options for ${d.name}`} aria-expanded={moreOpen} aria-controls={moreOpen ? extraId : undefined}
+        disabled={update.isPending} onClick={() => open(mode === 'password' ? 'password' : 'more')} data-testid={`button-designer-details-${d.id}`}>
+        <Ellipsis size={17} aria-hidden="true" />
+      </button>
     </div>
+    <dl className="ts-card-fields">
+      <div><dt>PC No.</dt><dd>{d.designerNumber}</dd></div>
+      <div><dt>Name</dt><dd data-testid={`text-designer-name-${d.id}`}>{d.name}</dd></div>
+      <div><dt>PC Name</dt><dd data-testid={`text-designer-location-${d.id}`}>{d.workLocation ? `${locationLabel(d.workLocation)} PC ${d.designerNumber}` : 'Not specified'}</dd></div>
+      <div><dt>Login ID</dt><dd data-testid={`text-designer-login-${d.id}`}>{d.loginId}</dd></div>
+    </dl>
+    <span className="ts-badge">{d.disabled ? 'Account paused' : 'Account active'}</span>
+    <div className="ts-actions ts-card-actions">
+      <button type="button" className="acct-btn acct-btn-ghost" disabled={update.isPending} onClick={() => open('access')} aria-expanded={mode === 'access'} data-testid={`button-access-${d.id}`}>{d.disabled ? 'Resume Account' : 'Pause Account'}</button>
+      <button type="button" className="acct-btn acct-btn-primary" disabled={update.isPending} onClick={() => open('name')} aria-expanded={mode === 'name'} data-testid={`button-edit-name-${d.id}`}>Edit Designer</button>
+    </div>
+    {mode === 'more' && <div className="ts-panel ts-actions" id={extraId}>
+      <button type="button" className="acct-btn acct-btn-ghost" onClick={() => onOpen(d.id, d.name)} data-testid={`button-open-workspace-${d.id}`}><FolderOpen size={15} aria-hidden /> Open workspace</button>
+      <button type="button" className="acct-btn acct-btn-ghost" onClick={() => open('password')} data-testid={`button-reset-password-${d.id}`}><KeyRound size={15} aria-hidden /> Reset password</button>
+    </div>}
     {mode === 'name' && (
       <form className="ts-panel" noValidate onSubmit={e => { e.preventDefault(); const n = name.trim(); if (n.length < 2 || n.length > 80) { setErr('Name must be 2 to 80 characters.'); return; } run({ name: n }, 'Name updated.'); }}>
         <div className="reg-field"><label htmlFor={`n-${d.id}`}>Designer name</label>
@@ -199,7 +201,7 @@ function DesignerActions({ d, ownerId, onOpen }: { d: TeamDesigner; ownerId: str
       </form>
     )}
     {mode === 'password' && (
-      <form className="ts-panel" noValidate onSubmit={e => { e.preventDefault(); const p = pwProblem(pw); if (p) { setErr(p); return; } run({ password: pw }, 'Password reset. Share the new password with the designer in person.'); }}>
+      <form id={extraId} className="ts-panel" noValidate onSubmit={e => { e.preventDefault(); const p = pwProblem(pw); if (p) { setErr(p); return; } run({ password: pw }, 'Password reset. Share the new password with the designer in person.'); }}>
         <p className="reg-hint">Resetting signs this designer out of every device. Existing passwords are never shown.</p>
         <div className="reg-field"><label htmlFor={`p-${d.id}`}>New password</label>
           <input id={`p-${d.id}`} type="password" value={pw} maxLength={128} autoComplete="new-password" disabled={update.isPending} onChange={e => setPw(e.target.value)} data-testid={`input-new-password-${d.id}`} /></div>
@@ -211,12 +213,12 @@ function DesignerActions({ d, ownerId, onOpen }: { d: TeamDesigner; ownerId: str
         <p className="reg-hint">{d.disabled
           ? 'The designer will be able to sign in again with their current password.'
           : 'The designer is signed out of every device and cannot sign in. Their papers and attachments stay in their workspace for you.'}</p>
-        <div className="ts-actions"><button type="button" className="acct-btn acct-btn-primary" disabled={update.isPending} onClick={() => run({ disabled: !d.disabled }, d.disabled ? 'Access granted.' : 'Access revoked. Papers are retained.')} data-testid={`button-confirm-access-${d.id}`}>
-          {update.isPending ? 'Saving…' : d.disabled ? 'Confirm grant access' : 'Confirm revoke access'}
+        <div className="ts-actions"><button type="button" className="acct-btn acct-btn-primary" disabled={update.isPending} onClick={() => run({ disabled: !d.disabled }, d.disabled ? 'Account resumed.' : 'Account paused. Papers are retained.')} data-testid={`button-confirm-access-${d.id}`}>
+          {update.isPending ? 'Saving…' : d.disabled ? 'Confirm resume' : 'Confirm pause'}
         </button></div>
       </div>
     )}
     {err && <div className="acct-error" role="alert">{err}</div>}
     {ok && <div className="ts-ok" role="status">{ok}</div>}
-  </>;
+  </li>;
 }

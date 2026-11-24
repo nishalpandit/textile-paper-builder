@@ -97,9 +97,13 @@ const existing = views.renderDesignerPageHtml([
 assert.match(existing, /row-designer-newer.*row-designer-sample/);
 assert.match(existing, /class="ts-designer-grid"/);
 assert.equal((existing.match(/class="ts-designer-card"/g) ?? []).length, 2);
-assert.match(existing, /text-designer-location-sample">Home/);
-assert.match(existing, /text-designer-login-sample">Login ID: sample-id/);
-assert.match(existing, /aria-expanded="false" data-testid="button-designer-details-newer"/);
+assert.match(existing, /Designer Account.*Account information.*<dt>PC No\.<\/dt>.*<dt>Name<\/dt>.*<dt>PC Name<\/dt>.*<dt>Login ID<\/dt>/);
+assert.match(existing, /text-designer-location-newer">Office PC 2/);
+assert.match(existing, /text-designer-location-sample">Home PC 1/);
+assert.match(existing, /text-designer-login-sample">sample-id/);
+assert.match(existing, /aria-label="More options for Newer"[^>]*aria-expanded="false"[^>]*data-testid="button-designer-details-newer"/);
+assert.match(existing, /Account active.*Pause Account.*Edit Designer.*Account paused.*Resume Account/);
+assert.doesNotMatch(existing, /Password change required|Delete Account/);
 assert.doesNotMatch(existing, /form-create-designer|button-reset-password|button-open-workspace|button-publish-yarns/);
 assert.match(views.renderYarnSharingHtml(), /button-publish-yarns/);
 assert.doesNotMatch(readFileSync(path.join(root, 'src/account/TeamWorkspace.tsx'), 'utf8'), /button-team-settings|team-settings-overlay/);
