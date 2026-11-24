@@ -29,6 +29,8 @@ software's User Admin Settings.
 
 **How to apply:** Treat the app user's plan and bills as distinct from Replit
 billing, and the PC download as distinct from online team synchronization.
+The user wants the pages first. Do not invent pricing, quota, or production
+account permissions while their business model is undecided.
 
 Do not show permanent admin/sharing or sync banners above the editor. The
 online workspace should have just one always-visible connection icon in the

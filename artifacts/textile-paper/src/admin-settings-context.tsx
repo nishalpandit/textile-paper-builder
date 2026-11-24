@@ -1,7 +1,8 @@
 import { createContext, type ReactNode } from "react";
 
-// The offline editor has no account service. Its existing Settings view receives
-// the online administrator page only from the authenticated workspace boundary.
+// Only the authenticated administrator workspace supplies these pages.
 export const AdminSettingsContext = createContext<{
+  renderProfile: () => ReactNode;
   renderDesignerPage: (onBack: () => void) => ReactNode;
+  renderBackup: () => ReactNode;
 } | null>(null);

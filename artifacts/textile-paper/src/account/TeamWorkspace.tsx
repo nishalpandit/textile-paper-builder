@@ -5,6 +5,8 @@ import { activateAccountWorkspace, accountStorage, canClaimLegacyWorkspace, getA
 import { getSharedYarnNames, getTeamContext, setSharedYarnNames, setTeamContext } from "../team-runtime";
 import { captureWorkspace, replaceWorkspace, TeamSync, teamError, type SyncView } from "../team-sync";
 import TeamSettings from "./TeamSettings";
+import AdminProfilePage from "./AdminProfilePage";
+import DailyBackupPage from "./DailyBackupPage";
 import { AdminSettingsContext } from "../admin-settings-context";
 import { WorkspaceDockContext } from "../workspace-dock";
 import { useWorkspaceConnection, WorkspaceConnectionButton } from "./WorkspaceConnection";
@@ -25,7 +27,9 @@ export default function TeamWorkspace({ identity }: { identity: TeamIdentity }) 
   };
   const context = { ...identity, workspaceId: selected.id };
   return <AdminSettingsContext.Provider value={identity.role === "admin" ? {
+    renderProfile: () => <AdminProfilePage />,
     renderDesignerPage: onBack => <TeamSettings embedded ownerId={identity.ownerId} onClose={onBack} getYarnNames={getYarnNames} onOpenWorkspace={(id, name) => setSelected({ id, name })} />,
+    renderBackup: () => <DailyBackupPage workspaceName={selected.name} />,
   } : null}><div className="team-workbench">
     <WorkspaceChoice key={`${identity.ownerId}:${selected.id}`} context={context} getYarnNames={getYarnNames}
       connection={connection} workspaceName={selected.name}

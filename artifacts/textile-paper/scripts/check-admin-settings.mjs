@@ -13,18 +13,25 @@ await build({
     contents: `
       import { renderToStaticMarkup } from 'react-dom/server';
       import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-      import Settings from './src/SalesSettingsNotice';
+      import Settings, { SettingsDetail } from './src/SalesSettingsNotice';
       import TeamSettings from './src/account/TeamSettings';
+      import DailyBackupPage from './src/account/DailyBackupPage';
       import { AdminSettingsContext } from './src/admin-settings-context';
+      export { encodeWorkspaceBackup } from './src/workspace-backup';
       const noop = () => {};
       const renderDesignerPage = onBack => <TeamSettings embedded ownerId="test-owner"
         onClose={onBack} onOpenWorkspace={noop} getYarnNames={() => []} />;
       export function renderAdminSettings() {
-        return renderToStaticMarkup(<AdminSettingsContext.Provider value={{renderDesignerPage}}>
+        return renderToStaticMarkup(<AdminSettingsContext.Provider value={{
+          renderDesignerPage, renderProfile: noop, renderBackup: noop,
+        }}>
           <Settings />
         </AdminSettingsContext.Provider>);
       }
       export const renderGuestSettings = () => renderToStaticMarkup(<Settings />);
+      export const renderDetail = page => renderToStaticMarkup(<SettingsDetail page={page} onBack={noop}>
+        {page === 'daily-backup' && <DailyBackupPage workspaceName="My workspace" />}
+      </SettingsDetail>);
       export const renderDesignerPageHtml = () => renderToStaticMarkup(
         <QueryClientProvider client={new QueryClient()}>
           {renderDesignerPage(noop)}
@@ -39,9 +46,17 @@ await build({
 const views = require(outfile);
 const settings = views.renderAdminSettings();
 assert.match(settings, /User Admin · Settings/);
-assert.match(settings, /data-testid="button-settings-create-designer"/);
+for (const page of ['profile', 'create-designer', 'create-production-account', 'plan-bills', 'storage', 'daily-backup']) {
+  assert.match(settings, new RegExp(`data-testid="button-settings-${page}"`));
+  assert.doesNotMatch(views.renderGuestSettings(), new RegExp(`data-testid="button-settings-${page}"`));
+  if (page !== 'create-designer') assert.match(views.renderDetail(page), /Back to Settings/);
+}
+assert.match(views.renderDetail('create-production-account'), /Account creation is not enabled/);
+assert.match(views.renderDetail('plan-bills'), /Billing is not connected/);
+assert.match(views.renderDetail('storage'), /Purchased.*Used.*Remaining/);
+assert.doesNotMatch(views.renderDetail('storage'), /\b\d+ ?(?:%|GB)/);
+assert.match(views.renderDetail('daily-backup'), /data-testid="button-download-daily-backup"/);
 assert.doesNotMatch(settings, /Account Settings · Designers/);
-assert.doesNotMatch(views.renderGuestSettings(), /data-testid="button-settings-create-designer"/);
 const form = views.renderDesignerPageHtml();
 assert.match(form, /team-settings-embedded/);
 assert.match(form, /User Admin · Settings · Create Designer/);
@@ -52,4 +67,33 @@ for (const field of ['name', 'id', 'password']) {
 }
 assert.doesNotMatch(form, /role="dialog"|aria-modal="true"/);
 assert.doesNotMatch(readFileSync(path.join(root, 'src/account/TeamWorkspace.tsx'), 'utf8'), /button-team-settings|team-settings-overlay/);
-console.log('PASS: existing User Admin Settings entry, admin-only Create Designer link, embedded real account form, back navigation and removed separate toolbar entry.');
+const paperDate = new Date(2026, 10, 24, 12);
+const iso = paperDate.toISOString();
+const row = { id: 'row', marker: '1', yarn: '', denier: '', rxp: '', wpm: '', card: '' };
+const sheet = {
+  blankTemplateVersion: 1, swatch: null, swatchScale: 1, swatchScaleY: 1, cellFormats: {},
+  details: Object.fromEntries('brand date designNo width warp onLoomPick designHeight totalMeters referenceWpm referenceWeight warpNote weftWastage'.split(' ').map(key => [key, ''])),
+  warpRows: [row], weftRows: [row], edgeRows: { selvedge: row, lino: row },
+};
+sheet.details.weftTotalCard = null;
+const snapshot = { version: 1, values: { 'loom-paper-designs-v1:sample': JSON.stringify({
+  version: 1, activeId: 'paper-1', documents: [{ id: 'paper-1', createdAt: iso, updatedAt: iso, sheet }],
+}) } };
+const files = [
+  { id: 'asset-a', paperId: 'paper-1', name: '../design.des', size: 4, createdAt: iso, contentType: 'application/octet-stream', previewable: false },
+  { id: 'asset-b', paperId: 'unrelated', name: 'other.des', size: 4, createdAt: iso, contentType: 'application/octet-stream', previewable: false },
+];
+const signal = new AbortController().signal;
+const { archive, filename } = await views.encodeWorkspaceBackup(snapshot, files, paperDate, async file => {
+  assert.equal(file.id, 'asset-a');
+  return new Blob(['data']);
+}, signal);
+assert.equal(filename, 'Textile-Paper-Backup-2026-11-24.zip');
+const zip = await require('jszip').loadAsync(await archive.arrayBuffer());
+assert.deepEqual(JSON.parse(await zip.file('papers.json').async('string')), snapshot);
+const manifest = JSON.parse(await zip.file('backup-info.json').async('string'));
+assert.equal(manifest.attachments.length, 1);
+assert.equal(manifest.attachments[0].path, 'attachments/1/_design.des');
+assert.equal(await zip.file(manifest.attachments[0].path).async('string'), 'data');
+await assert.rejects(() => views.encodeWorkspaceBackup(snapshot, files, paperDate, async () => new Blob(['bad']), signal), /complete attachment/);
+console.log('PASS: six admin-only Settings pages, preserved designer form, honest billing and storage states, dated ZIP with matching attachments, and download failure on incomplete files.');
