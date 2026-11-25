@@ -45,6 +45,12 @@ export function defaultYarns(): LibraryYarn[] {
   return [...filamentYarns(), ...spunYarns(), ...chenillYarns()];
 }
 
+// A saved empty catalogue is an intentional reset, not a new library.
+export function initialCompanyYarnDraft(catalogue: { revision: number; yarns: LibraryYarn[] }) {
+  const sample = catalogue.revision === 0 && catalogue.yarns.length === 0;
+  return { sample, yarns: sample ? defaultYarns() : catalogue.yarns };
+}
+
 export function chenillYarns(): LibraryYarn[] {
   return createEntries([
     [220, 'Champing'], [300, 'Champing'], [300, 'Fdy'],

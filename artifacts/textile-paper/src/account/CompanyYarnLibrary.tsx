@@ -14,6 +14,7 @@ import {
 import './account.css';
 import './company-yarn-library.css';
 import { setCompanyYarns } from '../team-runtime';
+import { initialCompanyYarnDraft } from '../default-yarns';
 
 function errMsg(e: unknown, fallback: string) {
   const d = (e as { data?: { error?: unknown } } | null)?.data;
@@ -50,7 +51,10 @@ export default function CompanyYarnLibrary({ ownerId, onSaved }: Props) {
   useEffect(() => {
     if (catalogue.data && initFor.current !== ownerId) {
       initFor.current = ownerId;
-      setDraft(toLibrary(catalogue.data)); setBaseRevision(catalogue.data.revision); setDirty(false);
+      const initial = initialCompanyYarnDraft(catalogue.data);
+      setDraft(toLibrary({ ...catalogue.data, yarns: initial.yarns }));
+      setBaseRevision(catalogue.data.revision); setDirty(initial.sample);
+      if (initial.sample) setStatus('Your original 91-yarn list is included as a sample. Review the example prices or use Reset Library, then save the company library.');
       if (catalogue.data.revision > 0) setCompanyYarns(ownerId, toLibrary(catalogue.data));
     }
   }, [catalogue.data, ownerId]);
@@ -103,9 +107,13 @@ export default function CompanyYarnLibrary({ ownerId, onSaved }: Props) {
     setConfirmReload(false); setError(null); setStatus(null);
     const r = await catalogue.refetch();
     if (r.data && !r.isError) {
-      setDraft(toLibrary(r.data)); setBaseRevision(r.data.revision); setDirty(false); setConflict(false);
+      const initial = initialCompanyYarnDraft(r.data);
+      setDraft(toLibrary({ ...r.data, yarns: initial.yarns }));
+      setBaseRevision(r.data.revision); setDirty(initial.sample); setConflict(false);
       if (r.data.revision > 0) setCompanyYarns(ownerId, toLibrary(r.data));
-      setStatus('Online library reloaded.');
+      setStatus(initial.sample
+        ? 'Sample yarn list loaded. Review the example prices or use Reset Library, then save the company library.'
+        : 'Online library reloaded.');
     } else setError(errMsg(r.error, 'The online library could not be loaded. Your draft is unchanged.'));
   }
 

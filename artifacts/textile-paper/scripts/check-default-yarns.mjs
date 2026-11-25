@@ -11,11 +11,20 @@ await Promise.all([
   build({ entryPoints: [path.join(root, 'src/default-yarns.ts')], outfile: catalogueOut, bundle: true, platform: 'node', format: 'cjs' }),
   build({ entryPoints: [path.join(root, 'src/yarn-library-store.ts')], outfile: storeOut, bundle: true, platform: 'node', format: 'cjs', external: ['react'] }),
 ]);
-const { defaultYarns, spunYarns, chenillYarns, mergeDefaultYarns, defaultYarnsSeedKey, spunYarnsSeedKey, chenillYarnsSeedKey } = require(catalogueOut);
+const { defaultYarns, initialCompanyYarnDraft, spunYarns, chenillYarns, mergeDefaultYarns, defaultYarnsSeedKey, spunYarnsSeedKey, chenillYarnsSeedKey } = require(catalogueOut);
 const { parseYarnLibrary, loadLibrary, yarnLibraryStorageKey, totalYarnRate, formatYarnName } = require(storeOut);
 const catalogue = defaultYarns();
 assert.equal(catalogue.length, 91);
 assert.equal(new Set(catalogue.map(yarn => `${yarn.denier}:${yarn.name}`)).size, 91);
+assert.deepEqual(initialCompanyYarnDraft({ revision: 0, yarns: [] }), { sample: true, yarns: catalogue },
+  'New company libraries show the original list as editable samples');
+assert.deepEqual(initialCompanyYarnDraft({ revision: 1, yarns: [] }), { sample: false, yarns: [] },
+  'Saved Reset Library must stay empty when reopened');
+const customCompany = [{ id: 'custom', name: 'Own Yarn', denier: 50, rate: 299, gstPercent: 5 }];
+assert.deepEqual(initialCompanyYarnDraft({ revision: 4, yarns: customCompany }), { sample: false, yarns: customCompany },
+  'Existing company names and prices must not be replaced or supplemented');
+assert.deepEqual(initialCompanyYarnDraft({ revision: 0, yarns: customCompany }), { sample: false, yarns: customCompany },
+  'Even an unexpected nonempty first revision must be preserved');
 assert.deepEqual(chenillYarns().map(({ denier, name }) => [denier, name]), [
   [220, 'Champing'], [300, 'Champing'], [300, 'Fdy'],
   [2572, '3.5nm Chenill'], [2572, '3.5nm Big Pile Chenill'],

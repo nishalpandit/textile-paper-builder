@@ -21,6 +21,12 @@ account creation belongs after Create Designer inside User Admin Settings.
 **How to apply:** Keep company account management distinct from the employee's
 assigned work area and preserve separate number sequences for staff roles.
 
+Keep the user's original yarn list as sample content for a new company library.
+Users may remove it with Reset Library; do not restore samples after a saved
+reset or replace a company's existing yarns.
+
+**Why:** The user asked to keep the old list as a sample and let users reset it.
+
 Designers must see only the Designer work button, never User Admin or
 other role buttons (not even disabled). Company admins retain all workspaces.
 
