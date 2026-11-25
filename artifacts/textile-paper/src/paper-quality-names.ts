@@ -3,6 +3,13 @@ export type PaperQualityNames = Record<number, string>;
 type NameStorage = Pick<Storage, 'getItem' | 'setItem'>;
 export const paperQualityNamesKey = 'loom-paper-quality-names-v1';
 
+export function matchingQualityNames(names: PaperQualityNames): PaperQualityNames {
+  return Object.fromEntries(Array.from({ length: 12 }, (_, i) => {
+    const count = i + 1;
+    return [count, names[count] ?? `M${count}`];
+  }));
+}
+
 function validNames(value: unknown): PaperQualityNames {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
   return Object.fromEntries(Object.entries(value).filter(([key, name]) =>

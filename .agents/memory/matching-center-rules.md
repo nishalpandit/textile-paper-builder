@@ -18,6 +18,8 @@ all totals/metres/weight. The user subsequently requested removing Insert Image
 permanently from Matching and ending its paper just below the chart, including
 the 12-Weft chart, rather than retaining a full-height image sheet. Designer's
 image area and page size must remain unchanged.
+Matching's editable Quality Names default to M1–M12 according to Weft count.
+Preserve user-edited names and do not apply these defaults to Designer.
 
 **Why:** The user clarified that Denier must stay after initially selecting
 the Yarn-only option. Do not apply these removals to Designer papers.

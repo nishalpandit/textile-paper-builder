@@ -8,21 +8,32 @@ await build({ stdin: { contents: `
   export * from './src/matching/paper-workspace-storage';
   export * from './src/workspace-beams';
   export * from './src/workspace-tabs';
+  export * from './src/paper-quality-names';
 `, resolveDir: root, loader: 'ts' }, outfile, bundle: true, platform: 'node', format: 'cjs', external: ['react'] });
 const {
   createMatchingPaperStorage, matchingBeamsKey, readWorkspaceBeams, saveWorkspaceBeams,
   addWorkspaceBeam, commitWorkspaceBeamRemoval, workspaceStorageKeys, workspaceBeamsStorageKey,
+  matchingQualityNames, readPaperQualityNames, savePaperQualityNames,
 } = require(outfile);
 const values = new Map([
   ['loom-workspace-beams-v1', '{"designer":"sentinel"}'],
   ['loom-paper-designs-v1', 'designer-papers'],
   ['loom-sheet-v2', 'designer-editor'],
   ['loom-matching-center-v1', 'old-small-charts-kept'],
+  ['loom-paper-quality-names-v1', '{"1":"Designer custom name"}'],
 ]);
 const original = new Map(values);
 const memory = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value),
   removeItem: key => values.delete(key) };
 const scoped = createMatchingPaperStorage(memory);
+const defaults = matchingQualityNames({});
+assert.deepEqual(Object.values(defaults), Array.from({ length: 12 }, (_, i) => `M${i + 1}`));
+const matchingNamesKey = workspaceStorageKeys('matching-main').qualityNames;
+assert.equal(savePaperQualityNames({ ...defaults, 1: 'Silk Gold', 2: '' }, memory, matchingNamesKey), null);
+const reopenedNames = matchingQualityNames(readPaperQualityNames(memory, matchingNamesKey).names);
+assert.equal(reopenedNames[1], 'Silk Gold', 'User-edited names must survive reopening');
+assert.equal(reopenedNames[2], '', 'An explicitly cleared name stays editable and empty');
+assert.equal(reopenedNames[12], 'M12');
 const boot = readWorkspaceBeams(scoped);
 assert.equal(boot.blocked, false, 'Matching ignores corrupt or unrelated Designer metadata');
 assert.equal(boot.state.beams[0].activeTabId, 'matching-main');

@@ -27,7 +27,7 @@ import FillGuide from './FillGuide';
 import PaperDeck from './PaperDeck';
 import WorkspaceTabBar from './WorkspaceTabBar';
 import { normalizePaperChoices, readPaperChoices, savePaperChoices } from './paper-template-preferences';
-import { readPaperQualityNames, savePaperQualityNames } from './paper-quality-names';
+import { matchingQualityNames, readPaperQualityNames, savePaperQualityNames } from './paper-quality-names';
 import { legacySheetKey, needsDesignNumberEntry, usePaperWorkspace } from './paper-workspace';
 import { clearWorkspaceTabStorage, readWorkspaceTabFileOwners, workspaceStorageKeys } from './workspace-tabs';
 import { useWorkspaceBeams } from './workspace-beams';
@@ -392,7 +392,10 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
     }),
   ) : undefined, [sharedWarp, sharedHeading]);
   const [paperChoices, setPaperChoices] = useState(() => readPaperChoices(undefined, tabKeys.paperChoices));
-  const [paperQuality, setPaperQuality] = useState(() => readPaperQualityNames(undefined, tabKeys.qualityNames));
+  const [paperQuality, setPaperQuality] = useState(() => {
+    const saved = readPaperQualityNames(undefined, tabKeys.qualityNames);
+    return isMatching ? { ...saved, names: matchingQualityNames(saved.names) } : saved;
+  });
   const [resetOpen, setResetOpen] = useState(false);
   const [pasteDesignOpen, setPasteDesignOpen] = useState(false);
   const [warpAction, setWarpAction] = useState<'apply' | 'reset' | null>(null);
