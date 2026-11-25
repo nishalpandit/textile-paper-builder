@@ -32,11 +32,14 @@ const configured = { ...machine, number: 20, beamColor: '#12abef', beamYarn: 'Co
 state = updateLoomMachine(state, rowA, machine.id, configured, checkpoint);
 const current = () => state.rows.find(row => row.id === rowA).machines.find(item => item.id === machine.id);
 assert.equal(current().beamColor, '#12abef');
+assert.equal(current().number, 20, 'The display number is editable without replacing the machine');
+assert.equal(current().id, machine.id);
 let estimate = estimateProduction(current());
 assert.ok(Math.abs(estimate.metersPerHour - 15.24) < 1e-9);
 assert.ok(Math.abs(estimate.remainingRunHours - 60) < 1e-9);
 assert.equal(estimate.completionAt, '2026-11-27T22:00:00.000Z');
 for (const patch of [{ rpm: '-1' }, { efficiency: '101' }, { hoursPerDay: '25' }, { number: 1 },
+  { number: 0 }, { number: -1 }, { number: 1.5 }, { number: 1000000001 }, { number: NaN },
   { beamRemaining: '2001' }, { beamColor: 'blue' }, { pendingMeters: 'NaN' }, { status: 'stopped', stopReason: '' }]) {
   assert.throws(() => updateLoomMachine(state, rowA, machine.id, { ...current(), ...patch }));
 }
@@ -52,6 +55,11 @@ assert.equal(estimateProduction(current()).completionAt, '2026-11-27T22:30:00.00
 state = updateLoomMachine(state, rowA, machine.id, { ...current(), beamColor: '#ef1234' }, '2026-11-25T12:00:00.000Z');
 assert.equal(current().updatedAt, checkpoint, 'Changing beam color must not restart production timing');
 assert.equal(estimateProduction(current()).completionAt, '2026-11-27T22:30:00.000Z');
+const beforeRenumber = structuredClone(current());
+state = updateLoomMachine(state, rowA, machine.id, { ...current(), number: 25 }, '2026-11-25T12:01:00.000Z');
+assert.deepEqual(current(), { ...beforeRenumber, number: 25 }, 'Renumbering preserves beam, production checkpoint, machine identity and full stop history');
+const addedAfterRenumber = addLoomMachines(state, rowA, 1);
+assert.equal(addedAfterRenumber.rows.find(row => row.id === rowA).machines.at(-1).number, 26, 'Auto numbering follows the highest current machine number');
 assert.equal(estimateProduction({ ...current(), beamRemaining: '500' }).completionAt, null);
 assert.match(estimateProduction({ ...current(), beamRemaining: '500' }).warning, /beam change/);
 assert.equal(estimateProduction({ ...current(), rpm: '' }).metersPerHour, null);

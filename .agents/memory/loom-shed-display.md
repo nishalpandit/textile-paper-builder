@@ -18,6 +18,8 @@ stoppages must be reflected in the estimated completion time.
 "BEAM KA COLOR DIKHE YE DYAN RAKHNA".
 They subsequently clarified, "AMNE SAME KI MICHIN HOTI HAI USE 1 ROW KAHETE HAI".
 The user approved the Horizontal/Vertical and Side A/Side B layout.
+The user accepted this layout and clarified that the threads coming out of each
+machine must point toward the central aisle, with the beam on the outer side.
 
 **How to apply:** Preserve these requirements when Loom Shed is implemented;
 do not substitute a generic machine status color for the beam's own color.

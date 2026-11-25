@@ -97,7 +97,8 @@
 .ls-facing[data-orientation="vertical"] .ls-aisle { grid-column: 2; grid-row: 1 / -1; margin: 0 10px; border-block: 0; border-inline: 2px dashed #b2bfd6; background: repeating-linear-gradient(180deg, #e2e8f2 0 14px, #eaeef6 14px 28px); writing-mode: vertical-rl; }
 .ls-facing[data-orientation="vertical"] .ls-aisle span { position: static; padding: 8px 0; }
 .ls-facing[data-orientation="vertical"] .ls-cell { width: 172px; }
-/* Loom rotation toward aisle (illustration only) */
+/* Facing names describe the beam edge. Threads leave the opposite edge,
+   which faces the aisle; labels and machine numbers are not rotated. */
 .ls-loom-wrap { position: relative; height: 78px; display: grid; place-items: center; }
 .ls-loom-wrap > .ls-loom { width: 100%; }
 .ls-loom-wrap[data-facing="up"] > .ls-loom { transform: rotate(180deg); transform-origin: center; }

@@ -22,7 +22,7 @@ type Facing = 'down' | 'up' | 'left' | 'right';
 const sideLabel = (o: LoomOrientation, side: LoomSide) =>
   o === 'horizontal' ? (side === 'A' ? 'Side A, top line' : 'Side B, bottom line') : (side === 'A' ? 'Side A, left line' : 'Side B, right line');
 const facingFor = (o: LoomOrientation, side: LoomSide): Facing =>
-  o === 'horizontal' ? (side === 'A' ? 'down' : 'up') : (side === 'A' ? 'right' : 'left');
+  o === 'horizontal' ? (side === 'A' ? 'up' : 'down') : (side === 'A' ? 'left' : 'right');
 
 function Modal({ title, sub, small, onClose, children }: { title: string; sub?: string; small?: boolean; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -77,6 +77,7 @@ function MachineForm({ row, machine, yarnNames, readOnly, onSave, onDelete, onCl
   onSave: (draft: LoomMachine) => string | null; onDelete: () => void; onClose: () => void;
 }) {
   const [draft, setDraft] = useState<LoomMachine>(() => ({ ...machine, stops: [...machine.stops] }));
+  const [machineNumber, setMachineNumber] = useState(String(machine.number));
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof LoomMachine>(key: K, value: LoomMachine[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const est = estimateProduction(machine);
@@ -89,8 +90,13 @@ function MachineForm({ row, machine, yarnNames, readOnly, onSave, onDelete, onCl
   );
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    const number = Number(machineNumber.trim());
+    if (!/^\d+$/.test(machineNumber.trim()) || !Number.isSafeInteger(number) || number < 1 || number > 1e9) {
+      setError('Enter a whole machine number from 1 to 1000000000.');
+      return;
+    }
     if (draft.status === 'stopped' && !draft.stopReason.trim()) { setError('Enter a stop reason for a stopped machine.'); return; }
-    const err = onSave(draft);
+    const err = onSave({ ...draft, number });
     setError(err);
   };
   return (
@@ -104,6 +110,11 @@ function MachineForm({ row, machine, yarnNames, readOnly, onSave, onDelete, onCl
         </div>
         <datalist id="ls-yarn-names">{yarnNames.map((n) => <option key={n} value={n} />)}</datalist>
         <div className="ls-grid">
+          <label className="ls-field full">Machine number
+            <input value={machineNumber} inputMode="numeric" disabled={readOnly}
+              onChange={(e) => setMachineNumber(e.target.value)} data-testid="input-loom-machine-number" />
+            <span className="ls-meta">Use a unique number across all rows. Only the displayed number changes; records stay with this machine.</span>
+          </label>
           {text('beamYarn', 'Beam yarn', { list: 'ls-yarn-names' })}
           <label className="ls-field">Beam color
             <span className="ls-color-row">
