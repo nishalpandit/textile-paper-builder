@@ -1,5 +1,5 @@
 .yarn-library-head-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.yarn-library { max-width: 1100px; font-family: Cambria, Georgia, serif; color: #1d2547; }
+.yarn-library { width: 100%; max-width: none; min-width: 0; font-family: Cambria, Georgia, serif; color: #1d2547; }
 .yarn-library-price-field { flex: 1 1 130px !important; }
 .yarn-library-total { padding: 8px 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .yarn-library-price { min-width: 115px; font-variant-numeric: tabular-nums; }
