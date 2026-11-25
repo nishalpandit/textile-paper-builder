@@ -14,7 +14,10 @@ real paper workflow, including its 1–12 Weft selection and Beam/Page organizat
 Keep its saved papers independent. The user then specified these Matching-only
 changes: label the number Matching No; retain Denier and YARN, but remove R × P,
 W. P/M, CARD, the Width/On Loom Pick/Design Height area, Selvedge/Lino rows and
-all totals/metres/weight. Retain the image and remaining paper workflow.
+all totals/metres/weight. The user subsequently requested removing Insert Image
+permanently from Matching and ending its paper just below the chart, including
+the 12-Weft chart, rather than retaining a full-height image sheet. Designer's
+image area and page size must remain unchanged.
 
 **Why:** The user clarified that Denier must stay after initially selecting
 the Yarn-only option. Do not apply these removals to Designer papers.

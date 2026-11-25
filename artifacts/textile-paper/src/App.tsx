@@ -615,6 +615,7 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
     },
   };
 
+  const singlePaperExport = <SinglePaperExport matching={isMatching} sheet={sheet} costYarns={showSalesCost ? yarns : undefined} pickCharge={showSalesCost ? currentPickRate : undefined} gstPercent={showSalesCost ? currentFabricGst : undefined} rpm={activeId ? fabricPricing.rpm[activeId] : undefined} />;
   return (
     <WorkspaceZoomProvider>
     <CellFormattingProvider formats={sheet.cellFormats} onFormatsChange={(update) =>
@@ -735,7 +736,6 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
                     onChange={value => kind === 'warp' && index === 0 ? updateDetail('warp', value)
                       : updateRow(group, row.id, kind === 'weft' ? 'rowLabel' : 'marker', value)} />;
                 }} />
-              <button ref={resetTrigger} className="btn btn-quiet sheet-reset no-print" type="button" onClick={() => setResetOpen(true)} data-testid="button-reset"><RotateCcw size={14} /> Reset</button>
             </> : <>
             <FormattedTable tableId="warp" className="sheet-table" aria-label="Warp production values">
               <colgroup>{(showSalesCost ? salesPaperColumnWidths : [21.5, 8, 7.5, 9, 26.01, 7.49, 10.48, 10.02]).map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup>
@@ -855,7 +855,7 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
               {(sheet.details.referenceWpm.trim() || sheet.details.referenceWeight.trim()) && <p>Saved manual total/weight override is active. Clear it or change a Weft input to use automatic totals.</p>}
             </div>
 
-            <div className="swatch-wrap">
+            {!isMatching && <div className="swatch-wrap">
               <input
                 ref={uploadRef}
                 className="hidden-file-input"
@@ -885,9 +885,13 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
                   data-testid="button-remove-swatch"
                 ><X size={13} /></button>
               )}
-            </div>
-            <SinglePaperExport matching={isMatching} sheet={sheet} costYarns={showSalesCost ? yarns : undefined} pickCharge={showSalesCost ? currentPickRate : undefined} gstPercent={showSalesCost ? currentFabricGst : undefined} rpm={activeId ? fabricPricing.rpm[activeId] : undefined} />
+            </div>}
+            {!isMatching && singlePaperExport}
           </article>
+          {isMatching && <div className="matching-paper-actions no-print">
+            <button ref={resetTrigger} className="btn btn-quiet" type="button" onClick={() => setResetOpen(true)} data-testid="button-reset"><RotateCcw size={14} /> Reset</button>
+            {singlePaperExport}
+          </div>}
           <DesignFiles paperId={activeId} onFilesChange={recordFileOwner} onPendingPapersChange={reportPendingUploads} />
           </div>
           {showDesigner && editing && <PaperDeck {...deckProps} editing />}

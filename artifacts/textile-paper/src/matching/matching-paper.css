@@ -1,3 +1,6 @@
 .matching-paper-tables .matching-yarn-table + .matching-yarn-table { margin-top: 16px; }
 .matching-yarn-table .matching-yarn-cell { position: relative; padding-right: 14px; }
-.matching-paper .sheet-reset { position: static; margin: 8px 0; }
+.paper.matching-paper.matching-paper { min-height: 0; height: auto; padding-bottom: 12px; }
+.matching-paper-actions { display: flex; justify-content: space-between; align-items: center; width: 720px; margin: 8px auto; }
+.matching-paper-actions .single-paper-print { position: relative; inset: auto; }
+@media print { .paper.matching-paper.matching-paper { padding-bottom: 3mm !important; } }

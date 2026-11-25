@@ -75,13 +75,19 @@ export function downloadExport(blob: Blob, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+export function paperExportHeight(paper: Pick<HTMLElement, 'classList' | 'scrollHeight'>) {
+  return paper.classList?.contains('matching-paper')
+    ? Math.max(1, Math.ceil(paper.scrollHeight))
+    : Math.max(1040, paper.scrollHeight);
+}
+
 export async function renderPaperJpg(paper: HTMLElement) {
   await document.fonts.ready;
   await Promise.all(Array.from(paper.querySelectorAll('img')).map(image => image.decode()));
   const { toJpeg } = await import('html-to-image');
   return toJpeg(paper, {
     quality: 0.98, pixelRatio: 2, backgroundColor: '#ffffff',
-    width: 720, height: Math.max(1040, paper.scrollHeight),
+    width: 720, height: paperExportHeight(paper),
     style: { zoom: '1', transform: 'none', margin: '0', boxShadow: 'none' },
     skipFonts: true,
   });

@@ -110,11 +110,18 @@ export default function BulkPaperExport({ designs, beamName, pageName, compact =
         } else if (zip) {
           zip.file(`${plan.beam}/${plan.page}/${item.name}`, blob);
         } else if (pdf) {
-          if (index) pdf.addPage();
           const size = pdf.getImageProperties(jpg);
-          const scale = Math.min(210 / size.width, 297 / size.height);
-          const width = size.width * scale, height = size.height * scale;
-          pdf.addImage(jpg, 'JPEG', (210 - width) / 2, (297 - height) / 2, width, height);
+          if (matching) {
+            const height = 210 * size.height / size.width;
+            if (index === 0) pdf.deletePage(1);
+            pdf.addPage([210, height], height < 210 ? 'landscape' : 'portrait');
+            pdf.addImage(jpg, 'JPEG', 0, 0, 210, height);
+          } else {
+            if (index) pdf.addPage();
+            const scale = Math.min(210 / size.width, 297 / size.height);
+            const width = size.width * scale, height = size.height * scale;
+            pdf.addImage(jpg, 'JPEG', (210 - width) / 2, (297 - height) / 2, width, height);
+          }
         } else if (printDocument) {
           const section = printDocument.createElement('section');
           const image = printDocument.createElement('img');

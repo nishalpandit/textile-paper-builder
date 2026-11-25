@@ -1,4 +1,5 @@
 import type { SavedSheet, YarnRow } from './sheet-types';
+import { useEffect, useRef, useState } from 'react';
 import { calculateWeft, calculateAveragePick } from './weft-calculations';
 import { calculateWarpCard } from './warp-calculations';
 import type { LibraryYarn } from './yarn-library-store';
@@ -19,6 +20,17 @@ export default function PaperThumbnail({ weftCount, sheet, fullSize = false, cos
   const details = sheet?.details;
   const warp = sheet?.warpRows ?? [blankRow(0)];
   const weft = sheet?.weftRows ?? Array.from({ length: weftCount }, (_, index) => blankRow(index));
+  const pageRef = useRef<HTMLElement>(null);
+  const [compactHeight, setCompactHeight] = useState(() => Math.ceil(110 + 23 * (warp.length + weft.length + 1)));
+  useEffect(() => {
+    const page = pageRef.current;
+    if (!matching || fullSize || !page) return;
+    const measure = () => { if (page.offsetHeight > 0) setCompactHeight(Math.ceil(page.offsetHeight)); };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(page);
+    return () => observer.disconnect();
+  }, [matching, fullSize]);
   const results = weft.map(row => calculateWeft(row, { designHeight: details?.designHeight ?? '', width: details?.width ?? '', weftWastage: details?.weftWastage ?? '10' }));
   const totalCard = details?.weftTotalCard ?? String(weft.reduce((sum, row) => sum + number(row.card), 0));
   const pick = calculateAveragePick(totalCard, details?.designHeight ?? '');
@@ -38,7 +50,7 @@ export default function PaperThumbnail({ weftCount, sheet, fullSize = false, cos
   </>;
 
   const content = (
-        <article className={`paper pd-preview-page${costYarns ? ' sales-cost-paper' : ''}`}>
+        <article ref={pageRef} className={`paper pd-preview-page${matching ? ' matching-paper' : ''}${costYarns ? ' sales-cost-paper' : ''}`}>
           <div className="pd-preview-brand">{details?.brand}</div>
           <div className="paper-date"><span className="pd-preview-date">{details?.date}</span></div>
           <div className="paper-design">
@@ -89,17 +101,17 @@ export default function PaperThumbnail({ weftCount, sheet, fullSize = false, cos
           {costYarns && sheet && <SalesTotalCost sheet={sheet} yarns={costYarns} />}
           </div>
           </>}
-          <div className="swatch-wrap">
+          {!matching && <div className="swatch-wrap">
             <div className={`pd-preview-swatch${sheet?.swatch ? ' has-image' : ''}`}>
               {sheet?.swatch ? <img src={sheet.swatch} alt="" loading={fullSize ? 'eager' : 'lazy'} style={{ transform: `scale(${sheet.swatchScale / 100}, ${sheet.swatchScaleY / 100})` }} />
                 : <span>INSERT IMAGE<br />PNG/JPG/BMP</span>}
             </div>
-          </div>
+          </div>}
         </article>
   );
   return fullSize ? content : (
-    <svg className="pd-paper-preview" viewBox="0 0 720 1040" aria-hidden="true" focusable="false">
-      <foreignObject width="720" height="1040">{content}</foreignObject>
+    <svg className="pd-paper-preview" viewBox={`0 0 720 ${matching ? compactHeight : 1040}`} aria-hidden="true" focusable="false">
+      <foreignObject width="720" height={matching ? compactHeight : 1040}>{content}</foreignObject>
     </svg>
   );
 }
