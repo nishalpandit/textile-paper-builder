@@ -21,6 +21,8 @@ export * from './desktopSession';
 export * from './getYarnStock200';
 export * from './healthStatus';
 export * from './listYarnPurchaseHistory200';
+export * from './loomShedCloudCopy';
+export * from './loomShedCloudUpdate';
 export * from './mainAccount';
 export * from './teamDesigner';
 export * from './teamFile';

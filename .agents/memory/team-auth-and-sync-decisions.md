@@ -26,6 +26,26 @@ side can have changes that have not yet reached the other computer.
 **How to apply:** Keep explicit conflict handling and version recovery when
 changing synchronization, including account switches and interrupted uploads.
 
+Company Loom Shed synchronization is separate from designer-paper sharing.
+Keep it company-private and administrator-authorized; extending online sync
+does not give designers access to machine layouts or other admin workspaces.
+
+**Why:** The user wants the same Loom Shed on their office and other PCs, while
+their role rule remains that each worker sees only their own work area.
+
+**How to apply:** Do not put machine data into the designer-paper sharing
+whitelist merely to reuse that sync mechanism.
+
+A missing local document is not an intentional deletion. Also, an online copy
+older than the PC last received must not silently replace the PC's work.
+
+**Why:** The installed app is the main offline-capable product. A new PC,
+cleared browser cache or reset online history must not erase office machines.
+
+**How to apply:** Distinguish missing data from an explicitly saved empty
+document; keep recovery copies and require an explicit choice on uncertain
+histories rather than treating an empty or older copy as authoritative.
+
 Validate empty workspaces and unsaved drafts separately from populated, saved
 papers, including an idle period after recovery.
 

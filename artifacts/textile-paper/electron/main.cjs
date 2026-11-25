@@ -78,6 +78,10 @@ app.on('second-instance', () => {
 if (hasLock) app.whenReady().then(() => {
   app.setAppUserModelId('com.textilepaper.builder');
   ipcMain.handle('account:state', event => verifiedCaller(event) ? accounts.publicState() : null);
+  ipcMain.handle('loom-shed:sync', async (event, method, data) => {
+    if (!verifiedCaller(event) || !currentWindow.webContents.getURL().endsWith('/index.html')) return { error: 'Open your signed-in workspace.', status: 403 };
+    return accounts.loomShedRequest(method, data);
+  });
   ipcMain.handle('account:signin', async (event, mode) => {
     if (!verifiedCaller(event) || !currentWindow.webContents.getURL().endsWith('/sign-in.html')) return { error: 'Invalid sign-in request.' };
     try { await accounts.startLogin(mode, showEditor, notify); return { ok: true }; }

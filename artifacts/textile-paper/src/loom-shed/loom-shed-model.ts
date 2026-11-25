@@ -200,6 +200,7 @@ export function saveLoomShed(state: LoomShedState, storage: StorageAccess = acco
     const raw = JSON.stringify(state);
     parseLoomShed(raw);
     storage.setItem(loomShedKey, raw);
+    if (storage === accountStorage && typeof window !== 'undefined') window.dispatchEvent(new Event('loom-shed-local-saved'));
     return null;
   } catch (error) {
     return `Loom Shed could not be saved. ${error instanceof Error ? error.message : 'Browser storage is unavailable.'} Your previous saved layout was kept.`;

@@ -52,6 +52,17 @@ export function activateAccountWorkspace(userId: string) {
 
 export function useNativeWorkspace() { activePrefix = ""; }
 
+// A pending request must never switch to another account's storage after logout.
+export function bindAccountStorage() {
+  const prefix = activePrefix;
+  return {
+    scope: prefix || "legacy",
+    isCurrent: () => activePrefix === prefix,
+    getItem: (key: string) => nativeStorage().getItem(`${prefix}${key}`),
+    setItem: (key: string, value: string) => nativeStorage().setItem(`${prefix}${key}`, value),
+  };
+}
+
 export function readAccountWorkspaceValue(userId: string, key: string) {
   const choice = getAccountWorkspaceChoice(userId);
   if (!choice) return null;

@@ -38,6 +38,8 @@ import type {
   GetYarnStock200,
   HealthStatus,
   ListYarnPurchaseHistory200,
+  LoomShedCloudCopy,
+  LoomShedCloudUpdate,
   MainAccount,
   TeamDesigner,
   TeamFile,
@@ -79,6 +81,360 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetCompanyLoomShedUrl = () => {
+
+
+
+
+  return `/api/team/loom-shed`
+}
+
+export const getCompanyLoomShed = async ( options?: Parameters<typeof customFetch>[1]): Promise<LoomShedCloudCopy> => {
+
+  return customFetch<LoomShedCloudCopy>(getGetCompanyLoomShedUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCompanyLoomShedQueryKey = () => {
+    return [
+    `/api/team/loom-shed`
+    ] as const;
+    }
+
+
+export const getGetCompanyLoomShedQueryOptions = <TData = Awaited<ReturnType<typeof getCompanyLoomShed>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyLoomShed>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCompanyLoomShedQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCompanyLoomShed>>> = ({ signal }) => getCompanyLoomShed({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCompanyLoomShed>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCompanyLoomShedQueryResult = NonNullable<Awaited<ReturnType<typeof getCompanyLoomShed>>>
+export type GetCompanyLoomShedQueryError = ErrorType<void>
+
+
+export function useGetCompanyLoomShed<TData = Awaited<ReturnType<typeof getCompanyLoomShed>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyLoomShed>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCompanyLoomShed>>,
+          TError,
+          Awaited<ReturnType<typeof getCompanyLoomShed>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCompanyLoomShed<TData = Awaited<ReturnType<typeof getCompanyLoomShed>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyLoomShed>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCompanyLoomShed>>,
+          TError,
+          Awaited<ReturnType<typeof getCompanyLoomShed>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCompanyLoomShed<TData = Awaited<ReturnType<typeof getCompanyLoomShed>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyLoomShed>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetCompanyLoomShed<TData = Awaited<ReturnType<typeof getCompanyLoomShed>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyLoomShed>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCompanyLoomShedQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveCompanyLoomShedUrl = () => {
+
+
+
+
+  return `/api/team/loom-shed`
+}
+
+export const saveCompanyLoomShed = async (loomShedCloudUpdate: LoomShedCloudUpdate, options?: Parameters<typeof customFetch>[1]): Promise<LoomShedCloudCopy> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<LoomShedCloudCopy>(getSaveCompanyLoomShedUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(loomShedCloudUpdate)
+  }
+);}
+
+
+
+
+
+export const getSaveCompanyLoomShedMutationKey = () => ['saveCompanyLoomShed'] as const;
+
+export const getSaveCompanyLoomShedMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveCompanyLoomShed>>, TError,SaveCompanyLoomShedMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveCompanyLoomShed>>, TError,SaveCompanyLoomShedMutationVariables, TContext> => {
+
+const mutationKey = getSaveCompanyLoomShedMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveCompanyLoomShed>>, SaveCompanyLoomShedMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveCompanyLoomShed(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveCompanyLoomShedMutationResult = NonNullable<Awaited<ReturnType<typeof saveCompanyLoomShed>>>
+    export type SaveCompanyLoomShedMutationBody = BodyType<LoomShedCloudUpdate>
+    export type SaveCompanyLoomShedMutationError = ErrorType<void>
+    export type SaveCompanyLoomShedMutationVariables = {data: BodyType<LoomShedCloudUpdate>}
+
+    export const useSaveCompanyLoomShed = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveCompanyLoomShed>>, TError,SaveCompanyLoomShedMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveCompanyLoomShed>>,
+        TError,
+        SaveCompanyLoomShedMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveCompanyLoomShedMutationOptions(options), queryClient);
+    }
+
+export const getGetDesktopLoomShedUrl = () => {
+
+
+
+
+  return `/api/desktop/loom-shed`
+}
+
+export const getDesktopLoomShed = async ( options?: Parameters<typeof customFetch>[1]): Promise<LoomShedCloudCopy> => {
+
+  return customFetch<LoomShedCloudCopy>(getGetDesktopLoomShedUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDesktopLoomShedQueryKey = () => {
+    return [
+    `/api/desktop/loom-shed`
+    ] as const;
+    }
+
+
+export const getGetDesktopLoomShedQueryOptions = <TData = Awaited<ReturnType<typeof getDesktopLoomShed>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDesktopLoomShed>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDesktopLoomShedQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDesktopLoomShed>>> = ({ signal }) => getDesktopLoomShed({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDesktopLoomShed>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDesktopLoomShedQueryResult = NonNullable<Awaited<ReturnType<typeof getDesktopLoomShed>>>
+export type GetDesktopLoomShedQueryError = ErrorType<void>
+
+
+export function useGetDesktopLoomShed<TData = Awaited<ReturnType<typeof getDesktopLoomShed>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDesktopLoomShed>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDesktopLoomShed>>,
+          TError,
+          Awaited<ReturnType<typeof getDesktopLoomShed>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDesktopLoomShed<TData = Awaited<ReturnType<typeof getDesktopLoomShed>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDesktopLoomShed>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDesktopLoomShed>>,
+          TError,
+          Awaited<ReturnType<typeof getDesktopLoomShed>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDesktopLoomShed<TData = Awaited<ReturnType<typeof getDesktopLoomShed>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDesktopLoomShed>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetDesktopLoomShed<TData = Awaited<ReturnType<typeof getDesktopLoomShed>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDesktopLoomShed>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetDesktopLoomShedQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveDesktopLoomShedUrl = () => {
+
+
+
+
+  return `/api/desktop/loom-shed`
+}
+
+export const saveDesktopLoomShed = async (loomShedCloudUpdate: LoomShedCloudUpdate, options?: Parameters<typeof customFetch>[1]): Promise<LoomShedCloudCopy> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<LoomShedCloudCopy>(getSaveDesktopLoomShedUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(loomShedCloudUpdate)
+  }
+);}
+
+
+
+
+
+export const getSaveDesktopLoomShedMutationKey = () => ['saveDesktopLoomShed'] as const;
+
+export const getSaveDesktopLoomShedMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveDesktopLoomShed>>, TError,SaveDesktopLoomShedMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveDesktopLoomShed>>, TError,SaveDesktopLoomShedMutationVariables, TContext> => {
+
+const mutationKey = getSaveDesktopLoomShedMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveDesktopLoomShed>>, SaveDesktopLoomShedMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveDesktopLoomShed(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveDesktopLoomShedMutationResult = NonNullable<Awaited<ReturnType<typeof saveDesktopLoomShed>>>
+    export type SaveDesktopLoomShedMutationBody = BodyType<LoomShedCloudUpdate>
+    export type SaveDesktopLoomShedMutationError = ErrorType<void>
+    export type SaveDesktopLoomShedMutationVariables = {data: BodyType<LoomShedCloudUpdate>}
+
+    export const useSaveDesktopLoomShed = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveDesktopLoomShed>>, TError,SaveDesktopLoomShedMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveDesktopLoomShed>>,
+        TError,
+        SaveDesktopLoomShedMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveDesktopLoomShedMutationOptions(options), queryClient);
+    }
 
 export const getGetTeamIdentityUrl = () => {
 

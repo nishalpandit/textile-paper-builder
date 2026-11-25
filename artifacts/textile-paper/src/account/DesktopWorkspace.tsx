@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useNativeWorkspace } from "../account-storage";
+import LoomSyncProvider from "../loom-shed/LoomSyncProvider";
 
 type DesktopAccountState = {
   user: { id: string; name: string; email: string } | null;
@@ -9,6 +10,10 @@ declare global {
   interface Window {
     textileAccount?: {
       getState: () => Promise<DesktopAccountState>;
+      loomShedSync: (method: "GET" | "PUT", data?: { content: string; expectedRevision: number }) => Promise<{
+        copy?: { revision: number; content: string | null; updatedAt: string | null };
+        error?: string; status?: number; code?: string;
+      }>;
       signOut: () => Promise<void>;
       signIn: (mode: "signup" | "login") => Promise<{ error?: string }>;
       onChange: (callback: () => void) => () => void;
@@ -32,6 +37,6 @@ export default function DesktopWorkspace() {
       <span>{state.user.name} · {state.user.email} · Papers are saved on this computer only</span>
       <button onClick={() => window.textileAccount?.signOut()}>Sign out</button>
     </div>
-    <Suspense fallback={<p role="status">Opening your papers…</p>}><Editor /></Suspense>
+    <LoomSyncProvider ownerId={state.user.id}><Suspense fallback={<p role="status">Opening your papers…</p>}><Editor /></Suspense></LoomSyncProvider>
   </>;
 }

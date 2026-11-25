@@ -5,6 +5,25 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface LoomShedCloudCopy {
+  /** @minimum 0 */
+  revision: number;
+  /** @nullable */
+  content: string | null;
+  /** @nullable */
+  updatedAt: string | null;
+}
+
+export interface LoomShedCloudUpdate {
+  /** @minimum 0 */
+  expectedRevision: number;
+  /**
+     * @minLength 1
+     * @maxLength 4000000
+     */
+  content: string;
+}
+
 export type TeamIdentityRole = typeof TeamIdentityRole[keyof typeof TeamIdentityRole];
 
 

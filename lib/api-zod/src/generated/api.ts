@@ -8,6 +8,72 @@
 import * as zod from 'zod';
 
 
+export const getCompanyLoomShedResponseRevisionMin = 0;
+
+
+
+export const GetCompanyLoomShedResponse = zod.object({
+  "revision": zod.number().int().min(getCompanyLoomShedResponseRevisionMin),
+  "content": zod.string().nullable(),
+  "updatedAt": zod.string().nullable()
+})
+
+
+export const saveCompanyLoomShedBodyExpectedRevisionMin = 0;
+
+export const saveCompanyLoomShedBodyContentMax = 4000000;
+
+
+
+export const SaveCompanyLoomShedBody = zod.object({
+  "expectedRevision": zod.number().int().min(saveCompanyLoomShedBodyExpectedRevisionMin),
+  "content": zod.string().min(1).max(saveCompanyLoomShedBodyContentMax)
+})
+
+export const saveCompanyLoomShedResponseRevisionMin = 0;
+
+
+
+export const SaveCompanyLoomShedResponse = zod.object({
+  "revision": zod.number().int().min(saveCompanyLoomShedResponseRevisionMin),
+  "content": zod.string().nullable(),
+  "updatedAt": zod.string().nullable()
+})
+
+
+export const getDesktopLoomShedResponseRevisionMin = 0;
+
+
+
+export const GetDesktopLoomShedResponse = zod.object({
+  "revision": zod.number().int().min(getDesktopLoomShedResponseRevisionMin),
+  "content": zod.string().nullable(),
+  "updatedAt": zod.string().nullable()
+})
+
+
+export const saveDesktopLoomShedBodyExpectedRevisionMin = 0;
+
+export const saveDesktopLoomShedBodyContentMax = 4000000;
+
+
+
+export const SaveDesktopLoomShedBody = zod.object({
+  "expectedRevision": zod.number().int().min(saveDesktopLoomShedBodyExpectedRevisionMin),
+  "content": zod.string().min(1).max(saveDesktopLoomShedBodyContentMax)
+})
+
+export const saveDesktopLoomShedResponseRevisionMin = 0;
+
+
+
+export const SaveDesktopLoomShedResponse = zod.object({
+  "revision": zod.number().int().min(saveDesktopLoomShedResponseRevisionMin),
+  "content": zod.string().nullable(),
+  "updatedAt": zod.string().nullable()
+})
+
+
 export const GetTeamIdentityResponse = zod.object({
   "id": zod.string(),
   "ownerId": zod.string(),

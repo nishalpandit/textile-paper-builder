@@ -13,6 +13,60 @@ tags:
   - name: account
     description: Main account and Windows sign-in operations
 paths:
+  /team/loom-shed:
+    get:
+      operationId: getCompanyLoomShed
+      responses:
+        "200":
+          description: This administrator's company Loom Shed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LoomShedCloudCopy" }
+        "401": { description: Sign-in required }
+        "403": { description: Administrator required }
+    put:
+      operationId: saveCompanyLoomShed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoomShedCloudUpdate" }
+      responses:
+        "200":
+          description: Saved without discarding previous versions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LoomShedCloudCopy" }
+        "400": { description: Invalid layout }
+        "401": { description: Sign-in required }
+        "403": { description: Administrator required }
+        "409": { description: Another computer saved a newer revision }
+  /desktop/loom-shed:
+    get:
+      operationId: getDesktopLoomShed
+      responses:
+        "200":
+          description: Company Loom Shed verified with the native desktop proof
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LoomShedCloudCopy" }
+        "401": { description: Desktop sign-in required }
+    put:
+      operationId: saveDesktopLoomShed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoomShedCloudUpdate" }
+      responses:
+        "200":
+          description: Saved without discarding previous versions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LoomShedCloudCopy" }
+        "400": { description: Invalid layout }
+        "401": { description: Desktop sign-in required }
+        "409": { description: Another computer saved a newer revision }
   /team/identity:
     get:
       operationId: getTeamIdentity
@@ -455,6 +509,19 @@ components:
       type: http
       scheme: bearer
   schemas:
+    LoomShedCloudCopy:
+      type: object
+      required: [revision, content, updatedAt]
+      properties:
+        revision: { type: integer, minimum: 0 }
+        content: { type: ["string", "null"] }
+        updatedAt: { type: ["string", "null"] }
+    LoomShedCloudUpdate:
+      type: object
+      required: [expectedRevision, content]
+      properties:
+        expectedRevision: { type: integer, minimum: 0 }
+        content: { type: string, minLength: 1, maxLength: 4000000 }
     TeamIdentity:
       type: object
       required: [id, ownerId, workspaceId, name, role]

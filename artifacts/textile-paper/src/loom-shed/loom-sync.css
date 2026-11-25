@@ -1,0 +1,22 @@
+.lsy { position: relative; }
+.lsy-trigger { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 1px solid #c6d3e6; border-radius: 30px; background: #f2f6fc; color: #3a5277; font: 12px Cambria, Georgia, serif; }
+.lsy-trigger:hover { background: #e8effa; }
+.lsy-trigger:focus-visible { outline: 2px solid #27afe7; outline-offset: 2px; }
+.lsy-dot { width: 7px; height: 7px; border-radius: 50%; background: #8a96ab; }
+.lsy-trigger[data-status="synced"] .lsy-dot { background: #3f8a6b; }
+.lsy-trigger[data-status="syncing"] .lsy-dot { background: #158ab9; }
+.lsy-trigger[data-status="paused"] .lsy-dot { background: #c98a1e; }
+.lsy-trigger[data-status="conflict"], .lsy-trigger[data-status="error"] { border-color: #e2b8b3; background: #fdf3f2; color: #7d2620; }
+.lsy-trigger[data-status="conflict"] .lsy-dot, .lsy-trigger[data-status="error"] .lsy-dot { background: #a3322a; }
+.lsy-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: min(380px, calc(100vw - 24px)); padding: 12px; border: 1px solid #c5d2e8; border-radius: 8px; background: #fbfcff; color: #20345b; box-shadow: 0 10px 26px rgba(27, 42, 78, .18); font-size: 12px; }
+.lsy-title { margin: 0 0 4px; font-size: 14px; font-weight: 700; }
+.lsy-sub { margin: 12px 0 6px; font-weight: 700; font-size: 12px; }
+.lsy-muted { margin: 0; color: #5a6780; }
+.lsy-facts { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 8px 0 10px; }
+.lsy-facts dt { color: #5a6780; }
+.lsy-facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+.lsy-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.lsy-row .ls-btn { height: 30px; padding: 0 9px; font-size: 12px; }
+.lsy-list { display: grid; gap: 6px; max-height: 220px; overflow: auto; margin: 0; padding: 0; list-style: none; }
+.lsy-list li { display: grid; gap: 5px; padding: 7px 8px; border: 1px solid #d5ddea; border-radius: 5px; background: #fff; }
+.lsy-conflict { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid #e6c79a; border-left: 4px solid #c98a1e; border-radius: 5px; background: #fdf7ec; color: #5e4313; font-size: 13px; }

@@ -14,6 +14,7 @@ import { AdminSettingsContext } from "../admin-settings-context";
 import { WorkspaceDockContext } from "../workspace-dock";
 import { useWorkspaceConnection, WorkspaceConnectionButton } from "./WorkspaceConnection";
 import "./team-workspace.css";
+import LoomSyncProvider from "../loom-shed/LoomSyncProvider";
 
 const Editor = lazy(() => import("../App"));
 const initialView: SyncView = { enabled: false, message: "Opening your workspace…", busy: false, conflict: false, revision: 0, recoveries: 0 };
@@ -177,7 +178,8 @@ function ConnectedWorkspace({ context, storageId, getYarnNames, connection, work
   </WorkspaceConnectionButton>;
   const loading = (text: string) => <><p role="status">{text}</p><StatusDock>{status}</StatusDock></>;
   if (boot) return <><div className="team-empty" role="alert">{boot}</div><StatusDock>{status}</StatusDock></>;
+  const editor = <Suspense fallback={loading("Opening your papers…")}><Editor key={editorKey} /></Suspense>;
   return <div className="team-editor">{ready ? <WorkspaceDockContext.Provider value={status}>
-    <Suspense fallback={loading("Opening your papers…")}><Editor key={editorKey} /></Suspense>
+    {context.role === "admin" && context.workspaceId === "main" ? <LoomSyncProvider ownerId={context.ownerId}>{editor}</LoomSyncProvider> : editor}
   </WorkspaceDockContext.Provider> : loading("Checking local and online copies…")}</div>;
 }

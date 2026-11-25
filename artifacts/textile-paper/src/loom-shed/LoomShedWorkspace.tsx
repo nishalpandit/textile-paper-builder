@@ -9,6 +9,8 @@ import {
   type LoomMachine, type LoomWarpColor, type LoomOrientation, type LoomRow, type LoomShedState, type LoomSide,
 } from './loom-shed-model';
 import './loom-shed.css';
+import LoomSyncControls, { LoomSyncConflict } from './LoomSyncControls';
+import { setLoomDraftOpen } from './loom-sync-context';
 
 type Dialog =
   | { kind: 'addRow' }
@@ -350,11 +352,37 @@ export default function LoomShedWorkspace({ yarnNames }: { yarnNames: string[] }
   const [addLine, setAddLine] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
+  // Tell the sync engine while a form is open so remote updates never discard typed edits.
+  const dialogOpen = dialog !== null;
+  const dialogOpenRef = useRef(dialogOpen);
+  dialogOpenRef.current = dialogOpen;
+  useEffect(() => { setLoomDraftOpen(dialogOpen); return () => setLoomDraftOpen(false); }, [dialogOpen]);
+  // Hydrate from storage after the engine applied an online copy. Read only; never re-save here.
+  // Same refresh is used for cloud updates, other windows on this PC, and after a form closes.
+  // Read only; never saves or emits dirty events. Never replaces state while a draft is open.
+  useEffect(() => {
+    if (blocked) return;
+    const refresh = () => {
+      if (dialogOpenRef.current) return;
+      const next = readLoomShed();
+      if (next.blocked || next.error) return;
+      setShed((prev) => (JSON.stringify(prev) === JSON.stringify(next.state) ? prev : next.state));
+    };
+    const onStorage = (e: StorageEvent) => { if (e.key === null || e.key === 'loom-shed-v1') refresh(); };
+    if (!dialogOpen) refresh();
+    window.addEventListener('loom-shed-cloud-applied', refresh);
+    window.addEventListener('storage', onStorage);
+    return () => { window.removeEventListener('loom-shed-cloud-applied', refresh); window.removeEventListener('storage', onStorage); };
+  }, [blocked, dialogOpen]);
   useEffect(() => { if (!flash) return; const t = setTimeout(() => setFlash(false), 1200); return () => clearTimeout(t); }, [flash]);
 
   const commit = (fn: (s: LoomShedState) => LoomShedState): string | null => {
     if (blocked) return 'Loom shed is read-only because saved data could not be read.';
     let next: LoomShedState;
+    const current = readLoomShed();
+    if (current.blocked || JSON.stringify(current.state) !== JSON.stringify(shed)) {
+      return 'Loom Shed changed in another window. Close this editor and reopen the machine before saving. Your draft has not been saved.';
+    }
     try { next = fn(shed); } catch (e) { return e instanceof Error ? e.message : 'Could not apply change.'; }
     const err = saveLoomShed(next);
     if (err) return err;
@@ -392,10 +420,12 @@ export default function LoomShedWorkspace({ yarnNames }: { yarnNames: string[] }
           <span className={`ls-save${flash ? ' is-flash' : ''}`} role="status" data-testid="status-loom-save">
             <span className="ls-save-dot" />{blocked ? 'Read-only' : savedAt ? `Saved on this computer ${savedAt.toLocaleTimeString()}` : 'Saved on this computer'}
           </span>
+          <LoomSyncControls />
           {shed.rows.length > 0 && <button type="button" className="ls-btn ls-btn-primary" disabled={blocked} onClick={() => open({ kind: 'addRow' })} data-testid="button-add-loom-row"><Plus size={14} /> Add row</button>}
         </div>
       </div>
 
+      <LoomSyncConflict />
       {blocked && <div className="ls-alert" role="alert">Saved loom shed data could not be read{loadError ? `: ${loadError}` : '.'} Nothing has been changed or overwritten. Editing is disabled until this is resolved.</div>}
       {!blocked && loadError && <div className="ls-alert" role="alert">{loadError}</div>}
       {formError && !dialog && <div className="ls-alert" role="alert">{formError}</div>}

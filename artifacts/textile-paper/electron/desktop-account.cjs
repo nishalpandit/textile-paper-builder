@@ -212,4 +212,24 @@ function leaseIsValid() {
   return Boolean(activeSession && activeSession.expiresAt > Date.now() && activeSession.offlineUntil > Date.now());
 }
 
-module.exports = { loginPage, publicState, restore, startLogin, stopPending, logout, windowPartition, leaseIsValid };
+async function loomShedRequest(method, data) {
+  if (!leaseIsValid() || !serviceUrl) return { error: 'Sign in to your main account again. Local machines remain safe.', status: 401 };
+  if (!['GET', 'PUT'].includes(method) || (method === 'PUT' && (typeof data?.content !== 'string'
+    || data.content.length > 4000000 || !Number.isSafeInteger(data.expectedRevision) || data.expectedRevision < 0))) {
+    return { error: 'Invalid Loom Shed sync request.', status: 400 };
+  }
+  try {
+    const response = await fetch(`${serviceUrl}/api/desktop/loom-shed`, {
+      method, redirect: 'error', signal: AbortSignal.timeout(15000),
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${activeSession.token}` },
+      ...(method === 'PUT' ? { body: JSON.stringify({ content: data.content, expectedRevision: data.expectedRevision }) } : {}),
+    });
+    const result = await response.json();
+    // Session credentials stay in the main process, never in the renderer.
+    return response.ok ? { copy: result } : { error: result.error || 'Loom Shed sync failed.', status: response.status, code: result.code };
+  } catch {
+    return { error: 'Cannot reach the account service. Machines are saved on this PC.', status: 0 };
+  }
+}
+
+module.exports = { loginPage, publicState, restore, startLogin, stopPending, logout, windowPartition, leaseIsValid, loomShedRequest };
