@@ -26,6 +26,10 @@ machine line within the same department.
 
 **How to apply:** Distinguish departments from their internal machine rows/lines
 in future layout work without changing the existing top-level creation option.
+The user approved a separate Add line control inside a department. Additional
+facing lines belong beside the existing line in that department's empty space,
+not below it as another department. Each internal line keeps its own aisle,
+direction and Side A/Side B machines.
 
 The business workflow tracks which designs can run on a machine, its warp beam
 yarn and meters, RPM, party production completion, and stoppage reasons. Machine

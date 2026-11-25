@@ -26,14 +26,20 @@ for (const row of state.rows) {
     ],
   });
 }
+state = m.addLoomLine(state, state.rows[1].id, 'Line 2', 1, 1, 'vertical');
 const raw = JSON.stringify(state);
 globalThis.localStorage = {
   getItem: key => key === m.loomShedKey ? raw : null,
   setItem() { throw new Error('Rendering cards must not write any saved data'); },
 };
 const html = renderToStaticMarkup(createElement(m.Workspace, { yarnNames: [] }));
-assert.equal((html.match(/data-testid="button-loom-status-/g) ?? []).length, 4);
-assert.equal((html.match(/data-testid="button-loom-history-/g) ?? []).length, 4);
+const total = state.rows.reduce((sum, row) => sum + row.machines.length, 0);
+assert.equal((html.match(/data-testid="button-loom-status-/g) ?? []).length, total);
+assert.equal((html.match(/data-testid="button-loom-history-/g) ?? []).length, total);
+assert.equal((html.match(/data-testid="loom-machine-/g) ?? []).length, total, 'Each machine renders in exactly one line');
+assert.equal((html.match(/data-testid="loom-line-/g) ?? []).length, 3, 'Two departments contain three internal machine lines');
+assert.equal((html.match(/data-testid="button-add-loom-row"/g) ?? []).length, 1, 'Original top-level Add row remains');
+assert.match(html, /Add row at the top creates a separate department/);
 assert.doesNotMatch(html, /Move machine|class="ls-move"/);
 assert.match(html, /data-orientation="horizontal"/);
 assert.match(html, /data-orientation="vertical"/);
@@ -45,6 +51,7 @@ assert.match(css, /\.ls-loom-wrap \{[^}]*grid-template-columns: minmax\(0, 1fr\)
   'Center the rotated 104px illustration in its actual 78px wrapper on both sides, not in an overflowing intrinsic grid track');
 assert.match(css, /data-side="A"\].*ls-loom-wrap \{ justify-self: end;/);
 assert.match(css, /data-side="B"\].*ls-loom-wrap \{ justify-self: start;/);
+assert.match(css, /\.ls-lines \{[^}]*display: flex;[^}]*overflow-x: auto;/, 'Machine lines share a side-by-side scroller inside their department');
 // A synthetic, read-only SSR fixture uses the real component and CSS for
 // inexpensive screenshots without accessing a signed-in user's records.
 await writeFile(`${root}.cache/loom-card-preview.html`,
