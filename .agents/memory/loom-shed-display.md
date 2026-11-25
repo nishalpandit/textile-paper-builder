@@ -4,8 +4,9 @@ description: User-defined machine layout and visible beam color requirements
 ---
 
 Loom Shed should show 3D-style machine rows/lines that the user creates to suit
-their shed, rather than a fixed full 3D factory scene. The beam's color must
-be visible.
+their shed, rather than a fixed full 3D factory scene. The user clarified that
+machines facing one another form one Row, not a single one-way machine line.
+The beam's color must be visible.
 
 The business workflow tracks which designs can run on a machine, its warp beam
 yarn and meters, RPM, party production completion, and stoppage reasons. Machine
@@ -13,6 +14,7 @@ stoppages must be reflected in the estimated completion time.
 
 **Why:** The user clarified the row/line layout and specifically said,
 "BEAM KA COLOR DIKHE YE DYAN RAKHNA".
+They subsequently clarified, "AMNE SAME KI MICHIN HOTI HAI USE 1 ROW KAHETE HAI".
 
 **How to apply:** Preserve these requirements when Loom Shed is implemented;
 do not substitute a generic machine status color for the beam's own color.
