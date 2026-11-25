@@ -9,6 +9,18 @@ software generates the sign-in ID for new designer accounts.
 Designers use their own assigned credentials, not the admin's login.
 These are user accounts inside the user's own Textile Paper Builder software.
 
+Yarn Manager accounts are created by the company admin in User Admin →
+Settings, immediately after Create Designer. Their independent sequence is
+Manager No. 1, 2, 3…; do not call it PC No. Put the Yarn Library workspace
+button directly below Designer. A yarn manager sees only Yarn Library;
+the admin sees every workspace.
+
+**Why:** The user specified the workspace placement and then clarified that
+account creation belongs after Create Designer inside User Admin Settings.
+
+**How to apply:** Keep company account management distinct from the employee's
+assigned work area and preserve separate number sequences for staff roles.
+
 Designers must see only the Designer work button, never User Admin or
 other role buttons (not even disabled). Company admins retain all workspaces.
 

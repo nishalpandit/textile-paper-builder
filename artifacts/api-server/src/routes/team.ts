@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { Router, type IRouter } from "express";
 import { getAuth } from "@clerk/express";
 import { and, eq, getTableColumns, lt } from "drizzle-orm";
-import { db, designers, designerSessions, teamLoginLimits, teams } from "@workspace/db";
+import { db, designers, designerSessions, teamLoginLimits, teams, yarnManagerSessions, teamYarnCatalogues } from "@workspace/db";
 import {
   CreateTeamDesignerBody, UpdateTeamDesignerBody, LoginDesignerBody, PublishTeamYarnNamesBody,
   GetTeamIdentityResponse, ListTeamDesignersResponse, CreateTeamDesignerResponse, UpdateTeamDesignerResponse,
@@ -17,6 +17,7 @@ import { resolveDesignerNumbers } from "../lib/designer-numbering";
 import { insertWithDesignerLoginId } from "../lib/designer-login-id";
 import { canDeleteDesigner, claimDesignerWorkspace, deleteUnusedDesigner, liveDesigner } from "../lib/designer-lifecycle";
 import cloudRouter from "./team-cloud";
+import yarnManagerRouter from "./yarn-managers";
 
 const router: IRouter = Router();
 const publicDesigner = (row: typeof designers.$inferSelect, designerNumber: number, canDelete: boolean) => ({
@@ -41,7 +42,7 @@ router.post("/team/designer-login", async (req, res): Promise<void> => {
     res.set("Retry-After", "900").status(429).json({ error: "Too many attempts. Try again in 15 minutes." }); return;
   }
   const [designer] = await db.select().from(designers).where(eq(designers.loginId, loginId));
-  const verified = await verifyDesignerPassword(input.data.password, designer?.passwordHash);
+  const verified = await verifyDesignerPassword(input.data.password, designer?.passwordHash || undefined);
   if (!designer || !verified || designer.disabled) { res.status(401).json({ error: "The ID or password is incorrect, or your admin has disabled access." }); return; }
   // Serialize login with password resets/revocations: an old password cannot
   // produce a live session after the administrator has revoked that password.
@@ -51,7 +52,10 @@ router.post("/team/designer-login", async (req, res): Promise<void> => {
     if (!current || current.disabled || current.passwordHash !== designer.passwordHash) return false;
     if (current.lifecycle === "unused") await tx.update(designers).set({ lifecycle: "in_use" }).where(eq(designers.id, current.id));
     const previous = readDesignerToken(req);
-    if (previous) await tx.delete(designerSessions).where(eq(designerSessions.tokenHash, digest(previous)));
+    if (previous) {
+      await tx.delete(designerSessions).where(eq(designerSessions.tokenHash, digest(previous)));
+      await tx.delete(yarnManagerSessions).where(eq(yarnManagerSessions.tokenHash, digest(previous)));
+    }
     await tx.insert(designerSessions).values({ tokenHash: digest(token), designerId: designer.id, expiresAt: new Date(Date.now() + sessionLifetime) });
     await tx.delete(teamLoginLimits).where(eq(teamLoginLimits.key, digest(`login:${loginId}`)));
     await tx.delete(designerSessions).where(lt(designerSessions.expiresAt, new Date()));
@@ -64,7 +68,10 @@ router.post("/team/designer-login", async (req, res): Promise<void> => {
 });
 router.post("/team/designer-logout", async (req, res): Promise<void> => {
   const token = readDesignerToken(req);
-  if (token) await db.delete(designerSessions).where(eq(designerSessions.tokenHash, digest(token)));
+  if (token) {
+    await db.delete(designerSessions).where(eq(designerSessions.tokenHash, digest(token)));
+    await db.delete(yarnManagerSessions).where(eq(yarnManagerSessions.tokenHash, digest(token)));
+  }
   setDesignerCookie(req, res, "", 0);
   res.sendStatus(204);
 });
@@ -170,7 +177,10 @@ router.get("/team/yarn-names", async (req, res): Promise<void> => {
   const identity = await requireTeam(req, res);
   if (!identity) return;
   const [team] = await db.select({ names: teams.yarnNames }).from(teams).where(eq(teams.ownerId, identity.ownerId));
-  res.json(GetTeamYarnNamesResponse.parse(team?.names ?? []));
+  const [catalogue] = await db.select().from(teamYarnCatalogues).where(eq(teamYarnCatalogues.ownerId, identity.ownerId));
+  res.json(GetTeamYarnNamesResponse.parse(catalogue?.revision
+    ? [...new Set((catalogue.yarns as { name: string }[]).map(y => y.name))]
+    : team?.names ?? []));
 });
 router.put("/team/yarn-names", async (req, res): Promise<void> => {
   const identity = await requireTeam(req, res, true);
@@ -181,6 +191,7 @@ router.put("/team/yarn-names", async (req, res): Promise<void> => {
   await db.update(teams).set({ yarnNames: names }).where(eq(teams.ownerId, identity.ownerId));
   res.json(GetTeamYarnNamesResponse.parse(names));
 });
+router.use(yarnManagerRouter);
 router.use(cloudRouter);
 router.use((error: unknown, req: import("express").Request, res: import("express").Response, _next: import("express").NextFunction) => {
   req.log.error({ errorType: error instanceof Error ? error.name : "Error" }, "Team service failed");

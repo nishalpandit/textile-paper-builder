@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { accountStorage as localStorage } from './account-storage';
 import { yarnCatalogueMigrations, mergeDefaultYarns } from './default-yarns';
-import { getSharedYarnNames, isDesignerWorkspace } from './team-runtime';
+import { getCompanyYarns, getSharedYarnNames, isDesignerWorkspace } from './team-runtime';
 
 export type YarnPricing = { rate: number | null; gstPercent: number | null; transportation?: number | null };
 export type LibraryYarn = { id: string; name: string; denier: number | null } & YarnPricing;
@@ -174,6 +174,8 @@ export function parseYarnLibrary(value: string | null): LibraryYarn[] {
 }
 
 export function loadLibrary(storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage): { yarns: LibraryYarn[]; storageError: string | null } {
+  const company = storage === localStorage ? getCompanyYarns() : null;
+  if (company) return { yarns: company, storageError: null };
   if (isDesignerWorkspace() && storage === localStorage) {
     return { yarns: getSharedYarnNames().map((name, index) => ({
       id: `shared-name-${index}`, name, denier: null, rate: null, gstPercent: null, transportation: null,
@@ -214,6 +216,7 @@ export function useYarnLibrary() {
   }, []);
 
   const commit = (yarns: LibraryYarn[]): string | null => {
+    if (getCompanyYarns()) return 'Save changes in the company Yarn Library.';
     if (isDesignerWorkspace()) return 'Only the studio admin can change shared yarn names from their own library.';
     // Do not overwrite an unreadable saved library with an empty or partial one.
     if (library.storageError) return library.storageError;

@@ -27,7 +27,7 @@ await build({
         setTeamContext(role ? { id: 'test-identity', ownerId: 'test-owner', role, workspaceId, name: 'Test' } : null);
         const result = {
           allowed: canAccessUserAdmin(),
-          html: renderToStaticMarkup(<WorkspaceNavigation activeSection={section} onDesigner={noop} onAdmin={noop} />),
+          html: renderToStaticMarkup(<WorkspaceNavigation activeSection={section} onDesigner={noop} onAdmin={noop} onYarn={noop} />),
         };
         setTeamContext(null);
         return result;
@@ -35,7 +35,7 @@ await build({
       const renderDesignerPage = () => <TeamSettings ownerId="test-owner" onOpenWorkspace={noop} />;
       export function renderAdminSettings() {
         return renderToStaticMarkup(<AdminSettingsContext.Provider value={{
-          renderDesignerPage, renderProfile: noop, renderBackup: noop, renderYarnSharing: noop,
+          renderDesignerPage, renderYarnManagerPage: noop, renderProfile: noop, renderBackup: noop, renderYarnSharing: noop,
         }}>
           <Settings />
         </AdminSettingsContext.Provider>);
@@ -70,11 +70,17 @@ const designerNavigation = views.renderRoleNavigation('designer', 'test-designer
 assert.equal(designerNavigation.allowed, false);
 assert.match(designerNavigation.html, /aria-current="page"[^>]*data-testid="nav-designer"/);
 assert.doesNotMatch(designerNavigation.html, /nav-sales|User Admin/);
+assert.doesNotMatch(designerNavigation.html, /nav-yarn-library/);
+const managerNavigation = views.renderRoleNavigation('yarn_manager', 'yarn-library');
+assert.equal(managerNavigation.allowed, false);
+assert.match(managerNavigation.html, /data-testid="nav-yarn-library"/);
+assert.doesNotMatch(managerNavigation.html, /nav-designer|nav-sales|User Admin/);
 for (const [role, workspace] of [['admin', 'main'], ['admin', 'test-designer'], [null, 'main']]) {
   const navigation = views.renderRoleNavigation(role, workspace);
   assert.equal(navigation.allowed, true);
   assert.match(navigation.html, /data-testid="nav-designer"/);
   assert.match(navigation.html, /data-testid="nav-sales"/);
+  assert.match(navigation.html, /nav-designer.*nav-yarn-library.*nav-sales/);
 }
 const appSource = readFileSync(path.join(root, 'src/App.tsx'), 'utf8');
 assert.equal((appSource.match(/const activeSection = canAccessUserAdmin\(\) \? requestedSection : 'designer'/g) ?? []).length, 2);
@@ -84,13 +90,13 @@ assert.match(settings, /User Admin · Settings/);
 assert.equal((settings.match(/data-testid="admin-settings-bar"/g) ?? []).length, 1);
 assert.match(settings, /data-testid="admin-settings-bar"[\s\S]*<\/nav>\s*<section/);
 assert.doesNotMatch(settings, /admin-settings-card|admin-settings-grid/);
-for (const page of ['profile', 'create-designer', 'create-production-account', 'plan-bills', 'storage', 'daily-backup']) {
+for (const page of ['profile', 'create-designer', 'create-yarn-manager', 'create-production-account', 'plan-bills', 'storage', 'daily-backup']) {
   assert.match(settings, new RegExp(`data-testid="button-settings-${page}"`));
   assert.doesNotMatch(views.renderGuestSettings(), new RegExp(`data-testid="button-settings-${page}"`));
   const activeBar = views.renderActiveBar(page);
   assert.equal((activeBar.match(/aria-current="page"/g) ?? []).length, 1);
   assert.match(activeBar, new RegExp(`aria-current="page" data-testid="button-settings-${page}"`));
-  if (page !== 'create-designer') assert.match(views.renderDetail(page), /Back to Settings/);
+  if (page !== 'create-designer' && page !== 'create-yarn-manager') assert.match(views.renderDetail(page), /Back to Settings/);
 }
 assert.match(views.renderDetail('create-production-account'), /Account creation is not enabled/);
 assert.match(views.renderDetail('plan-bills'), /Billing is not connected/);

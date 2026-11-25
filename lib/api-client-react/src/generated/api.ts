@@ -42,6 +42,10 @@ import type {
   TeamUploadInput,
   TeamUploadReservation,
   WorkspaceRevisionInput,
+  YarnCatalogue,
+  YarnCatalogueInput,
+  YarnManager,
+  YarnManagerDirectory,
   YarnNamesInput
 } from './api.schemas';
 
@@ -711,6 +715,593 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getOpenTeamDesignerWorkspaceMutationOptions(options), queryClient);
+    }
+
+export const getListYarnManagersUrl = () => {
+
+
+
+
+  return `/api/team/yarn-managers`
+}
+
+export const listYarnManagers = async ( options?: Parameters<typeof customFetch>[1]): Promise<YarnManagerDirectory> => {
+
+  return customFetch<YarnManagerDirectory>(getListYarnManagersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListYarnManagersQueryKey = () => {
+    return [
+    `/api/team/yarn-managers`
+    ] as const;
+    }
+
+
+export const getListYarnManagersQueryOptions = <TData = Awaited<ReturnType<typeof listYarnManagers>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listYarnManagers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListYarnManagersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listYarnManagers>>> = ({ signal }) => listYarnManagers({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listYarnManagers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListYarnManagersQueryResult = NonNullable<Awaited<ReturnType<typeof listYarnManagers>>>
+export type ListYarnManagersQueryError = ErrorType<unknown>
+
+
+export function useListYarnManagers<TData = Awaited<ReturnType<typeof listYarnManagers>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listYarnManagers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listYarnManagers>>,
+          TError,
+          Awaited<ReturnType<typeof listYarnManagers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListYarnManagers<TData = Awaited<ReturnType<typeof listYarnManagers>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listYarnManagers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listYarnManagers>>,
+          TError,
+          Awaited<ReturnType<typeof listYarnManagers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListYarnManagers<TData = Awaited<ReturnType<typeof listYarnManagers>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listYarnManagers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListYarnManagers<TData = Awaited<ReturnType<typeof listYarnManagers>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listYarnManagers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListYarnManagersQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateYarnManagerUrl = () => {
+
+
+
+
+  return `/api/team/yarn-managers`
+}
+
+export const createYarnManager = async (designerInput: DesignerInput, options?: Parameters<typeof customFetch>[1]): Promise<YarnManager> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<YarnManager>(getCreateYarnManagerUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(designerInput)
+  }
+);}
+
+
+
+
+
+export const getCreateYarnManagerMutationKey = () => ['createYarnManager'] as const;
+
+export const getCreateYarnManagerMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createYarnManager>>, TError,CreateYarnManagerMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createYarnManager>>, TError,CreateYarnManagerMutationVariables, TContext> => {
+
+const mutationKey = getCreateYarnManagerMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createYarnManager>>, CreateYarnManagerMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createYarnManager(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateYarnManagerMutationResult = NonNullable<Awaited<ReturnType<typeof createYarnManager>>>
+    export type CreateYarnManagerMutationBody = BodyType<DesignerInput>
+    export type CreateYarnManagerMutationError = ErrorType<unknown>
+    export type CreateYarnManagerMutationVariables = {data: BodyType<DesignerInput>}
+
+    export const useCreateYarnManager = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createYarnManager>>, TError,CreateYarnManagerMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createYarnManager>>,
+        TError,
+        CreateYarnManagerMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateYarnManagerMutationOptions(options), queryClient);
+    }
+
+export const getUpdateYarnManagerUrl = (managerId: string,) => {
+
+
+
+
+  return `/api/team/yarn-managers/${managerId}`
+}
+
+export const updateYarnManager = async (managerId: string,
+    designerUpdate: DesignerUpdate, options?: Parameters<typeof customFetch>[1]): Promise<YarnManager> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<YarnManager>(getUpdateYarnManagerUrl(managerId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(designerUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateYarnManagerMutationKey = () => ['updateYarnManager'] as const;
+
+export const getUpdateYarnManagerMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateYarnManager>>, TError,UpdateYarnManagerMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateYarnManager>>, TError,UpdateYarnManagerMutationVariables, TContext> => {
+
+const mutationKey = getUpdateYarnManagerMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateYarnManager>>, UpdateYarnManagerMutationVariables> = (props) => {
+          const {managerId,data} = props ?? {};
+
+          return  updateYarnManager(managerId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateYarnManagerMutationResult = NonNullable<Awaited<ReturnType<typeof updateYarnManager>>>
+    export type UpdateYarnManagerMutationBody = BodyType<DesignerUpdate>
+    export type UpdateYarnManagerMutationError = ErrorType<unknown>
+    export type UpdateYarnManagerMutationVariables = {managerId: string;data: BodyType<DesignerUpdate>}
+
+    export const useUpdateYarnManager = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateYarnManager>>, TError,UpdateYarnManagerMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateYarnManager>>,
+        TError,
+        UpdateYarnManagerMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateYarnManagerMutationOptions(options), queryClient);
+    }
+
+export const getDeleteYarnManagerUrl = (managerId: string,) => {
+
+
+
+
+  return `/api/team/yarn-managers/${managerId}`
+}
+
+export const deleteYarnManager = async (managerId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteYarnManagerUrl(managerId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteYarnManagerMutationKey = () => ['deleteYarnManager'] as const;
+
+export const getDeleteYarnManagerMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteYarnManager>>, TError,DeleteYarnManagerMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteYarnManager>>, TError,DeleteYarnManagerMutationVariables, TContext> => {
+
+const mutationKey = getDeleteYarnManagerMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteYarnManager>>, DeleteYarnManagerMutationVariables> = (props) => {
+          const {managerId} = props ?? {};
+
+          return  deleteYarnManager(managerId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteYarnManagerMutationResult = NonNullable<Awaited<ReturnType<typeof deleteYarnManager>>>
+
+    export type DeleteYarnManagerMutationError = ErrorType<void>
+    export type DeleteYarnManagerMutationVariables = {managerId: string}
+
+    export const useDeleteYarnManager = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteYarnManager>>, TError,DeleteYarnManagerMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteYarnManager>>,
+        TError,
+        DeleteYarnManagerMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteYarnManagerMutationOptions(options), queryClient);
+    }
+
+export const getLoginYarnManagerUrl = () => {
+
+
+
+
+  return `/api/team/yarn-manager-login`
+}
+
+export const loginYarnManager = async (designerCredentials: DesignerCredentials, options?: Parameters<typeof customFetch>[1]): Promise<TeamIdentity> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<TeamIdentity>(getLoginYarnManagerUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(designerCredentials)
+  }
+);}
+
+
+
+
+
+export const getLoginYarnManagerMutationKey = () => ['loginYarnManager'] as const;
+
+export const getLoginYarnManagerMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loginYarnManager>>, TError,LoginYarnManagerMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof loginYarnManager>>, TError,LoginYarnManagerMutationVariables, TContext> => {
+
+const mutationKey = getLoginYarnManagerMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof loginYarnManager>>, LoginYarnManagerMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  loginYarnManager(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LoginYarnManagerMutationResult = NonNullable<Awaited<ReturnType<typeof loginYarnManager>>>
+    export type LoginYarnManagerMutationBody = BodyType<DesignerCredentials>
+    export type LoginYarnManagerMutationError = ErrorType<unknown>
+    export type LoginYarnManagerMutationVariables = {data: BodyType<DesignerCredentials>}
+
+    export const useLoginYarnManager = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loginYarnManager>>, TError,LoginYarnManagerMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof loginYarnManager>>,
+        TError,
+        LoginYarnManagerMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLoginYarnManagerMutationOptions(options), queryClient);
+    }
+
+export const getGetYarnCatalogueUrl = () => {
+
+
+
+
+  return `/api/team/yarn-catalogue`
+}
+
+export const getYarnCatalogue = async ( options?: Parameters<typeof customFetch>[1]): Promise<YarnCatalogue> => {
+
+  return customFetch<YarnCatalogue>(getGetYarnCatalogueUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetYarnCatalogueQueryKey = () => {
+    return [
+    `/api/team/yarn-catalogue`
+    ] as const;
+    }
+
+
+export const getGetYarnCatalogueQueryOptions = <TData = Awaited<ReturnType<typeof getYarnCatalogue>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getYarnCatalogue>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetYarnCatalogueQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getYarnCatalogue>>> = ({ signal }) => getYarnCatalogue({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getYarnCatalogue>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetYarnCatalogueQueryResult = NonNullable<Awaited<ReturnType<typeof getYarnCatalogue>>>
+export type GetYarnCatalogueQueryError = ErrorType<unknown>
+
+
+export function useGetYarnCatalogue<TData = Awaited<ReturnType<typeof getYarnCatalogue>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getYarnCatalogue>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getYarnCatalogue>>,
+          TError,
+          Awaited<ReturnType<typeof getYarnCatalogue>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetYarnCatalogue<TData = Awaited<ReturnType<typeof getYarnCatalogue>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getYarnCatalogue>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getYarnCatalogue>>,
+          TError,
+          Awaited<ReturnType<typeof getYarnCatalogue>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetYarnCatalogue<TData = Awaited<ReturnType<typeof getYarnCatalogue>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getYarnCatalogue>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetYarnCatalogue<TData = Awaited<ReturnType<typeof getYarnCatalogue>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getYarnCatalogue>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetYarnCatalogueQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveYarnCatalogueUrl = () => {
+
+
+
+
+  return `/api/team/yarn-catalogue`
+}
+
+export const saveYarnCatalogue = async (yarnCatalogueInput: YarnCatalogueInput, options?: Parameters<typeof customFetch>[1]): Promise<YarnCatalogue> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<YarnCatalogue>(getSaveYarnCatalogueUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(yarnCatalogueInput)
+  }
+);}
+
+
+
+
+
+export const getSaveYarnCatalogueMutationKey = () => ['saveYarnCatalogue'] as const;
+
+export const getSaveYarnCatalogueMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveYarnCatalogue>>, TError,SaveYarnCatalogueMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveYarnCatalogue>>, TError,SaveYarnCatalogueMutationVariables, TContext> => {
+
+const mutationKey = getSaveYarnCatalogueMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveYarnCatalogue>>, SaveYarnCatalogueMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveYarnCatalogue(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveYarnCatalogueMutationResult = NonNullable<Awaited<ReturnType<typeof saveYarnCatalogue>>>
+    export type SaveYarnCatalogueMutationBody = BodyType<YarnCatalogueInput>
+    export type SaveYarnCatalogueMutationError = ErrorType<void>
+    export type SaveYarnCatalogueMutationVariables = {data: BodyType<YarnCatalogueInput>}
+
+    export const useSaveYarnCatalogue = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveYarnCatalogue>>, TError,SaveYarnCatalogueMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveYarnCatalogue>>,
+        TError,
+        SaveYarnCatalogueMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveYarnCatalogueMutationOptions(options), queryClient);
     }
 
 export const getGetTeamYarnNamesUrl = () => {

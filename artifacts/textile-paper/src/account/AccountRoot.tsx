@@ -187,6 +187,7 @@ function SignInPage() {
       <div className="acct-fade" style={{ width: '100%' }}>
         <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} forceRedirectUrl={postAuthUrl()} />
         <p style={{ textAlign: 'center', marginTop: 18 }}><Link href="/designer-sign-in">Have an ID from your studio admin? Designer sign in</Link></p>
+        <p style={{ textAlign: 'center', marginTop: 8 }}><Link href="/yarn-manager-sign-in">Yarn Manager sign in</Link></p>
       </div>
     </Shell>
   );
@@ -337,7 +338,7 @@ function DesignerWorkspaceFrame({ children }: { children: ReactNode }) {
   const [error, setError] = useState('');
   if (account.isLoading) return <Shell><Loading label="Checking your designer account…" /></Shell>;
   if ((account.error as { status?: number } | null)?.status === 401) return <Redirect to="/designer-sign-in" />;
-  if (!account.data || account.data.role !== 'designer') return <Shell><div className="acct-card">
+  if (!account.data || !['designer', 'yarn_manager'].includes(account.data.role)) return <Shell><div className="acct-card">
     <p role="alert">Could not verify your designer account. Your local papers were not changed.</p>
     <button onClick={() => void account.refetch()}>Try again</button>
     <Link href="/designer-sign-in">Designer sign in</Link>
@@ -352,7 +353,7 @@ function DesignerWorkspaceFrame({ children }: { children: ReactNode }) {
   };
   return <div className="team-account-frame">
     <div className="acct-bar">
-      <span>{account.data.name} · Designer account</span>
+      <span>{account.data.name} · {account.data.role === 'yarn_manager' ? 'Yarn Manager account' : 'Designer account'}</span>
       <button disabled={pending} onClick={() => void logout()}>{pending ? 'Signing out…' : 'Sign out'}</button>
       {error && <span role="alert">{error}</span>}
     </div>
@@ -537,7 +538,8 @@ function ClerkProviderWithRoutes({ children, queryClient }: { children: ReactNod
         <Switch>
           <Route path="/" component={HomeRedirect} />
           <Route path="/sign-in/*?" component={SignInPage} />
-          <Route path="/designer-sign-in" component={DesignerSignIn} />
+          <Route path="/designer-sign-in"><DesignerSignIn /></Route>
+          <Route path="/yarn-manager-sign-in"><DesignerSignIn yarnManager /></Route>
           <Route path="/terms">
             <Shell scrollable><LegalPage kind="terms" onContinue={() => {
               setHasViewedTerms(true);

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useAuth } from '@clerk/react';
 import { Link, useLocation } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
-import { useLoginDesigner, getGetTeamIdentityQueryKey } from '@workspace/api-client-react';
+import { useLoginDesigner, useLoginYarnManager, getGetTeamIdentityQueryKey } from '@workspace/api-client-react';
 import { Eye, EyeOff, Info, LogIn, ShieldCheck } from 'lucide-react';
 import './account.css';
 import './registration.css';
@@ -15,7 +15,7 @@ function errMsg(e: unknown, fallback: string) {
   return d && typeof d.error === 'string' && d.error ? d.error : fallback;
 }
 
-export default function DesignerSignIn() {
+export default function DesignerSignIn({ yarnManager = false }: { yarnManager?: boolean }) {
   const { isLoaded, isSignedIn } = useAuth();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
@@ -23,20 +23,23 @@ export default function DesignerSignIn() {
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const login = useLoginDesigner({
+  const loginOptions = {
     mutation: {
-      onSuccess(identity) {
+      onSuccess(identity: import('@workspace/api-client-react').TeamIdentity) {
         setPassword('');
         queryClient.clear();
         queryClient.setQueryData(getGetTeamIdentityQueryKey(), identity);
         setLocation('/workspace');
       },
-      onError(e) {
+      onError(e: unknown) {
         setPassword('');
         setError(errMsg(e, 'Sign in failed. Check the account ID and password, then try again.'));
       },
     },
-  });
+  };
+  const designerLogin = useLoginDesigner(loginOptions);
+  const managerLogin = useLoginYarnManager(loginOptions);
+  const login = yarnManager ? managerLogin : designerLogin;
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -51,20 +54,20 @@ export default function DesignerSignIn() {
       <header className="acct-top">
         <Link href="/" className="acct-brand" data-testid="link-home">
           <img src={`${basePath}/account-logo.svg`} alt="" />
-          <span>Textile Paper Builder<small>Designer sign in</small></span>
+          <span>Textile Paper Builder<small>{yarnManager ? 'Yarn Manager sign in' : 'Designer sign in'}</small></span>
         </Link>
       </header>
       <main className="acct-main">
         <div className="acct-card acct-center acct-fade">
-          <span className="acct-eyebrow">Studio designer</span>
+          <span className="acct-eyebrow">{yarnManager ? 'Yarn Manager' : 'Studio designer'}</span>
           <h2>Sign in to your studio</h2>
-          <p>Use the account ID and password your studio admin created for you. Designers cannot register or sign in with email.</p>
+          <p>Use the account ID and password your studio admin created for you. {yarnManager ? 'Yarn managers' : 'Designers'} cannot register or sign in with email.</p>
           {!isLoaded ? (
             <div className="acct-stack" role="status" aria-label="Loading"><div className="acct-skel" /><div className="acct-skel" style={{ width: '60%' }} /></div>
           ) : isSignedIn ? (
             <div className="acct-stack">
               <div className="acct-note" data-testid="text-admin-signed-in"><Info size={18} aria-hidden />
-                <span>This browser is already signed in to a studio admin account. An admin and a designer cannot be signed in at the same time. Log out of the admin account first, then return here.</span></div>
+                <span>This browser is already signed in to a studio admin account. Log out of the admin account first, then return here.</span></div>
               <Link href="/workspace" className="acct-btn acct-btn-primary" data-testid="link-back-workspace">Back to workspace</Link>
             </div>
           ) : (
@@ -89,8 +92,11 @@ export default function DesignerSignIn() {
                 <LogIn size={16} aria-hidden /> {login.isPending ? 'Signing in...' : 'Sign in'}
               </button>
               <div className="acct-note"><ShieldCheck size={18} aria-hidden />
-                <span>Forgot your password? Ask your studio admin to reset it. You will see shared papers and attachments only; private yarn rates stay with the admin.</span></div>
+                <span>Forgot your password? Ask your studio admin to reset it. {yarnManager ? 'You can manage your company Yarn Library only.' : 'You will see shared papers and attachments only; private yarn rates stay with the admin.'}</span></div>
               <p className="reg-foot">Studio owner? <Link href="/sign-in" className="reg-link" data-testid="link-admin-sign-in">Admin log in</Link></p>
+              <p className="reg-foot"><Link href={yarnManager ? "/designer-sign-in" : "/yarn-manager-sign-in"} className="reg-link">
+                {yarnManager ? 'Designer sign in' : 'Yarn Manager sign in'}
+              </Link></p>
             </form>
           )}
         </div>

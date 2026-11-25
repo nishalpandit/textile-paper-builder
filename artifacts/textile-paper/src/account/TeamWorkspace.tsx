@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { CloudWorkspace, TeamIdentity } from "@workspace/api-client-react";
+import { useGetYarnCatalogue, getGetYarnCatalogueQueryKey } from "@workspace/api-client-react";
 import { activateAccountWorkspace, accountStorage, canClaimLegacyWorkspace, getAccountWorkspaceChoice, readAccountWorkspaceValue, selectAccountWorkspace } from "../account-storage";
-import { getSharedYarnNames, getTeamContext, setSharedYarnNames, setTeamContext } from "../team-runtime";
+import { getSharedYarnNames, getTeamContext, setSharedYarnNames, setTeamContext, setCompanyYarns } from "../team-runtime";
 import { captureWorkspace, replaceWorkspace, TeamSync, teamError, type SyncView } from "../team-sync";
 import TeamSettings from "./TeamSettings";
+import YarnManagerSettings from "./YarnManagerSettings";
 import TeamYarnSharing from "./TeamYarnSharing";
 import AdminProfilePage from "./AdminProfilePage";
 import DailyBackupPage from "./DailyBackupPage";
@@ -19,6 +21,13 @@ const initialView: SyncView = { enabled: false, message: "Opening your workspace
 export default function TeamWorkspace({ identity }: { identity: TeamIdentity }) {
   const [selected, setSelected] = useState({ id: identity.workspaceId, name: identity.role === "admin" ? "My workspace" : identity.name });
   const connection = useWorkspaceConnection();
+  const company = useGetYarnCatalogue({
+    request: { headers: { "X-Textile-Team": identity.ownerId } },
+    query: { queryKey: [...getGetYarnCatalogueQueryKey(), identity.ownerId], enabled: identity.role === "admin", refetchInterval: 30_000, retry: false },
+  });
+  useEffect(() => {
+    if (identity.role === "admin" && company.data && company.data.revision > 0) setCompanyYarns(identity.ownerId, company.data.yarns);
+  }, [identity.ownerId, identity.role, company.data]);
   const getYarnNames = () => {
     const raw = readAccountWorkspaceValue(identity.ownerId, "loom-yarn-library-v1");
     if (!raw) return [];
@@ -30,6 +39,7 @@ export default function TeamWorkspace({ identity }: { identity: TeamIdentity }) 
   return <AdminSettingsContext.Provider value={identity.role === "admin" ? {
     renderProfile: () => <AdminProfilePage />,
     renderDesignerPage: () => <TeamSettings ownerId={identity.ownerId} onOpenWorkspace={(id, name) => setSelected({ id, name })} />,
+    renderYarnManagerPage: () => <YarnManagerSettings ownerId={identity.ownerId} />,
     renderBackup: () => <DailyBackupPage workspaceName={selected.name} />,
     renderYarnSharing: () => selected.id === "main" ? <TeamYarnSharing ownerId={identity.ownerId} getYarnNames={getYarnNames} /> : null,
   } : null}><div className="team-workbench">
@@ -77,7 +87,7 @@ function ConnectedWorkspace({ context, storageId, getYarnNames, connection, work
       activateAccountWorkspace(storageId);
       setTeamContext(context);
       const savedNames: unknown = JSON.parse(accountStorage.getItem("loom-team-yarn-names-v1") ?? "[]");
-      if (Array.isArray(savedNames) && savedNames.every(name => typeof name === "string")) setSharedYarnNames(savedNames);
+      if (Array.isArray(savedNames) && savedNames.every(name => typeof name === "string")) setSharedYarnNames(savedNames, false);
       return "";
     } catch (error) { return teamError(error); }
   });

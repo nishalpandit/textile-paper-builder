@@ -11,6 +11,7 @@ export type TeamIdentityRole = typeof TeamIdentityRole[keyof typeof TeamIdentity
 export const TeamIdentityRole = {
   admin: 'admin',
   designer: 'designer',
+  yarn_manager: 'yarn_manager',
 } as const;
 
 export interface TeamIdentity {
@@ -19,6 +20,82 @@ export interface TeamIdentity {
   workspaceId: string;
   name: string;
   role: TeamIdentityRole;
+}
+
+export type DesignerWorkLocation = typeof DesignerWorkLocation[keyof typeof DesignerWorkLocation];
+
+
+export const DesignerWorkLocation = {
+  office: 'office',
+  home: 'home',
+} as const;
+
+export interface YarnManager {
+  id: string;
+  /** @minimum 1 */
+  managerNumber: number;
+  name: string;
+  loginId: string;
+  workLocation: DesignerWorkLocation;
+  disabled: boolean;
+  canDelete: boolean;
+  createdAt: string;
+}
+
+export interface YarnManagerDirectory {
+  managers: YarnManager[];
+  /** @minimum 1 */
+  nextManagerNumber: number;
+}
+
+export interface CatalogueYarn {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  name: string;
+  /**
+     * @minimum 0.01
+     * @maximum 1000000000
+     * @nullable
+     */
+  denier: number | null;
+  /**
+     * @minimum 0
+     * @maximum 1000000000
+     * @nullable
+     */
+  rate: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  gstPercent: number | null;
+  /**
+     * @minimum 0
+     * @maximum 1000000000
+     * @nullable
+     */
+  transportation?: number | null;
+}
+
+export interface YarnCatalogueInput {
+  /** @minimum 0 */
+  expectedRevision: number;
+  /** @maxItems 10000 */
+  yarns: CatalogueYarn[];
+}
+
+export interface YarnCatalogue {
+  /** @minimum 0 */
+  revision: number;
+  yarns: CatalogueYarn[];
 }
 
 export interface DesignerCredentials {
@@ -33,14 +110,6 @@ export interface DesignerCredentials {
      */
   password: string;
 }
-
-export type DesignerWorkLocation = typeof DesignerWorkLocation[keyof typeof DesignerWorkLocation];
-
-
-export const DesignerWorkLocation = {
-  office: 'office',
-  home: 'home',
-} as const;
 
 export interface DesignerInput {
   /**

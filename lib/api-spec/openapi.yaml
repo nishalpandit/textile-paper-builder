@@ -97,6 +97,86 @@ paths:
       responses:
         "204": { description: Designer workspace cleared to open locally }
         "404": { description: Designer not found }
+  /team/yarn-managers:
+    get:
+      operationId: listYarnManagers
+      responses:
+        "200":
+          description: This company's yarn managers
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/YarnManagerDirectory" }
+    post:
+      operationId: createYarnManager
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DesignerInput" }
+      responses:
+        "201":
+          description: Yarn manager created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/YarnManager" }
+  /team/yarn-managers/{managerId}:
+    parameters:
+      - { in: path, name: managerId, required: true, schema: { type: string } }
+    patch:
+      operationId: updateYarnManager
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DesignerUpdate" }
+      responses:
+        "200":
+          description: Yarn manager updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/YarnManager" }
+    delete:
+      operationId: deleteYarnManager
+      responses:
+        "204": { description: Unused manager removed }
+        "409": { description: Used accounts must be paused instead }
+  /team/yarn-manager-login:
+    post:
+      operationId: loginYarnManager
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DesignerCredentials" }
+      responses:
+        "200":
+          description: Yarn manager signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamIdentity" }
+  /team/yarn-catalogue:
+    get:
+      operationId: getYarnCatalogue
+      responses:
+        "200":
+          description: Full company yarn library for admin and yarn managers only
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/YarnCatalogue" }
+    put:
+      operationId: saveYarnCatalogue
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/YarnCatalogueInput" }
+      responses:
+        "200":
+          description: Company library saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/YarnCatalogue" }
+        "409": { description: Library changed in another session }
   /team/yarn-names:
     get:
       operationId: getTeamYarnNames
@@ -319,7 +399,47 @@ components:
         ownerId: { type: string }
         workspaceId: { type: string }
         name: { type: string }
-        role: { type: string, enum: [admin, designer] }
+        role: { type: string, enum: [admin, designer, yarn_manager] }
+    YarnManager:
+      type: object
+      required: [id, managerNumber, name, loginId, workLocation, disabled, canDelete, createdAt]
+      properties:
+        id: { type: string }
+        managerNumber: { type: integer, minimum: 1 }
+        name: { type: string }
+        loginId: { type: string }
+        workLocation: { $ref: "#/components/schemas/DesignerWorkLocation" }
+        disabled: { type: boolean }
+        canDelete: { type: boolean }
+        createdAt: { type: string }
+    YarnManagerDirectory:
+      type: object
+      required: [managers, nextManagerNumber]
+      properties:
+        managers: { type: array, items: { $ref: "#/components/schemas/YarnManager" } }
+        nextManagerNumber: { type: integer, minimum: 1 }
+    CatalogueYarn:
+      type: object
+      required: [id, name, denier, rate, gstPercent]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 100 }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        denier: { type: [number, "null"], minimum: 0.01, maximum: 1000000000 }
+        rate: { type: [number, "null"], minimum: 0, maximum: 1000000000 }
+        gstPercent: { type: [number, "null"], minimum: 0, maximum: 100 }
+        transportation: { type: [number, "null"], minimum: 0, maximum: 1000000000 }
+    YarnCatalogueInput:
+      type: object
+      required: [expectedRevision, yarns]
+      properties:
+        expectedRevision: { type: integer, minimum: 0 }
+        yarns: { type: array, maxItems: 10000, items: { $ref: "#/components/schemas/CatalogueYarn" } }
+    YarnCatalogue:
+      type: object
+      required: [revision, yarns]
+      properties:
+        revision: { type: integer, minimum: 0 }
+        yarns: { type: array, items: { $ref: "#/components/schemas/CatalogueYarn" } }
     DesignerCredentials:
       type: object
       required: [loginId, password]

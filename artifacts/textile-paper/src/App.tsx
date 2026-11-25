@@ -1,7 +1,8 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { WorkspaceDockContext } from './workspace-dock';
 import WorkspaceNavigation from './WorkspaceNavigation';
-import { canAccessUserAdmin } from './team-runtime';
+import { canAccessUserAdmin, getTeamContext } from './team-runtime';
+import CompanyYarnLibrary from './account/CompanyYarnLibrary';
 import { accountStorage as localStorage } from './account-storage';
 import { PanelLeftClose, PanelLeftOpen, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { CellFormattingProvider, FormattedTable, FormatBox } from './cell-formatting';
@@ -317,8 +318,8 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
   beamName: string;
   pageName: string;
   onPendingUploadsChange: (tabId: string, paperIds: string[]) => void;
-  activeSection: 'designer' | 'sales';
-  onSectionChange: (section: 'designer' | 'sales') => void;
+  activeSection: 'designer' | 'yarn' | 'sales';
+  onSectionChange: (section: 'designer' | 'yarn' | 'sales') => void;
   salesTab: SalesTab;
   beams: WorkspaceBeam[];
   salesDesignId: string | null;
@@ -329,7 +330,7 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
   const yarnSuggestions = useMemo(() => getYarnSuggestions(yarns), [yarns]);
   const [sidebarVisible, setSidebarVisible] = useState(true);
   const [howToUseOpen, setHowToUseOpen] = useState(false);
-  const showDesigner = activeSection === 'designer' || salesTab === 'designer';
+  const showDesigner = activeSection === 'designer' || (activeSection === 'sales' && salesTab === 'designer');
   const showSalesCost = activeSection === 'sales' && salesTab === 'designer';
   const tabKeys = workspaceStorageKeys(tabId);
   const pickCharges = useSalesPickCharges(tabKeys.salesPickCharges);
@@ -626,6 +627,7 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
       <aside id="main-sidebar" className="app-sidebar no-print" hidden={!sidebarVisible}>
         <WorkspaceNavigation activeSection={activeSection}
           onDesigner={() => { onSectionChange('designer'); backToPapers(); }}
+          onYarn={() => { if (canAccessUserAdmin()) onSectionChange('yarn'); }}
           onAdmin={() => { if (canAccessUserAdmin()) onSectionChange('sales'); }} />
         <div className="sidebar-fill-guide">
           <HowToUse open={howToUseOpen} onOpenChange={setHowToUseOpen} />
@@ -862,10 +864,16 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
           {showDesigner && editing && <PaperDeck {...deckProps} editing />}
         </section>
       </PaperEditorViewport>
+      {activeSection === 'yarn' && <WorkspaceZoomSurface className="sales-section no-print">
+        <h1>Yarn Library</h1>
+        {getTeamContext()?.ownerId ? <CompanyYarnLibrary ownerId={getTeamContext()!.ownerId} /> :
+          <YarnLibrary yarns={yarns} onAdd={addYarn} onUpdate={updateYarn} onDelete={deleteYarn} onReset={resetLibrary} storageError={storageError} />}
+      </WorkspaceZoomSurface>}
       {activeSection === 'sales' && !showDesigner && (
         <WorkspaceZoomSurface className="sales-section no-print" labelledBy={salesTab === 'yarn' ? 'sales-title' : undefined}>
           {salesTab === 'yarn' && <><h1 id="sales-title">Yarn Library</h1>
-            <YarnLibrary yarns={yarns} onAdd={addYarn} onUpdate={updateYarn} onDelete={deleteYarn} onReset={resetLibrary} storageError={storageError} /></>}
+            {getTeamContext()?.ownerId ? <CompanyYarnLibrary ownerId={getTeamContext()!.ownerId} /> :
+              <YarnLibrary yarns={yarns} onAdd={addYarn} onUpdate={updateYarn} onDelete={deleteYarn} onReset={resetLibrary} storageError={storageError} />}</>}
           {salesTab === 'costing' && <SalesCostingView {...salesCosting} onOpenDesign={onOpenSalesDesign} />}
           {salesTab === 'settings' && <SalesSettingsNotice />}
         </WorkspaceZoomSurface>
@@ -943,7 +951,7 @@ function App() {
   // Kept above the keyed Page workspace so copying survives Beam/Page navigation.
   // Session-only: no extra image copies in localStorage or the operating-system clipboard.
   const [copiedDesign, setCopiedDesign] = useState<CopiedDesign | null>(null);
-  const [requestedSection, setActiveSection] = useState<'designer' | 'sales'>('designer');
+  const [requestedSection, setActiveSection] = useState<'designer' | 'yarn' | 'sales'>('designer');
   const activeSection = canAccessUserAdmin() ? requestedSection : 'designer';
   const [salesTab, setSalesTab] = useState<SalesTab>('yarn');
   const [salesDesignId, setSalesDesignId] = useState<string | null>(null);
@@ -1019,7 +1027,7 @@ function App() {
     setSalesDesignId(row.designId);
     setSalesTab('designer');
   };
-  const showHierarchy = activeSection === 'designer' || salesTab === 'designer';
+  const showHierarchy = activeSection === 'designer' || (activeSection === 'sales' && salesTab === 'designer');
   return <div className={`workspace-app${activeSection === 'sales' ? ' is-sales' : ''}${activeSection === 'sales' && showHierarchy ? ' is-sales-designer' : ''}`}>
     {activeSection === 'sales' && <SalesNavigation activeTab={salesTab} onSelect={selectSalesTab} />}
     {showHierarchy && <BeamTabBar beams={beams} activeBeamId={activeBeamId} onSelect={id => { setSalesDesignId(null); selectBeam(id); }} onAdd={addBeam} onRename={renameBeam}

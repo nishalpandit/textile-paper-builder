@@ -1,0 +1,15 @@
+.cyl { --a-ink: 238 45% 20%; --a-indigo: 243 62% 48%; --a-blue: 226 78% 58%; --a-indigo-soft: 230 42% 95%; --a-card: 0 0% 100%; --a-line: 228 26% 88%; --a-muted: 232 14% 42%; --a-danger: 2 62% 44%;
+  display: grid; gap: 10px; min-width: 0; padding: 12px 0; color: hsl(var(--a-ink)); font-family: Cambria, Georgia, serif; }
+.cyl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.cyl .cyl-btn { min-height: 34px; padding: .3rem .7rem; font-size: .85rem; border-radius: 8px; }
+.cyl-state { margin-left: auto; font-size: .8rem; color: hsl(var(--a-muted)); }
+.cyl-note { margin: 0; font-size: .84rem; color: hsl(26 88% 32%); background: hsl(26 88% 50% / .07); border: 1px solid hsl(26 88% 50% / .25); border-radius: 8px; padding: .45rem .7rem; }
+.cyl-ok { color: hsl(152 45% 28%); background: hsl(152 45% 30% / .07); border: 1px solid hsl(152 45% 30% / .25); border-radius: 8px; padding: .45rem .7rem; font-size: .85rem; }
+.cyl-confirm { display: grid; gap: .5rem; border: 1px solid hsl(var(--a-line)); border-radius: 8px; padding: .6rem .7rem; background: hsl(var(--a-card)); }
+.cyl-confirm p { margin: 0; font-size: .86rem; }
+.cyl .cyl-danger { color: hsl(var(--a-danger)); border-color: hsl(var(--a-danger) / .28); }
+.cyl-editor { min-width: 0; margin: 0; padding: 0; border: 0; }
+.yarn-manager-layout { height: 100%; min-height: 0; }
+.yarn-manager-layout .app-sidebar { top: 38px; padding-top: 16px; }
+.yarn-manager-main { margin-left: 124px; padding: 24px clamp(12px, 3vw, 36px) 80px; overflow: auto; min-height: 0; flex: 1; }
+@media (max-width: 600px) { .yarn-manager-main { margin-left: 104px; } }

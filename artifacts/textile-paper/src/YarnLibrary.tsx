@@ -14,10 +14,12 @@ type Props = {
   onDelete: (id: string) => string | null | void;
   onReset: () => string | null;
   storageError?: string | null;
+  showSharing?: boolean;
+  eyebrow?: string;
 };
 
 const money = (value: number | null) => value === null ? 'Not set' : value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError }: Props) {
+function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, showSharing = true, eyebrow = 'Sales' }: Props) {
   const admin = useContext(AdminSettingsContext);
   const [name, setName] = useState('');
   const [denier, setDenier] = useState('');
@@ -105,7 +107,7 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError }
     <section className="yarn-library" aria-label="Yarn Library" data-testid="yarn-library">
       <div className="yarn-library-head">
         <div>
-          <p className="yarn-library-kicker">Sales</p>
+          <p className="yarn-library-kicker">{eyebrow}</p>
         </div>
         <div className="yarn-library-head-actions">
         <span className="yarn-library-count" data-testid="text-yarn-count">
@@ -121,7 +123,7 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError }
         </div>
       </div>
       {storageError && <p className="yarn-library-error-banner" role="alert" data-testid="text-yarn-storage-error">{storageError}</p>}
-      {!storageError && admin?.renderYarnSharing()}
+      {!storageError && showSharing && admin?.renderYarnSharing()}
 
       <form className="yarn-library-panel yarn-library-add" onSubmit={submitAdd} noValidate>
         <div className="yarn-library-field yarn-library-price-field">

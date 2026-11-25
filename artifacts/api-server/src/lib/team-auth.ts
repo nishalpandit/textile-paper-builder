@@ -3,7 +3,7 @@ import { promisify } from "node:util";
 import type { Request, Response } from "express";
 import { getAuth } from "@clerk/express";
 import { and, eq, gt, sql } from "drizzle-orm";
-import { db, teams, designers, designerSessions, teamLoginLimits } from "@workspace/db";
+import { db, teams, designers, designerSessions, teamLoginLimits, yarnManagers, yarnManagerSessions } from "@workspace/db";
 import type { TeamIdentity } from "@workspace/api-zod";
 import { accountForSession } from "../routes/account";
 import { getClerkProxyHost } from "../middlewares/clerkProxyMiddleware";
@@ -51,7 +51,10 @@ export async function teamIdentity(req: Request): Promise<TeamIdentity | null> {
     const account = await accountForSession(auth.userId, auth.sessionId);
     if (!account) return null;
     const previousDesigner = readDesignerToken(req);
-    if (previousDesigner) await db.delete(designerSessions).where(eq(designerSessions.tokenHash, digest(previousDesigner)));
+    if (previousDesigner) {
+      await db.delete(designerSessions).where(eq(designerSessions.tokenHash, digest(previousDesigner)));
+      await db.delete(yarnManagerSessions).where(eq(yarnManagerSessions.tokenHash, digest(previousDesigner)));
+    }
     await db.insert(teams).values({ ownerId: account.id }).onConflictDoNothing();
     return { id: account.id, ownerId: account.id, workspaceId: "main", name: account.name, role: "admin" };
   }
@@ -60,8 +63,11 @@ export async function teamIdentity(req: Request): Promise<TeamIdentity | null> {
   const [row] = await db.select({ designer: designers }).from(designerSessions)
     .innerJoin(designers, eq(designerSessions.designerId, designers.id))
     .where(and(eq(designerSessions.tokenHash, digest(token)), gt(designerSessions.expiresAt, new Date()), eq(designers.disabled, false)));
-  if (!row) return null;
-  return { id: row.designer.id, ownerId: row.designer.ownerId, workspaceId: row.designer.id, name: row.designer.name, role: "designer" };
+  if (row) return { id: row.designer.id, ownerId: row.designer.ownerId, workspaceId: row.designer.id, name: row.designer.name, role: "designer" };
+  const [manager] = await db.select({ manager: yarnManagers }).from(yarnManagerSessions)
+    .innerJoin(yarnManagers, eq(yarnManagerSessions.managerId, yarnManagers.id))
+    .where(and(eq(yarnManagerSessions.tokenHash, digest(token)), gt(yarnManagerSessions.expiresAt, new Date()), eq(yarnManagers.disabled, false), eq(yarnManagers.deleted, false)));
+  return manager ? { id: manager.manager.id, ownerId: manager.manager.ownerId, workspaceId: "yarn-library", name: manager.manager.name, role: "yarn_manager" } : null;
 }
 export async function requireTeam(req: Request, res: Response, admin = false) {
   const identity = await teamIdentity(req);
@@ -75,6 +81,7 @@ export async function requireTeam(req: Request, res: Response, admin = false) {
 export async function requireTeamWorkspace(req: Request, res: Response) {
   const identity = await requireTeam(req, res);
   if (!identity) return null;
+  if (identity.role === "yarn_manager") { res.status(403).json({ error: "This account can open the Yarn Library only." }); return null; }
   if (!["GET", "HEAD"].includes(req.method) && req.get("X-Textile-Team") !== identity.ownerId) {
     res.status(409).json({ error: "The active account changed. Reopen the correct workspace." }); return null;
   }

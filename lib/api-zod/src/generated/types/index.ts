@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './catalogueYarn';
 export * from './cloudWorkspace';
 export * from './designerCredentials';
 export * from './designerDirectory';
@@ -26,4 +27,8 @@ export * from './teamUploadInput';
 export * from './teamUploadInputKind';
 export * from './teamUploadReservation';
 export * from './workspaceRevisionInput';
+export * from './yarnCatalogue';
+export * from './yarnCatalogueInput';
+export * from './yarnManager';
+export * from './yarnManagerDirectory';
 export * from './yarnNamesInput';

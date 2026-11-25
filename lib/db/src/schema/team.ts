@@ -1,4 +1,4 @@
-import { pgTable, text, boolean, timestamp, integer, uniqueIndex, index } from "drizzle-orm/pg-core";
+import { pgTable, text, boolean, timestamp, integer, jsonb, uniqueIndex, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 
 export const teams = pgTable("textile_teams", {
@@ -66,5 +66,31 @@ export const teamVersions = pgTable("textile_paper_versions", {
 }, t => [index("textile_versions_workspace").on(t.ownerId, t.workspaceId, t.revision)]);
 
 export const insertDesignerSchema = createInsertSchema(designers);
+export const yarnManagers = pgTable("textile_yarn_managers", {
+  id: text("id").primaryKey(),
+  ownerId: text("owner_id").notNull().references(() => teams.ownerId),
+  managerNumber: integer("manager_number").notNull(),
+  name: text("name").notNull(),
+  loginId: text("login_id").notNull(),
+  passwordHash: text("password_hash").notNull(),
+  workLocation: text("work_location", { enum: ["office", "home"] }).notNull(),
+  disabled: boolean("disabled").notNull().default(false),
+  used: boolean("used").notNull().default(false),
+  deleted: boolean("deleted").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, t => [
+  uniqueIndex("textile_manager_login_unique").on(t.loginId),
+  uniqueIndex("textile_manager_number_unique").on(t.ownerId, t.managerNumber),
+]);
+export const yarnManagerSessions = pgTable("textile_yarn_manager_sessions", {
+  tokenHash: text("token_hash").primaryKey(),
+  managerId: text("manager_id").notNull().references(() => yarnManagers.id),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, t => [index("textile_manager_session_member").on(t.managerId)]);
+export const teamYarnCatalogues = pgTable("textile_yarn_catalogues", {
+  ownerId: text("owner_id").primaryKey().references(() => teams.ownerId),
+  revision: integer("revision").notNull().default(0),
+  yarns: jsonb("yarns").notNull().default([]),
+});
 export type DesignerRecord = typeof designers.$inferSelect;
 export type TeamAssetRecord = typeof teamAssets.$inferSelect;

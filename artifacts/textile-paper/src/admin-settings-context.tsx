@@ -4,6 +4,7 @@ import { createContext, type ReactNode } from "react";
 export const AdminSettingsContext = createContext<{
   renderProfile: () => ReactNode;
   renderDesignerPage: () => ReactNode;
+  renderYarnManagerPage: () => ReactNode;
   renderBackup: () => ReactNode;
   renderYarnSharing: () => ReactNode;
 } | null>(null);

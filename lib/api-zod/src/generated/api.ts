@@ -13,7 +13,7 @@ export const GetTeamIdentityResponse = zod.object({
   "ownerId": zod.string(),
   "workspaceId": zod.string(),
   "name": zod.string(),
-  "role": zod.enum(['admin', 'designer'])
+  "role": zod.enum(['admin', 'designer', 'yarn_manager'])
 })
 
 
@@ -34,7 +34,7 @@ export const LoginDesignerResponse = zod.object({
   "ownerId": zod.string(),
   "workspaceId": zod.string(),
   "name": zod.string(),
-  "role": zod.enum(['admin', 'designer'])
+  "role": zod.enum(['admin', 'designer', 'yarn_manager'])
 })
 
 
@@ -138,6 +138,219 @@ export const OpenTeamDesignerWorkspaceParams = zod.object({
 })
 
 export const OpenTeamDesignerWorkspaceResponse = zod.void()
+
+
+
+
+
+
+export const ListYarnManagersResponse = zod.object({
+  "managers": zod.array(zod.object({
+  "id": zod.string(),
+  "managerNumber": zod.number().int().min(1),
+  "name": zod.string(),
+  "loginId": zod.string(),
+  "workLocation": zod.enum(['office', 'home']),
+  "disabled": zod.boolean(),
+  "canDelete": zod.boolean(),
+  "createdAt": zod.string()
+})),
+  "nextManagerNumber": zod.number().int().min(1)
+})
+
+
+export const createYarnManagerBodyNameMin = 2;
+export const createYarnManagerBodyNameMax = 80;
+
+export const createYarnManagerBodyPasswordMin = 8;
+export const createYarnManagerBodyPasswordMax = 128;
+
+
+export const createYarnManagerBodyPasswordRegExp = new RegExp('^(?=.*[A-Za-z])(?=.*[0-9]).+$');
+
+
+export const CreateYarnManagerBody = zod.object({
+  "name": zod.string().min(createYarnManagerBodyNameMin).max(createYarnManagerBodyNameMax),
+  "password": zod.string().min(createYarnManagerBodyPasswordMin).max(createYarnManagerBodyPasswordMax).regex(createYarnManagerBodyPasswordRegExp),
+  "workLocation": zod.enum(['office', 'home'])
+})
+
+
+
+
+export const CreateYarnManagerResponse = zod.object({
+  "id": zod.string(),
+  "managerNumber": zod.number().int().min(1),
+  "name": zod.string(),
+  "loginId": zod.string(),
+  "workLocation": zod.enum(['office', 'home']),
+  "disabled": zod.boolean(),
+  "canDelete": zod.boolean(),
+  "createdAt": zod.string()
+})
+
+
+export const UpdateYarnManagerParams = zod.object({
+  "managerId": zod.coerce.string()
+})
+
+export const updateYarnManagerBodyNameMin = 2;
+export const updateYarnManagerBodyNameMax = 80;
+
+export const updateYarnManagerBodyPasswordMin = 8;
+export const updateYarnManagerBodyPasswordMax = 128;
+
+
+export const updateYarnManagerBodyPasswordRegExp = new RegExp('^(?=.*[A-Za-z])(?=.*[0-9]).+$');
+
+
+export const UpdateYarnManagerBody = zod.object({
+  "name": zod.string().min(updateYarnManagerBodyNameMin).max(updateYarnManagerBodyNameMax).optional(),
+  "password": zod.string().min(updateYarnManagerBodyPasswordMin).max(updateYarnManagerBodyPasswordMax).regex(updateYarnManagerBodyPasswordRegExp).optional(),
+  "disabled": zod.boolean().optional()
+})
+
+
+
+
+export const UpdateYarnManagerResponse = zod.object({
+  "id": zod.string(),
+  "managerNumber": zod.number().int().min(1),
+  "name": zod.string(),
+  "loginId": zod.string(),
+  "workLocation": zod.enum(['office', 'home']),
+  "disabled": zod.boolean(),
+  "canDelete": zod.boolean(),
+  "createdAt": zod.string()
+})
+
+
+export const DeleteYarnManagerParams = zod.object({
+  "managerId": zod.coerce.string()
+})
+
+export const DeleteYarnManagerResponse = zod.void()
+
+
+export const loginYarnManagerBodyLoginIdMin = 3;
+export const loginYarnManagerBodyLoginIdMax = 64;
+
+export const loginYarnManagerBodyPasswordMax = 128;
+
+
+
+export const LoginYarnManagerBody = zod.object({
+  "loginId": zod.string().min(loginYarnManagerBodyLoginIdMin).max(loginYarnManagerBodyLoginIdMax),
+  "password": zod.string().min(1).max(loginYarnManagerBodyPasswordMax)
+})
+
+export const LoginYarnManagerResponse = zod.object({
+  "id": zod.string(),
+  "ownerId": zod.string(),
+  "workspaceId": zod.string(),
+  "name": zod.string(),
+  "role": zod.enum(['admin', 'designer', 'yarn_manager'])
+})
+
+
+export const getYarnCatalogueResponseRevisionMin = 0;
+
+export const getYarnCatalogueResponseYarnsItemIdMax = 100;
+
+export const getYarnCatalogueResponseYarnsItemNameMax = 200;
+
+export const getYarnCatalogueResponseYarnsItemDenierMin = 0.01;
+export const getYarnCatalogueResponseYarnsItemDenierMax = 1000000000;
+
+export const getYarnCatalogueResponseYarnsItemRateMin = 0;
+export const getYarnCatalogueResponseYarnsItemRateMax = 1000000000;
+
+export const getYarnCatalogueResponseYarnsItemGstPercentMin = 0;
+export const getYarnCatalogueResponseYarnsItemGstPercentMax = 100;
+
+export const getYarnCatalogueResponseYarnsItemTransportationMin = 0;
+export const getYarnCatalogueResponseYarnsItemTransportationMax = 1000000000;
+
+
+
+export const GetYarnCatalogueResponse = zod.object({
+  "revision": zod.number().int().min(getYarnCatalogueResponseRevisionMin),
+  "yarns": zod.array(zod.object({
+  "id": zod.string().min(1).max(getYarnCatalogueResponseYarnsItemIdMax),
+  "name": zod.string().min(1).max(getYarnCatalogueResponseYarnsItemNameMax),
+  "denier": zod.number().min(getYarnCatalogueResponseYarnsItemDenierMin).max(getYarnCatalogueResponseYarnsItemDenierMax).nullable(),
+  "rate": zod.number().min(getYarnCatalogueResponseYarnsItemRateMin).max(getYarnCatalogueResponseYarnsItemRateMax).nullable(),
+  "gstPercent": zod.number().min(getYarnCatalogueResponseYarnsItemGstPercentMin).max(getYarnCatalogueResponseYarnsItemGstPercentMax).nullable(),
+  "transportation": zod.number().min(getYarnCatalogueResponseYarnsItemTransportationMin).max(getYarnCatalogueResponseYarnsItemTransportationMax).nullish()
+}))
+})
+
+
+export const saveYarnCatalogueBodyExpectedRevisionMin = 0;
+
+export const saveYarnCatalogueBodyYarnsItemIdMax = 100;
+
+export const saveYarnCatalogueBodyYarnsItemNameMax = 200;
+
+export const saveYarnCatalogueBodyYarnsItemDenierMin = 0.01;
+export const saveYarnCatalogueBodyYarnsItemDenierMax = 1000000000;
+
+export const saveYarnCatalogueBodyYarnsItemRateMin = 0;
+export const saveYarnCatalogueBodyYarnsItemRateMax = 1000000000;
+
+export const saveYarnCatalogueBodyYarnsItemGstPercentMin = 0;
+export const saveYarnCatalogueBodyYarnsItemGstPercentMax = 100;
+
+export const saveYarnCatalogueBodyYarnsItemTransportationMin = 0;
+export const saveYarnCatalogueBodyYarnsItemTransportationMax = 1000000000;
+
+export const saveYarnCatalogueBodyYarnsMax = 10000;
+
+
+
+export const SaveYarnCatalogueBody = zod.object({
+  "expectedRevision": zod.number().int().min(saveYarnCatalogueBodyExpectedRevisionMin),
+  "yarns": zod.array(zod.object({
+  "id": zod.string().min(1).max(saveYarnCatalogueBodyYarnsItemIdMax),
+  "name": zod.string().min(1).max(saveYarnCatalogueBodyYarnsItemNameMax),
+  "denier": zod.number().min(saveYarnCatalogueBodyYarnsItemDenierMin).max(saveYarnCatalogueBodyYarnsItemDenierMax).nullable(),
+  "rate": zod.number().min(saveYarnCatalogueBodyYarnsItemRateMin).max(saveYarnCatalogueBodyYarnsItemRateMax).nullable(),
+  "gstPercent": zod.number().min(saveYarnCatalogueBodyYarnsItemGstPercentMin).max(saveYarnCatalogueBodyYarnsItemGstPercentMax).nullable(),
+  "transportation": zod.number().min(saveYarnCatalogueBodyYarnsItemTransportationMin).max(saveYarnCatalogueBodyYarnsItemTransportationMax).nullish()
+})).max(saveYarnCatalogueBodyYarnsMax)
+})
+
+export const saveYarnCatalogueResponseRevisionMin = 0;
+
+export const saveYarnCatalogueResponseYarnsItemIdMax = 100;
+
+export const saveYarnCatalogueResponseYarnsItemNameMax = 200;
+
+export const saveYarnCatalogueResponseYarnsItemDenierMin = 0.01;
+export const saveYarnCatalogueResponseYarnsItemDenierMax = 1000000000;
+
+export const saveYarnCatalogueResponseYarnsItemRateMin = 0;
+export const saveYarnCatalogueResponseYarnsItemRateMax = 1000000000;
+
+export const saveYarnCatalogueResponseYarnsItemGstPercentMin = 0;
+export const saveYarnCatalogueResponseYarnsItemGstPercentMax = 100;
+
+export const saveYarnCatalogueResponseYarnsItemTransportationMin = 0;
+export const saveYarnCatalogueResponseYarnsItemTransportationMax = 1000000000;
+
+
+
+export const SaveYarnCatalogueResponse = zod.object({
+  "revision": zod.number().int().min(saveYarnCatalogueResponseRevisionMin),
+  "yarns": zod.array(zod.object({
+  "id": zod.string().min(1).max(saveYarnCatalogueResponseYarnsItemIdMax),
+  "name": zod.string().min(1).max(saveYarnCatalogueResponseYarnsItemNameMax),
+  "denier": zod.number().min(saveYarnCatalogueResponseYarnsItemDenierMin).max(saveYarnCatalogueResponseYarnsItemDenierMax).nullable(),
+  "rate": zod.number().min(saveYarnCatalogueResponseYarnsItemRateMin).max(saveYarnCatalogueResponseYarnsItemRateMax).nullable(),
+  "gstPercent": zod.number().min(saveYarnCatalogueResponseYarnsItemGstPercentMin).max(saveYarnCatalogueResponseYarnsItemGstPercentMax).nullable(),
+  "transportation": zod.number().min(saveYarnCatalogueResponseYarnsItemTransportationMin).max(saveYarnCatalogueResponseYarnsItemTransportationMax).nullish()
+}))
+})
 
 
 export const GetTeamYarnNamesResponseItem = zod.string()

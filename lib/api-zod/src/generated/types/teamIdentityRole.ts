@@ -12,4 +12,5 @@ export type TeamIdentityRole = typeof TeamIdentityRole[keyof typeof TeamIdentity
 export const TeamIdentityRole = {
   admin: 'admin',
   designer: 'designer',
+  yarn_manager: 'yarn_manager',
 } as const;

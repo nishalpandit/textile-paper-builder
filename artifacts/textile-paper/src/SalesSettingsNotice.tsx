@@ -7,6 +7,7 @@ import "./admin-settings.css";
 const pages = {
   profile: { title: "Profile", description: "View your account and registration details.", icon: CircleUserRound },
   "create-designer": { title: "Create Designer", description: "Create designer accounts and manage access.", icon: UserPlus },
+  "create-yarn-manager": { title: "Create Yarn Manager", description: "Create yarn manager accounts and manage access.", icon: UserPlus },
   "create-production-account": { title: "Create Production Account", description: "Production accounts and access settings.", icon: Factory },
   "plan-bills": { title: "Plan & Bills", description: "See your plan, purchase date, and bills.", icon: ReceiptText },
   storage: { title: "Storage", description: "Check purchased, used, and remaining storage.", icon: HardDrive },
@@ -71,6 +72,7 @@ export default function SalesSettingsNotice() {
   return <>
     {adminSettings && <SettingsNavigation activePage={activePage} onSelect={setPage} />}
     {activePage && adminSettings ? activePage === "create-designer" ? adminSettings.renderDesignerPage() :
+      activePage === "create-yarn-manager" ? adminSettings.renderYarnManagerPage() :
       <SettingsDetail page={activePage} onBack={back}>
         {activePage === "profile" && adminSettings.renderProfile()}
         {activePage === "daily-backup" && adminSettings.renderBackup()}

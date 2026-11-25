@@ -26,3 +26,4 @@
 .ts-panel p { margin: 0; }
 .ts-empty { margin: 0; padding: .45rem 0; color: hsl(var(--a-muted)); font-size: .85rem; }
 .ts-ok { color: hsl(152 45% 28%); background: hsl(152 45% 30% / .07); border: 1px solid hsl(152 45% 30% / .25); border-radius: 8px; padding: .5rem .7rem; font-size: .85rem; }
+.yarn-manager-settings .ts-wrap { padding-bottom: 64px; }
