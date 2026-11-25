@@ -7,7 +7,7 @@ import { matchingBeamsKey } from './paper-workspace-storage';
 export const matchingNumbersKey = 'loom-matching-paper-numbers-v1';
 type NumberStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
-/** Reserve before creating a paper: deleted papers and failed saves never reuse a number. */
+/** Continue after the highest surviving number; deletion never renumbers other papers. */
 export function nextMatchingPaperNumber(count: number, storage: NumberStorage = accountStorage): string {
   if (!Number.isInteger(count) || count < 1 || count > 12) throw new Error('Invalid Matching quality.');
   const raw = storage.getItem(matchingNumbersKey);
@@ -17,7 +17,9 @@ export function nextMatchingPaperNumber(count: number, storage: NumberStorage = 
       || !Number.isSafeInteger(value) || Number(value) < 0)) {
     throw new Error('Saved Matching numbers could not be read. Existing papers were kept.');
   }
-  let highest = state.counters[count] ?? 0;
+  // The old high-water counter may include deleted test papers. Existing
+  // papers, not that counter, determine the next number (empty series => 1).
+  let highest = 0;
   const beamsRaw = storage.getItem(matchingBeamsKey);
   const pageIds = new Set(['matching-main']);
   if (beamsRaw !== null) {
