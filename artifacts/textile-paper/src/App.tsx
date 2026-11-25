@@ -1,5 +1,7 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { WorkspaceDockContext } from './workspace-dock';
+import WorkspaceNavigation from './WorkspaceNavigation';
+import { canAccessUserAdmin } from './team-runtime';
 import { accountStorage as localStorage } from './account-storage';
 import { PanelLeftClose, PanelLeftOpen, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { CellFormattingProvider, FormattedTable, FormatBox } from './cell-formatting';
@@ -308,7 +310,7 @@ function PaperInput({
   );
 }
 
-function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activeSection, onSectionChange, salesTab, beams, salesDesignId, onOpenSalesDesign, copiedDesign, onCopyDesign }: {
+function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activeSection: requestedSection, onSectionChange, salesTab, beams, salesDesignId, onOpenSalesDesign, copiedDesign, onCopyDesign }: {
   copiedDesign: CopiedDesign | null;
   onCopyDesign: (design: CopiedDesign) => void;
   tabId: string;
@@ -322,6 +324,7 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
   salesDesignId: string | null;
   onOpenSalesDesign: (row: SalesCostRow) => void;
 }) {
+  const activeSection = canAccessUserAdmin() ? requestedSection : 'designer';
   const { yarns, storageError, addYarn, updateYarn, deleteYarn, resetLibrary } = useYarnLibrary();
   const yarnSuggestions = useMemo(() => getYarnSuggestions(yarns), [yarns]);
   const [sidebarVisible, setSidebarVisible] = useState(true);
@@ -621,10 +624,9 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
         {sidebarVisible ? <PanelLeftClose size={19} /> : <PanelLeftOpen size={19} />}
       </button>
       <aside id="main-sidebar" className="app-sidebar no-print" hidden={!sidebarVisible}>
-        <nav aria-label="Main navigation">
-          <button type="button" className="sidebar-option" aria-current={activeSection === 'designer' ? 'page' : undefined} onClick={() => { onSectionChange('designer'); backToPapers(); }} data-testid="nav-designer">Designer</button>
-          <button type="button" className="sidebar-option" aria-current={activeSection === 'sales' ? 'page' : undefined} onClick={() => onSectionChange('sales')} data-testid="nav-sales">User Admin</button>
-        </nav>
+        <WorkspaceNavigation activeSection={activeSection}
+          onDesigner={() => { onSectionChange('designer'); backToPapers(); }}
+          onAdmin={() => { if (canAccessUserAdmin()) onSectionChange('sales'); }} />
         <div className="sidebar-fill-guide">
           <HowToUse open={howToUseOpen} onOpenChange={setHowToUseOpen} />
           <FillGuide key={showDesigner && editing ? activeId ?? 'draft' : 'overview'} available={showDesigner && editing} warpIds={sheet.warpRows.map((row) => row.id)} weftIds={sheet.weftRows.map((row) => row.id)} paused={howToUseOpen || resetOpen || pasteDesignOpen || warpAction !== null || titleAction !== null || weftAction !== null || designToDelete !== null} />
@@ -941,7 +943,8 @@ function App() {
   // Kept above the keyed Page workspace so copying survives Beam/Page navigation.
   // Session-only: no extra image copies in localStorage or the operating-system clipboard.
   const [copiedDesign, setCopiedDesign] = useState<CopiedDesign | null>(null);
-  const [activeSection, setActiveSection] = useState<'designer' | 'sales'>('designer');
+  const [requestedSection, setActiveSection] = useState<'designer' | 'sales'>('designer');
+  const activeSection = canAccessUserAdmin() ? requestedSection : 'designer';
   const [salesTab, setSalesTab] = useState<SalesTab>('yarn');
   const [salesDesignId, setSalesDesignId] = useState<string | null>(null);
   const {
@@ -1036,7 +1039,7 @@ function App() {
     <div className="workspace-app-content" id="active-workspace-content">
       <AppWorkspace key={activeTabId} tabId={activeTabId}
         copiedDesign={copiedDesign} onCopyDesign={setCopiedDesign}
-        activeSection={activeSection} onSectionChange={section => { setSalesDesignId(null); setActiveSection(section); }}
+        activeSection={activeSection} onSectionChange={section => { setSalesDesignId(null); setActiveSection(canAccessUserAdmin() ? section : 'designer'); }}
         salesTab={salesTab} beams={beams} salesDesignId={salesDesignId}
         onOpenSalesDesign={openSalesDesign}
         beamName={beams.find(beam => beam.id === activeBeamId)?.name ?? 'Beam'}

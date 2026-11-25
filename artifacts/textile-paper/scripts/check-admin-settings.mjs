@@ -19,8 +19,19 @@ await build({
       import TeamYarnSharing from './src/account/TeamYarnSharing';
       import DailyBackupPage from './src/account/DailyBackupPage';
       import { AdminSettingsContext } from './src/admin-settings-context';
+      import WorkspaceNavigation from './src/WorkspaceNavigation';
+      import { setTeamContext, canAccessUserAdmin } from './src/team-runtime';
       export { encodeWorkspaceBackup } from './src/workspace-backup';
       const noop = () => {};
+      export function renderRoleNavigation(role, workspaceId, section = 'sales') {
+        setTeamContext(role ? { id: 'test-identity', ownerId: 'test-owner', role, workspaceId, name: 'Test' } : null);
+        const result = {
+          allowed: canAccessUserAdmin(),
+          html: renderToStaticMarkup(<WorkspaceNavigation activeSection={section} onDesigner={noop} onAdmin={noop} />),
+        };
+        setTeamContext(null);
+        return result;
+      }
       const renderDesignerPage = () => <TeamSettings ownerId="test-owner" onOpenWorkspace={noop} />;
       export function renderAdminSettings() {
         return renderToStaticMarkup(<AdminSettingsContext.Provider value={{
@@ -55,6 +66,19 @@ await build({
   define: { 'import.meta.env': JSON.stringify({ BASE_URL: '/' }) },
 });
 const views = require(outfile);
+const designerNavigation = views.renderRoleNavigation('designer', 'test-designer');
+assert.equal(designerNavigation.allowed, false);
+assert.match(designerNavigation.html, /aria-current="page"[^>]*data-testid="nav-designer"/);
+assert.doesNotMatch(designerNavigation.html, /nav-sales|User Admin/);
+for (const [role, workspace] of [['admin', 'main'], ['admin', 'test-designer'], [null, 'main']]) {
+  const navigation = views.renderRoleNavigation(role, workspace);
+  assert.equal(navigation.allowed, true);
+  assert.match(navigation.html, /data-testid="nav-designer"/);
+  assert.match(navigation.html, /data-testid="nav-sales"/);
+}
+const appSource = readFileSync(path.join(root, 'src/App.tsx'), 'utf8');
+assert.equal((appSource.match(/const activeSection = canAccessUserAdmin\(\) \? requestedSection : 'designer'/g) ?? []).length, 2);
+assert.match(appSource, /setActiveSection\(canAccessUserAdmin\(\) \? section : 'designer'\)/);
 const settings = views.renderAdminSettings();
 assert.match(settings, /User Admin · Settings/);
 assert.equal((settings.match(/data-testid="admin-settings-bar"/g) ?? []).length, 1);

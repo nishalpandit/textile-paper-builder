@@ -9,6 +9,16 @@ software generates the sign-in ID for new designer accounts.
 Designers use their own assigned credentials, not the admin's login.
 These are user accounts inside the user's own Textile Paper Builder software.
 
+Designers must see only the Designer work button, never User Admin or
+other role buttons (not even disabled). Company admins retain all workspaces.
+
+**Why:** The user explicitly corrected that irrelevant buttons must be
+entirely absent, with access blocked as well.
+
+**How to apply:** Authorize by the logged-in role, not the selected workspace:
+an admin opening a designer's workspace is still an admin. Preserve admin
+access there while preventing designers from entering admin sections.
+
 The required navigation is **User Admin → Settings → Create Designer page →
 Create Designer button**. Do not put designer management in a separate
 top-level account toolbar or full-screen overlay.
