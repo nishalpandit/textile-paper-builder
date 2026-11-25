@@ -14,3 +14,13 @@ scopes authorization to the workspace and filters paper metadata in the client.
 **How to apply:** When adding server-side filtering, inspect both generated
 validation exports and generated type exports. Fix naming in the contract or
 generator configuration, never by hand-editing generated files.
+
+For a calendar-only business date, preserve the `YYYY-MM-DD` string through
+validation instead of assuming OpenAPI `format: date` stays a string.
+
+**Why:** This generator's Zod output coerces that format into a JavaScript Date,
+which hides invalid-date normalization and risks timezone shifts in purchase
+records.
+
+**How to apply:** Use a string pattern plus strict calendar-date validation
+when the field is a date without a time or timezone.

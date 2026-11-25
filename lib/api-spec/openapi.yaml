@@ -154,6 +154,70 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/TeamIdentity" }
+  /team/yarn-stock:
+    get:
+      operationId: getYarnStock
+      responses:
+        "200":
+          description: Purchased and available kilograms per yarn
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/YarnStockSummary" } }
+        "401": { description: Sign in required }
+        "403": { description: Yarn access required }
+  /team/yarns/{stockYarnId}/purchases/history/{historyPage}:
+    parameters:
+      - { in: path, name: stockYarnId, required: true, schema: { type: string, minLength: 1, maxLength: 100 } }
+      - { in: path, name: historyPage, required: true, schema: { type: integer, minimum: 1, maximum: 1000000 } }
+    get:
+      operationId: listYarnPurchaseHistory
+      responses:
+        "200":
+          description: Latest purchase entries first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries, hasMore, page, stock]
+                properties:
+                  entries: { type: array, items: { $ref: "#/components/schemas/YarnPurchaseEntry" } }
+                  hasMore: { type: boolean }
+                  page: { type: integer }
+                  stock: { $ref: "#/components/schemas/YarnStockSummary" }
+        "401": { description: Sign in required }
+        "403": { description: Yarn access required }
+        "404": { description: Yarn not found }
+        "400": { description: Invalid history page }
+  /team/yarns/{stockYarnId}/purchases:
+    parameters:
+      - { in: path, name: stockYarnId, required: true, schema: { type: string, minLength: 1, maxLength: 100 } }
+    post:
+      operationId: addYarnPurchase
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/YarnPurchaseInput" }
+      responses:
+        "201":
+          description: Purchase saved; safe retries return the same entry
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entry, stock]
+                properties:
+                  entry: { $ref: "#/components/schemas/YarnPurchaseEntry" }
+                  stock: { $ref: "#/components/schemas/YarnStockSummary" }
+        "400": { description: Invalid quantity or purchase date }
+        "401": { description: Sign in required }
+        "403": { description: Yarn access required }
+        "404": { description: Save the yarn in the company library first }
+        "409": { description: Retry key already belongs to a different entry }
   /team/yarn-catalogue:
     get:
       operationId: getYarnCatalogue
@@ -434,6 +498,35 @@ components:
       properties:
         expectedRevision: { type: integer, minimum: 0 }
         yarns: { type: array, maxItems: 10000, items: { $ref: "#/components/schemas/CatalogueYarn" } }
+    YarnPurchaseInput:
+      type: object
+      required: [quantityKg, purchasedOn, requestId]
+      properties:
+        quantityKg: { type: number, minimum: 0.001, maximum: 1000000 }
+        purchasedOn: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' }
+        note: { type: string, maxLength: 300 }
+        requestId: { type: string, format: uuid }
+    YarnStockSummary:
+      type: object
+      required: [yarnId, purchasedKg, usedKg, availableKg, entryCount]
+      properties:
+        yarnId: { type: string }
+        purchasedKg: { type: number, minimum: 0 }
+        usedKg: { type: number, minimum: 0 }
+        availableKg: { type: number, minimum: 0 }
+        entryCount: { type: integer, minimum: 0 }
+    YarnPurchaseEntry:
+      type: object
+      required: [id, yarnId, quantityKg, purchasedOn, note, recordedAt, recordedBy, recordedRole]
+      properties:
+        id: { type: string }
+        yarnId: { type: string }
+        quantityKg: { type: number, minimum: 0.001 }
+        purchasedOn: { type: string }
+        note: { type: string }
+        recordedAt: { type: string }
+        recordedBy: { type: string }
+        recordedRole: { type: string, enum: [admin, yarn_manager] }
     YarnCatalogue:
       type: object
       required: [revision, yarns]

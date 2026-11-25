@@ -15,6 +15,7 @@ import './account.css';
 import './company-yarn-library.css';
 import { setCompanyYarns } from '../team-runtime';
 import { initialCompanyYarnDraft } from '../default-yarns';
+import YarnStockControls from './YarnStockControls';
 
 function errMsg(e: unknown, fallback: string) {
   const d = (e as { data?: { error?: unknown } } | null)?.data;
@@ -97,7 +98,7 @@ export default function CompanyYarnLibrary({ ownerId, onSaved }: Props) {
         onSavedRef.current?.(lib);
       },
       onError: e => {
-        if (statusOf(e) === 409) { setConflict(true); setError('The online library was changed elsewhere. Your unsaved changes are kept here. Reload the online library to continue.'); }
+        if (statusOf(e) === 409) { setConflict(true); setError(errMsg(e, 'The online library was changed elsewhere. Your unsaved changes are kept here. Reload the online library to continue.')); }
         else setError(errMsg(e, 'The company library could not be saved. Your changes are kept here. Try again.'));
       },
     });
@@ -177,7 +178,20 @@ export default function CompanyYarnLibrary({ ownerId, onSaved }: Props) {
     {error && <div className="acct-error" role="alert" data-testid="text-company-yarn-error">{error}</div>}
     {status && <div className="cyl-ok" role="status" data-testid="text-company-yarn-status">{status}</div>}
     <fieldset className="cyl-editor" disabled={save.isPending}>
-      <YarnLibrary yarns={yarns} onAdd={onAdd} onUpdate={onUpdate} onDelete={onDelete} onReset={onReset} showSharing={false} eyebrow="Company Yarn Library" />
+      <YarnStockControls ownerId={ownerId} disabled={dirty || save.isPending || conflict}>
+        {inventory => <YarnLibrary yarns={yarns} onAdd={onAdd} onUpdate={onUpdate}
+          onDelete={id => {
+            if (inventory.loading || inventory.error) return 'Stock could not be verified. Load stock before deleting a yarn.';
+            if ((inventory.stockFor(id)?.entryCount ?? 0) > 0) return 'This yarn has purchase history and cannot be deleted. Its stock records must be preserved.';
+            return onDelete(id);
+          }}
+          onReset={() => {
+            if (inventory.loading || inventory.error) return 'Stock could not be verified. Load stock before resetting the library.';
+            if (yarns.some(y => (inventory.stockFor(y.id)?.entryCount ?? 0) > 0)) return 'Yarns with purchase history cannot be reset. Remove unused yarns individually; purchased yarns and their history stay safe.';
+            return onReset();
+          }}
+          showSharing={false} eyebrow="Company Yarn Library" inventory={inventory} />}
+      </YarnStockControls>
     </fieldset>
   </div>;
 }

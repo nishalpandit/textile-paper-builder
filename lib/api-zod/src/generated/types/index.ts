@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './addYarnPurchase201';
 export * from './catalogueYarn';
 export * from './cloudWorkspace';
 export * from './designerCredentials';
@@ -17,7 +18,9 @@ export * from './desktopApproval';
 export * from './desktopExchange';
 export * from './desktopRedirect';
 export * from './desktopSession';
+export * from './getYarnStock200';
 export * from './healthStatus';
+export * from './listYarnPurchaseHistory200';
 export * from './mainAccount';
 export * from './teamDesigner';
 export * from './teamFile';
@@ -32,3 +35,7 @@ export * from './yarnCatalogueInput';
 export * from './yarnManager';
 export * from './yarnManagerDirectory';
 export * from './yarnNamesInput';
+export * from './yarnPurchaseEntry';
+export * from './yarnPurchaseEntryRecordedRole';
+export * from './yarnPurchaseInput';
+export * from './yarnStockSummary';

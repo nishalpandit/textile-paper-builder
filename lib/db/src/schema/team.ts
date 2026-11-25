@@ -1,4 +1,5 @@
-import { pgTable, text, boolean, timestamp, integer, jsonb, uniqueIndex, index } from "drizzle-orm/pg-core";
+import { pgTable, text, boolean, timestamp, integer, jsonb, bigint, date, check, uniqueIndex, index } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 
 export const teams = pgTable("textile_teams", {
@@ -92,5 +93,23 @@ export const teamYarnCatalogues = pgTable("textile_yarn_catalogues", {
   revision: integer("revision").notNull().default(0),
   yarns: jsonb("yarns").notNull().default([]),
 });
+// Append-only purchase ledger; catalogue edits must never erase stock history.
+export const yarnPurchases = pgTable("textile_yarn_purchases", {
+  id: text("id").primaryKey(),
+  ownerId: text("owner_id").notNull().references(() => teams.ownerId),
+  yarnId: text("yarn_id").notNull(),
+  requestId: text("request_id").notNull(),
+  quantityGrams: bigint("quantity_grams", { mode: "number" }).notNull(),
+  purchasedOn: date("purchased_on").notNull(),
+  note: text("note").notNull().default(""),
+  actorId: text("actor_id").notNull(),
+  recordedBy: text("recorded_by").notNull(),
+  recordedRole: text("recorded_role", { enum: ["admin", "yarn_manager"] }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, t => [
+  uniqueIndex("textile_yarn_purchase_request").on(t.ownerId, t.requestId),
+  index("textile_yarn_purchase_history").on(t.ownerId, t.yarnId, t.createdAt, t.id),
+  check("textile_yarn_purchases_quantity_grams_check", sql`${t.quantityGrams} > 0 AND ${t.quantityGrams} <= 1000000000`),
+]);
 export type DesignerRecord = typeof designers.$inferSelect;
 export type TeamAssetRecord = typeof teamAssets.$inferSelect;

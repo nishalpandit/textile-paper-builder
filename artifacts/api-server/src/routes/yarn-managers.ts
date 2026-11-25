@@ -2,7 +2,8 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { Router, type IRouter } from "express";
 import { getAuth } from "@clerk/express";
 import { and, desc, eq, lt } from "drizzle-orm";
-import { db, teams, yarnManagers, yarnManagerSessions, teamYarnCatalogues, designerSessions } from "@workspace/db";
+import { db, teams, yarnManagers, yarnManagerSessions, teamYarnCatalogues, designerSessions, yarnPurchases } from "@workspace/db";
+import stockRouter from "./yarn-stock";
 import {
   CreateYarnManagerBody, CreateYarnManagerResponse, ListYarnManagersResponse,
   UpdateYarnManagerBody, UpdateYarnManagerParams, UpdateYarnManagerResponse, DeleteYarnManagerParams,
@@ -11,6 +12,7 @@ import {
 import { consumeLoginAttempt, digest, hashDesignerPassword, readDesignerToken, requireTeam, setDesignerCookie, sessionLifetime, verifyDesignerPassword } from "../lib/team-auth";
 
 const router: IRouter = Router();
+router.use(stockRouter);
 const member = (r: typeof yarnManagers.$inferSelect) => ({
   id: r.id, managerNumber: r.managerNumber, name: r.name, loginId: r.loginId, workLocation: r.workLocation,
   disabled: r.disabled, canDelete: !r.used, createdAt: r.createdAt.toISOString(),
@@ -117,12 +119,17 @@ router.put("/team/yarn-catalogue", async (req, res): Promise<void> => {
     await tx.insert(teamYarnCatalogues).values({ ownerId: who.ownerId }).onConflictDoNothing();
     const [current] = await tx.select().from(teamYarnCatalogues).where(eq(teamYarnCatalogues.ownerId, who.ownerId)).for("update");
     if (current!.revision !== input.data.expectedRevision) return null;
+    const purchased = await tx.select({ yarnId: yarnPurchases.yarnId }).from(yarnPurchases)
+      .where(eq(yarnPurchases.ownerId, who.ownerId)).groupBy(yarnPurchases.yarnId);
+    const retainedIds = new Set(input.data.yarns.map(y => y.id));
+    if (purchased.some(y => !retainedIds.has(y.yarnId))) return { protectedHistory: true } as const;
     const [updated] = await tx.update(teamYarnCatalogues).set({ revision: current!.revision + 1, yarns: input.data.yarns.map(y => ({ ...y, name: y.name.trim() })) })
       .where(eq(teamYarnCatalogues.ownerId, who.ownerId)).returning();
     await tx.update(teams).set({ yarnNames: [...new Set(input.data.yarns.map(y => y.name.trim()))] }).where(eq(teams.ownerId, who.ownerId));
     return updated;
   });
   if (!result) { res.status(409).json({ error: "The company library changed elsewhere. Your edits are still here. Reload the online library before replacing it." }); return; }
+  if ("protectedHistory" in result) { res.status(409).json({ error: "A yarn with purchase history cannot be deleted or reset. Keep purchased yarns in the library to preserve stock records." }); return; }
   res.json(SaveYarnCatalogueResponse.parse(result));
 });
 export default router;

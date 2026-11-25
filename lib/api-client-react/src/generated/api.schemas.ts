@@ -92,6 +92,51 @@ export interface YarnCatalogueInput {
   yarns: CatalogueYarn[];
 }
 
+export interface YarnPurchaseInput {
+  /**
+     * @minimum 0.001
+     * @maximum 1000000
+     */
+  quantityKg: number;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  purchasedOn: string;
+  /** @maxLength 300 */
+  note?: string;
+  requestId: string;
+}
+
+export interface YarnStockSummary {
+  yarnId: string;
+  /** @minimum 0 */
+  purchasedKg: number;
+  /** @minimum 0 */
+  usedKg: number;
+  /** @minimum 0 */
+  availableKg: number;
+  /** @minimum 0 */
+  entryCount: number;
+}
+
+export type YarnPurchaseEntryRecordedRole = typeof YarnPurchaseEntryRecordedRole[keyof typeof YarnPurchaseEntryRecordedRole];
+
+
+export const YarnPurchaseEntryRecordedRole = {
+  admin: 'admin',
+  yarn_manager: 'yarn_manager',
+} as const;
+
+export interface YarnPurchaseEntry {
+  id: string;
+  yarnId: string;
+  /** @minimum 0.001 */
+  quantityKg: number;
+  purchasedOn: string;
+  note: string;
+  recordedAt: string;
+  recordedBy: string;
+  recordedRole: YarnPurchaseEntryRecordedRole;
+}
+
 export interface YarnCatalogue {
   /** @minimum 0 */
   revision: number;
@@ -287,4 +332,20 @@ export interface DesktopSession {
 export interface HealthStatus {
   status: string;
 }
+
+export type GetYarnStock200 = {
+  items: YarnStockSummary[];
+};
+
+export type ListYarnPurchaseHistory200 = {
+  entries: YarnPurchaseEntry[];
+  hasMore: boolean;
+  page: number;
+  stock: YarnStockSummary;
+};
+
+export type AddYarnPurchase201 = {
+  entry: YarnPurchaseEntry;
+  stock: YarnStockSummary;
+};
 

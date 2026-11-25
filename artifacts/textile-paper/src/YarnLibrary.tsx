@@ -5,6 +5,7 @@ import './yarn-library.css';
 import YarnDeleteDialog from './YarnDeleteDialog';
 import YarnResetDialog from './YarnResetDialog';
 import { AdminSettingsContext } from './admin-settings-context';
+import type { YarnInventoryTools } from './yarn-inventory';
 
 type Yarn = LibraryYarn;
 type Props = {
@@ -16,10 +17,11 @@ type Props = {
   storageError?: string | null;
   showSharing?: boolean;
   eyebrow?: string;
+  inventory?: YarnInventoryTools;
 };
 
 const money = (value: number | null) => value === null ? 'Not set' : value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, showSharing = true, eyebrow = 'Sales' }: Props) {
+function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, showSharing = true, eyebrow = 'Sales', inventory }: Props) {
   const admin = useContext(AdminSettingsContext);
   const [name, setName] = useState('');
   const [denier, setDenier] = useState('');
@@ -209,6 +211,7 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
                 <th scope="col">GST (%)</th>
                 <th scope="col">Transportation (₹/kg)</th>
                 <th scope="col">Total Rate (₹/kg)</th>
+                {inventory && <><th scope="col">Purchased (kg)</th><th scope="col">Used (kg)</th><th scope="col">Available Stock (kg)</th></>}
                 <th scope="col" className="yarn-library-actions-col"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
@@ -259,6 +262,9 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
                   <td className="yarn-library-price" data-testid={`text-yarn-total-${y.id}`}>
                     {editId === y.id ? <output aria-live="polite">{previewTotal(editRate, editGst, editTransportation)}</output> : money(totalYarnRate(y))}
                   </td>
+                  {inventory && (['purchasedKg', 'usedKg', 'availableKg'] as const).map(field => <td key={field} className="yarn-library-price" data-testid={`stock-${field}-${y.id}`}>
+                    {inventory.loading || inventory.error ? '—' : (inventory.stockFor(y.id)?.[field] ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 3 })}
+                  </td>)}
                   <td>
                     <div className="yarn-library-actions">
                       {editId === y.id ? (
@@ -269,6 +275,12 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
                       ) : (
                         <>
                           <button type="button" className="yarn-library-btn" onClick={() => startEdit(y)} aria-label={`Edit ${y.name}`} data-testid={`button-yarn-edit-${y.id}`}><Pencil size={13} aria-hidden="true" /> Edit</button>
+                          {inventory && <>
+                            <button type="button" className="yarn-library-btn" disabled={inventory.disabled || inventory.loading || !!inventory.error} title={inventory.disabled ? 'Save company library changes first' : undefined}
+                              onClick={() => inventory.onPurchase(y)} aria-label={`Add purchase for ${y.name}`} data-testid={`button-yarn-purchase-${y.id}`}>Add Purchase</button>
+                            <button type="button" className="yarn-library-btn" disabled={inventory.disabled} title={inventory.disabled ? 'Save company library changes first' : undefined}
+                              onClick={() => inventory.onHistory(y)} aria-label={`Yarn history for ${y.name}`} data-testid={`button-yarn-history-${y.id}`}>Yarn History</button>
+                          </>}
                           <button type="button" className="yarn-library-btn yarn-library-btn-danger" onClick={(event) => { deleteTrigger.current = event.currentTarget; remove(y); }} aria-label={`Delete ${y.name}`} data-testid={`button-yarn-delete-${y.id}`}><Trash2 size={13} aria-hidden="true" /> Delete</button>
                         </>
                       )}

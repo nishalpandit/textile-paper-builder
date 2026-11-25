@@ -253,6 +253,129 @@ export const LoginYarnManagerResponse = zod.object({
 })
 
 
+export const getYarnStockResponseItemsItemPurchasedKgMin = 0;
+
+export const getYarnStockResponseItemsItemUsedKgMin = 0;
+
+export const getYarnStockResponseItemsItemAvailableKgMin = 0;
+
+export const getYarnStockResponseItemsItemEntryCountMin = 0;
+
+
+
+export const GetYarnStockResponse = zod.object({
+  "items": zod.array(zod.object({
+  "yarnId": zod.string(),
+  "purchasedKg": zod.number().min(getYarnStockResponseItemsItemPurchasedKgMin),
+  "usedKg": zod.number().min(getYarnStockResponseItemsItemUsedKgMin),
+  "availableKg": zod.number().min(getYarnStockResponseItemsItemAvailableKgMin),
+  "entryCount": zod.number().int().min(getYarnStockResponseItemsItemEntryCountMin)
+}))
+})
+
+
+export const listYarnPurchaseHistoryPathStockYarnIdMax = 100;
+
+export const listYarnPurchaseHistoryPathHistoryPageMax = 1000000;
+
+
+
+export const ListYarnPurchaseHistoryParams = zod.object({
+  "stockYarnId": zod.coerce.string().min(1).max(listYarnPurchaseHistoryPathStockYarnIdMax),
+  "historyPage": zod.coerce.number().int().min(1).max(listYarnPurchaseHistoryPathHistoryPageMax)
+})
+
+export const listYarnPurchaseHistoryResponseEntriesItemQuantityKgMin = 0.001;
+
+export const listYarnPurchaseHistoryResponseStockPurchasedKgMin = 0;
+
+export const listYarnPurchaseHistoryResponseStockUsedKgMin = 0;
+
+export const listYarnPurchaseHistoryResponseStockAvailableKgMin = 0;
+
+export const listYarnPurchaseHistoryResponseStockEntryCountMin = 0;
+
+
+
+export const ListYarnPurchaseHistoryResponse = zod.object({
+  "entries": zod.array(zod.object({
+  "id": zod.string(),
+  "yarnId": zod.string(),
+  "quantityKg": zod.number().min(listYarnPurchaseHistoryResponseEntriesItemQuantityKgMin),
+  "purchasedOn": zod.string(),
+  "note": zod.string(),
+  "recordedAt": zod.string(),
+  "recordedBy": zod.string(),
+  "recordedRole": zod.enum(['admin', 'yarn_manager'])
+})),
+  "hasMore": zod.boolean(),
+  "page": zod.number().int(),
+  "stock": zod.object({
+  "yarnId": zod.string(),
+  "purchasedKg": zod.number().min(listYarnPurchaseHistoryResponseStockPurchasedKgMin),
+  "usedKg": zod.number().min(listYarnPurchaseHistoryResponseStockUsedKgMin),
+  "availableKg": zod.number().min(listYarnPurchaseHistoryResponseStockAvailableKgMin),
+  "entryCount": zod.number().int().min(listYarnPurchaseHistoryResponseStockEntryCountMin)
+})
+})
+
+
+export const addYarnPurchasePathStockYarnIdMax = 100;
+
+
+
+export const AddYarnPurchaseParams = zod.object({
+  "stockYarnId": zod.coerce.string().min(1).max(addYarnPurchasePathStockYarnIdMax)
+})
+
+export const addYarnPurchaseBodyQuantityKgMin = 0.001;
+export const addYarnPurchaseBodyQuantityKgMax = 1000000;
+
+export const addYarnPurchaseBodyPurchasedOnRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const addYarnPurchaseBodyNoteMax = 300;
+
+
+
+export const AddYarnPurchaseBody = zod.object({
+  "quantityKg": zod.number().min(addYarnPurchaseBodyQuantityKgMin).max(addYarnPurchaseBodyQuantityKgMax),
+  "purchasedOn": zod.string().regex(addYarnPurchaseBodyPurchasedOnRegExp),
+  "note": zod.string().max(addYarnPurchaseBodyNoteMax).optional(),
+  "requestId": zod.string().uuid()
+})
+
+export const addYarnPurchaseResponseEntryQuantityKgMin = 0.001;
+
+export const addYarnPurchaseResponseStockPurchasedKgMin = 0;
+
+export const addYarnPurchaseResponseStockUsedKgMin = 0;
+
+export const addYarnPurchaseResponseStockAvailableKgMin = 0;
+
+export const addYarnPurchaseResponseStockEntryCountMin = 0;
+
+
+
+export const AddYarnPurchaseResponse = zod.object({
+  "entry": zod.object({
+  "id": zod.string(),
+  "yarnId": zod.string(),
+  "quantityKg": zod.number().min(addYarnPurchaseResponseEntryQuantityKgMin),
+  "purchasedOn": zod.string(),
+  "note": zod.string(),
+  "recordedAt": zod.string(),
+  "recordedBy": zod.string(),
+  "recordedRole": zod.enum(['admin', 'yarn_manager'])
+}),
+  "stock": zod.object({
+  "yarnId": zod.string(),
+  "purchasedKg": zod.number().min(addYarnPurchaseResponseStockPurchasedKgMin),
+  "usedKg": zod.number().min(addYarnPurchaseResponseStockUsedKgMin),
+  "availableKg": zod.number().min(addYarnPurchaseResponseStockAvailableKgMin),
+  "entryCount": zod.number().int().min(addYarnPurchaseResponseStockEntryCountMin)
+})
+})
+
+
 export const getYarnCatalogueResponseRevisionMin = 0;
 
 export const getYarnCatalogueResponseYarnsItemIdMax = 100;

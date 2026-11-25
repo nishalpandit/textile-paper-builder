@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AddYarnPurchase201,
   CloudWorkspace,
   DesignerCredentials,
   DesignerDirectory,
@@ -34,7 +35,9 @@ import type {
   DesktopExchange,
   DesktopRedirect,
   DesktopSession,
+  GetYarnStock200,
   HealthStatus,
+  ListYarnPurchaseHistory200,
   MainAccount,
   TeamDesigner,
   TeamFile,
@@ -46,7 +49,8 @@ import type {
   YarnCatalogueInput,
   YarnManager,
   YarnManagerDirectory,
-  YarnNamesInput
+  YarnNamesInput,
+  YarnPurchaseInput
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -1125,6 +1129,287 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getLoginYarnManagerMutationOptions(options), queryClient);
+    }
+
+export const getGetYarnStockUrl = () => {
+
+
+
+
+  return `/api/team/yarn-stock`
+}
+
+export const getYarnStock = async ( options?: Parameters<typeof customFetch>[1]): Promise<GetYarnStock200> => {
+
+  return customFetch<GetYarnStock200>(getGetYarnStockUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetYarnStockQueryKey = () => {
+    return [
+    `/api/team/yarn-stock`
+    ] as const;
+    }
+
+
+export const getGetYarnStockQueryOptions = <TData = Awaited<ReturnType<typeof getYarnStock>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getYarnStock>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetYarnStockQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getYarnStock>>> = ({ signal }) => getYarnStock({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getYarnStock>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetYarnStockQueryResult = NonNullable<Awaited<ReturnType<typeof getYarnStock>>>
+export type GetYarnStockQueryError = ErrorType<void>
+
+
+export function useGetYarnStock<TData = Awaited<ReturnType<typeof getYarnStock>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getYarnStock>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getYarnStock>>,
+          TError,
+          Awaited<ReturnType<typeof getYarnStock>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetYarnStock<TData = Awaited<ReturnType<typeof getYarnStock>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getYarnStock>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getYarnStock>>,
+          TError,
+          Awaited<ReturnType<typeof getYarnStock>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetYarnStock<TData = Awaited<ReturnType<typeof getYarnStock>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getYarnStock>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetYarnStock<TData = Awaited<ReturnType<typeof getYarnStock>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getYarnStock>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetYarnStockQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListYarnPurchaseHistoryUrl = (stockYarnId: string,
+    historyPage: number,) => {
+
+
+
+
+  return `/api/team/yarns/${stockYarnId}/purchases/history/${historyPage}`
+}
+
+export const listYarnPurchaseHistory = async (stockYarnId: string,
+    historyPage: number, options?: Parameters<typeof customFetch>[1]): Promise<ListYarnPurchaseHistory200> => {
+
+  return customFetch<ListYarnPurchaseHistory200>(getListYarnPurchaseHistoryUrl(stockYarnId,historyPage),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListYarnPurchaseHistoryQueryKey = (stockYarnId: string,
+    historyPage: number,) => {
+    return [
+    `/api/team/yarns/${stockYarnId}/purchases/history/${historyPage}`
+    ] as const;
+    }
+
+
+export const getListYarnPurchaseHistoryQueryOptions = <TData = Awaited<ReturnType<typeof listYarnPurchaseHistory>>, TError = ErrorType<void>>(stockYarnId: string,
+    historyPage: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listYarnPurchaseHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListYarnPurchaseHistoryQueryKey(stockYarnId,historyPage);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listYarnPurchaseHistory>>> = ({ signal }) => listYarnPurchaseHistory(stockYarnId,historyPage, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: stockYarnId !== null && stockYarnId !== undefined && historyPage !== null && historyPage !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listYarnPurchaseHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListYarnPurchaseHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof listYarnPurchaseHistory>>>
+export type ListYarnPurchaseHistoryQueryError = ErrorType<void>
+
+
+export function useListYarnPurchaseHistory<TData = Awaited<ReturnType<typeof listYarnPurchaseHistory>>, TError = ErrorType<void>>(
+ stockYarnId: string,
+    historyPage: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listYarnPurchaseHistory>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listYarnPurchaseHistory>>,
+          TError,
+          Awaited<ReturnType<typeof listYarnPurchaseHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListYarnPurchaseHistory<TData = Awaited<ReturnType<typeof listYarnPurchaseHistory>>, TError = ErrorType<void>>(
+ stockYarnId: string,
+    historyPage: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listYarnPurchaseHistory>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listYarnPurchaseHistory>>,
+          TError,
+          Awaited<ReturnType<typeof listYarnPurchaseHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListYarnPurchaseHistory<TData = Awaited<ReturnType<typeof listYarnPurchaseHistory>>, TError = ErrorType<void>>(
+ stockYarnId: string,
+    historyPage: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listYarnPurchaseHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListYarnPurchaseHistory<TData = Awaited<ReturnType<typeof listYarnPurchaseHistory>>, TError = ErrorType<void>>(
+ stockYarnId: string,
+    historyPage: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listYarnPurchaseHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListYarnPurchaseHistoryQueryOptions(stockYarnId,historyPage,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAddYarnPurchaseUrl = (stockYarnId: string,) => {
+
+
+
+
+  return `/api/team/yarns/${stockYarnId}/purchases`
+}
+
+export const addYarnPurchase = async (stockYarnId: string,
+    yarnPurchaseInput: YarnPurchaseInput, options?: Parameters<typeof customFetch>[1]): Promise<AddYarnPurchase201> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AddYarnPurchase201>(getAddYarnPurchaseUrl(stockYarnId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(yarnPurchaseInput)
+  }
+);}
+
+
+
+
+
+export const getAddYarnPurchaseMutationKey = () => ['addYarnPurchase'] as const;
+
+export const getAddYarnPurchaseMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addYarnPurchase>>, TError,AddYarnPurchaseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addYarnPurchase>>, TError,AddYarnPurchaseMutationVariables, TContext> => {
+
+const mutationKey = getAddYarnPurchaseMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addYarnPurchase>>, AddYarnPurchaseMutationVariables> = (props) => {
+          const {stockYarnId,data} = props ?? {};
+
+          return  addYarnPurchase(stockYarnId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddYarnPurchaseMutationResult = NonNullable<Awaited<ReturnType<typeof addYarnPurchase>>>
+    export type AddYarnPurchaseMutationBody = BodyType<YarnPurchaseInput>
+    export type AddYarnPurchaseMutationError = ErrorType<void>
+    export type AddYarnPurchaseMutationVariables = {stockYarnId: string;data: BodyType<YarnPurchaseInput>}
+
+    export const useAddYarnPurchase = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addYarnPurchase>>, TError,AddYarnPurchaseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addYarnPurchase>>,
+        TError,
+        AddYarnPurchaseMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAddYarnPurchaseMutationOptions(options), queryClient);
     }
 
 export const getGetYarnCatalogueUrl = () => {
