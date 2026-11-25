@@ -1,7 +1,17 @@
 ---
 name: Windows offline packaging
-description: Approved Windows target and cross-compilation constraints in this workspace
+description: Installed-desktop product direction, development-preview distinction and Windows packaging constraints
 ---
+
+The user says the installed software is the main product, with a working style
+like Filmora, and explicitly says the project is currently in development mode.
+
+**Why:** The user asked that this distinction be remembered while discussing
+Loom Shed synchronization between computers.
+
+**How to apply:** Keep the installed-desktop workflow as the product target.
+Do not treat the development web preview as a decision to make the product
+browser-only, or claim a preview change has already updated an installed setup.
 
 The user chose Windows 10 and 11 for the offline installable edition rather than Windows 7/8 compatibility.
 
