@@ -1,0 +1,220 @@
+import { accountStorage } from '../account-storage';
+
+export type LoomStatus = 'idle' | 'running' | 'stopped';
+export type LoomStop = { id: string; reason: string; startedAt: string; endedAt: string | null };
+export type LoomMachine = {
+  id: string; number: number; beamYarn: string; beamColor: string;
+  beamLength: string; beamRemaining: string; designNo: string; compatibleDesigns: string;
+  rpm: string; party: string; pendingMeters: string; picksPerInch: string;
+  efficiency: string; hoursPerDay: string; status: LoomStatus; stopReason: string;
+  updatedAt: string; stops: LoomStop[];
+};
+export type LoomRow = { id: string; name: string; machines: LoomMachine[] };
+export type LoomShedState = { version: 1; rows: LoomRow[] };
+export const loomShedKey = 'loom-shed-v1';
+export const EMPTY_LOOM_SHED: LoomShedState = { version: 1, rows: [] };
+type StorageAccess = Pick<Storage, 'getItem' | 'setItem'>;
+const textFields = ['beamYarn', 'beamLength', 'beamRemaining', 'designNo', 'compatibleDesigns',
+  'rpm', 'party', 'pendingMeters', 'picksPerInch', 'efficiency', 'hoursPerDay', 'stopReason'] as const;
+const dateIsValid = (value: unknown): value is string => typeof value === 'string' && Number.isFinite(Date.parse(value));
+const record = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const fail = (message: string): never => { throw new Error(message); };
+
+function checkNumber(value: string, label: string, allowZero = false, maximum = 1e12) {
+  if (!value.trim()) return;
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < 0 || (!allowZero && number === 0) || number > maximum) {
+    fail(`${label} must be ${allowZero ? 'zero or a positive' : 'a positive'} number${maximum < 1e12 ? `, up to ${maximum}` : ''}.`);
+  }
+}
+
+export function parseLoomShed(raw: string): LoomShedState {
+  const state: unknown = JSON.parse(raw);
+  if (!record(state) || state.version !== 1 || !Array.isArray(state.rows) || state.rows.length > 100) fail('Invalid Loom Shed layout.');
+  const checked = state as unknown as LoomShedState;
+  const ids = new Set<string>();
+  const numbers = new Set<number>();
+  const names = new Set<string>();
+  const uniqueId = (id: unknown) => {
+    if (typeof id !== 'string' || !id || ids.has(id)) fail('Loom Shed contains an invalid or repeated record.');
+    ids.add(id as string);
+  };
+  let machineCount = 0;
+  for (const row of checked.rows) {
+    if (!record(row) || typeof row.name !== 'string' || !row.name.trim() || row.name.length > 48
+      || !Array.isArray(row.machines) || names.has(row.name.trim().toLowerCase())) fail('Use a unique row name of 1–48 characters.');
+    uniqueId(row.id);
+    names.add(row.name.trim().toLowerCase());
+    machineCount += row.machines.length;
+    for (const machine of row.machines) {
+      if (!record(machine) || !Number.isSafeInteger(machine.number) || machine.number < 1 || machine.number > 1e9
+        || numbers.has(machine.number)) fail('Every machine needs a unique positive machine number.');
+      uniqueId(machine.id);
+      numbers.add(machine.number);
+      for (const field of textFields) {
+        if (typeof machine[field] !== 'string' || machine[field].length > 1000) fail('Machine details must be text of at most 1,000 characters.');
+      }
+      if (typeof machine.beamColor !== 'string' || !/^#[0-9a-f]{6}$/i.test(machine.beamColor)) fail('Choose a valid beam color.');
+      if (!['idle', 'running', 'stopped'].includes(machine.status) || !dateIsValid(machine.updatedAt)
+        || !Array.isArray(machine.stops)) fail('Invalid machine status or history.');
+      checkNumber(machine.beamLength, 'Beam length');
+      checkNumber(machine.beamRemaining, 'Remaining beam', true);
+      checkNumber(machine.rpm, 'RPM');
+      checkNumber(machine.pendingMeters, 'Pending meters', true);
+      checkNumber(machine.picksPerInch, 'Picks per inch');
+      checkNumber(machine.efficiency, 'Efficiency', false, 100);
+      checkNumber(machine.hoursPerDay, 'Daily running hours', false, 24);
+      if (machine.beamLength.trim() && machine.beamRemaining.trim()
+        && Number(machine.beamRemaining) > Number(machine.beamLength)) fail('Remaining beam cannot exceed total beam length.');
+      let openStops = 0;
+      for (const stop of machine.stops) {
+        if (!record(stop) || typeof stop.reason !== 'string' || !stop.reason.trim() || stop.reason.length > 1000
+          || !dateIsValid(stop.startedAt) || (stop.endedAt !== null
+            && (!dateIsValid(stop.endedAt) || Date.parse(stop.endedAt) < Date.parse(stop.startedAt)))) fail('Invalid machine stoppage history.');
+        uniqueId(stop.id);
+        if (stop.endedAt === null) openStops++;
+      }
+      if ((machine.status === 'stopped' && (!machine.stopReason.trim() || openStops !== 1))
+        || (machine.status !== 'stopped' && openStops !== 0)) fail('A stopped machine needs a reason and one open stoppage.');
+    }
+  }
+  if (machineCount > 2000) fail('Keep at most 2,000 machines in this local shed.');
+  return checked;
+}
+
+export function readLoomShed(storage: StorageAccess = accountStorage) {
+  try {
+    const raw = storage.getItem(loomShedKey);
+    return { state: raw === null ? structuredClone(EMPTY_LOOM_SHED) : parseLoomShed(raw), error: null, blocked: false };
+  } catch {
+    return { state: structuredClone(EMPTY_LOOM_SHED), blocked: true,
+      error: 'Saved Loom Shed data could not be read. It has not been changed. Keep a backup and restore valid data before editing.' };
+  }
+}
+
+export function saveLoomShed(state: LoomShedState, storage: StorageAccess = accountStorage): string | null {
+  try {
+    const raw = JSON.stringify(state);
+    parseLoomShed(raw);
+    storage.setItem(loomShedKey, raw);
+    return null;
+  } catch (error) {
+    return `Loom Shed could not be saved. ${error instanceof Error ? error.message : 'Browser storage is unavailable.'} Your previous saved layout was kept.`;
+  }
+}
+
+function finish(state: LoomShedState): LoomShedState {
+  return parseLoomShed(JSON.stringify(state));
+}
+function findRow(state: LoomShedState, id: string): LoomRow {
+  return state.rows.find(row => row.id === id) ?? fail('This row no longer exists. Reopen Loom Shed.');
+}
+function countValid(count: number) {
+  if (!Number.isInteger(count) || count < 1 || count > 200) fail('Add between 1 and 200 machines at a time.');
+}
+function newMachine(number: number): LoomMachine {
+  return { id: crypto.randomUUID(), number, beamYarn: '', beamColor: '#b5bdcc', beamLength: '', beamRemaining: '',
+    designNo: '', compatibleDesigns: '', rpm: '', party: '', pendingMeters: '', picksPerInch: '',
+    efficiency: '', hoursPerDay: '', status: 'idle', stopReason: '', updatedAt: new Date().toISOString(), stops: [] };
+}
+function nextMachines(state: LoomShedState, count: number) {
+  countValid(count);
+  const highest = Math.max(0, ...state.rows.flatMap(row => row.machines.map(machine => machine.number)));
+  return Array.from({ length: count }, (_, index) => newMachine(highest + index + 1));
+}
+
+export function addLoomRow(state: LoomShedState, name: string, count: number): LoomShedState {
+  const machines = nextMachines(state, count);
+  return finish({ ...state, rows: [...state.rows, { id: crypto.randomUUID(), name: name.trim(), machines }] });
+}
+export function renameLoomRow(state: LoomShedState, rowId: string, name: string): LoomShedState {
+  findRow(state, rowId);
+  return finish({ ...state, rows: state.rows.map(row => row.id === rowId ? { ...row, name: name.trim() } : row) });
+}
+export function addLoomMachines(state: LoomShedState, rowId: string, count: number): LoomShedState {
+  findRow(state, rowId);
+  const machines = nextMachines(state, count);
+  return finish({ ...state, rows: state.rows.map(row => row.id === rowId ? { ...row, machines: [...row.machines, ...machines] } : row) });
+}
+export function removeLoomRow(state: LoomShedState, rowId: string): LoomShedState {
+  findRow(state, rowId);
+  return finish({ ...state, rows: state.rows.filter(row => row.id !== rowId) });
+}
+export function removeLoomMachine(state: LoomShedState, rowId: string, machineId: string): LoomShedState {
+  const row = findRow(state, rowId);
+  if (!row.machines.some(machine => machine.id === machineId)) fail('This machine no longer exists.');
+  return finish({ ...state, rows: state.rows.map(item => item.id === rowId
+    ? { ...item, machines: item.machines.filter(machine => machine.id !== machineId) } : item) });
+}
+export function updateLoomMachine(state: LoomShedState, rowId: string, machineId: string, draft: LoomMachine,
+  now = new Date().toISOString()): LoomShedState {
+  const row = findRow(state, rowId);
+  const previous = row.machines.find(machine => machine.id === machineId) ?? fail('This machine no longer exists.');
+  const stops = structuredClone(previous.stops);
+  if (draft.status === 'stopped') {
+    const open = stops.find(stop => stop.endedAt === null);
+    if (open) open.reason = draft.stopReason.trim();
+    else stops.push({ id: crypto.randomUUID(), reason: draft.stopReason.trim(), startedAt: now, endedAt: null });
+  } else {
+    for (const stop of stops) if (stop.endedAt === null) stop.endedAt = now;
+  }
+  const checkpointChanged = (['rpm', 'picksPerInch', 'efficiency', 'hoursPerDay', 'pendingMeters'] as const)
+    .some(field => draft[field] !== previous[field])
+    || (previous.status === 'idle' && draft.status === 'running');
+  const updated: LoomMachine = { ...draft, id: machineId, stops,
+    updatedAt: checkpointChanged ? now : previous.updatedAt };
+  return finish({ ...state, rows: state.rows.map(item => item.id === rowId ? { ...item,
+    machines: item.machines.map(machine => machine.id === machineId ? updated : machine) } : item) });
+}
+function moved<T>(items: T[], index: number, direction: -1 | 1): T[] {
+  if (index < 0 || index + direction < 0 || index + direction >= items.length) return items;
+  const result = [...items];
+  [result[index], result[index + direction]] = [result[index + direction], result[index]];
+  return result;
+}
+export function moveLoomRow(state: LoomShedState, rowId: string, direction: -1 | 1): LoomShedState {
+  findRow(state, rowId);
+  return finish({ ...state, rows: moved(state.rows, state.rows.findIndex(row => row.id === rowId), direction) });
+}
+export function moveLoomMachine(state: LoomShedState, rowId: string, machineId: string, direction: -1 | 1): LoomShedState {
+  const row = findRow(state, rowId);
+  const index = row.machines.findIndex(machine => machine.id === machineId);
+  if (index < 0) fail('This machine no longer exists.');
+  return finish({ ...state, rows: state.rows.map(item => item.id === rowId
+    ? { ...item, machines: moved(item.machines, index, direction) } : item) });
+}
+
+export function estimateProduction(machine: LoomMachine, now = Date.now()): {
+  metersPerHour: number | null; remainingRunHours: number | null; completionAt: string | null;
+  warning: string | null; downtimeMinutes: number;
+} {
+  const downtimeMinutes = machine.stops.reduce((sum, stop) =>
+    sum + Math.max(0, (stop.endedAt ? Date.parse(stop.endedAt) : now) - Date.parse(stop.startedAt)) / 60000, 0);
+  const base = { metersPerHour: null, remainingRunHours: null, completionAt: null, warning: null, downtimeMinutes };
+  const rpm = Number(machine.rpm), picks = Number(machine.picksPerInch), efficiency = Number(machine.efficiency);
+  if (!(rpm > 0 && picks > 0 && efficiency > 0 && efficiency <= 100)) {
+    return { ...base, warning: 'Enter RPM, picks per inch and efficiency to estimate production.' };
+  }
+  // A conventional loom inserts one pick per revolution; convert inches to meters.
+  const metersPerHour = rpm * 60 * (efficiency / 100) / (picks / 0.0254);
+  if (!machine.pendingMeters.trim()) return { ...base, metersPerHour, warning: 'Enter pending order meters.' };
+  const remainingRunHours = Number(machine.pendingMeters) / metersPerHour;
+  const result = { ...base, metersPerHour, remainingRunHours };
+  if (machine.beamRemaining.trim() && Number(machine.pendingMeters) > Number(machine.beamRemaining)) {
+    return { ...result, warning: 'A beam change may be needed before this order finishes.' };
+  }
+  if (machine.status !== 'running') return { ...result,
+    warning: machine.status === 'stopped' ? 'Machine stopped. Completion time will be recalculated when resumed.' : 'Start the machine to estimate a completion date.' };
+  const dailyHours = Number(machine.hoursPerDay);
+  if (!(dailyHours > 0 && dailyHours <= 24)) return { ...result, warning: 'Enter daily running hours (up to 24).' };
+  // This is a manual checkpoint forecast, not live telemetry or a shift calendar.
+  const checkpoint = Date.parse(machine.updatedAt);
+  const stopDelay = machine.stops.reduce((sum, stop) => sum + (stop.endedAt
+    ? Math.max(0, Date.parse(stop.endedAt) - Math.max(checkpoint, Date.parse(stop.startedAt))) : 0), 0);
+  const completion = checkpoint + remainingRunHours * (24 / dailyHours) * 3600000 + stopDelay;
+  if (!Number.isFinite(completion) || Math.abs(completion) > 8.64e15) {
+    return { ...result, warning: 'The entered values produce a completion date outside the supported range.' };
+  }
+  return { ...result, completionAt: new Date(completion).toISOString() };
+}

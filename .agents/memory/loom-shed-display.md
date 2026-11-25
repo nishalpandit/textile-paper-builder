@@ -7,6 +7,10 @@ Loom Shed should show 3D-style machine rows/lines that the user creates to suit
 their shed, rather than a fixed full 3D factory scene. The beam's color must
 be visible.
 
+The business workflow tracks which designs can run on a machine, its warp beam
+yarn and meters, RPM, party production completion, and stoppage reasons. Machine
+stoppages must be reflected in the estimated completion time.
+
 **Why:** The user clarified the row/line layout and specifically said,
 "BEAM KA COLOR DIKHE YE DYAN RAKHNA".
 

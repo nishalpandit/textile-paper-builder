@@ -6,6 +6,7 @@ import CompanyYarnLibrary from './account/CompanyYarnLibrary';
 import { matchingPaperOptions } from './matching/paper-workspace-storage';
 import { nextMatchingPaperNumber } from './matching/paper-numbers';
 import MatchingPaperTables from './matching/MatchingPaperTables';
+import LoomShedWorkspace from './loom-shed/LoomShedWorkspace';
 import { accountStorage as localStorage } from './account-storage';
 import { PanelLeftClose, PanelLeftOpen, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { CellFormattingProvider, FormattedTable, FormatBox } from './cell-formatting';
@@ -321,8 +322,8 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
   beamName: string;
   pageName: string;
   onPendingUploadsChange: (tabId: string, paperIds: string[]) => void;
-  activeSection: 'designer' | 'yarn' | 'sales' | 'matching';
-  onSectionChange: (section: 'designer' | 'yarn' | 'sales' | 'matching') => void;
+  activeSection: WorkspaceSection;
+  onSectionChange: (section: WorkspaceSection) => void;
   salesTab: SalesTab;
   beams: WorkspaceBeam[];
   salesDesignId: string | null;
@@ -334,7 +335,7 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
   const yarnSuggestions = useMemo(() => getYarnSuggestions(yarns), [yarns]);
   const [sidebarVisible, setSidebarVisible] = useState(true);
   const [howToUseOpen, setHowToUseOpen] = useState(false);
-  const navigateSection = (section: 'designer' | 'yarn' | 'sales' | 'matching') => {
+  const navigateSection = (section: WorkspaceSection) => {
     if (activeSection === section) return true;
     onSectionChange(section);
     return true;
@@ -643,6 +644,7 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
           onDesigner={() => { if (navigateSection('designer')) backToPapers(); }}
           onYarn={() => { if (canAccessUserAdmin()) navigateSection('yarn'); }}
           onMatching={() => { if (canAccessUserAdmin()) navigateSection('matching'); }}
+          onLoomShed={() => { if (canAccessUserAdmin()) navigateSection('loom-shed'); }}
           onAdmin={() => { if (canAccessUserAdmin()) navigateSection('sales'); }} />
         <div className="sidebar-fill-guide">
           <HowToUse open={howToUseOpen} onOpenChange={setHowToUseOpen} />
@@ -901,6 +903,9 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
           {showDesigner && editing && <PaperDeck {...deckProps} editing />}
         </section>
       </PaperEditorViewport>
+      {activeSection === 'loom-shed' && canAccessUserAdmin() && <WorkspaceZoomSurface className="loom-shed-surface no-print">
+        <LoomShedWorkspace yarnNames={yarnSuggestions.map(yarn => yarn.value)} />
+      </WorkspaceZoomSurface>}
       {activeSection === 'yarn' && <WorkspaceZoomSurface className="sales-section no-print">
         <h1>Yarn Library</h1>
         {getTeamContext()?.ownerId ? <CompanyYarnLibrary ownerId={getTeamContext()!.ownerId} /> :
@@ -984,7 +989,7 @@ function WorkspaceDockStatus() {
   return status ? <div className="workspace-dock-status">{status}</div> : null;
 }
 
-type WorkspaceSection = 'designer' | 'yarn' | 'sales' | 'matching';
+type WorkspaceSection = 'designer' | 'yarn' | 'sales' | 'matching' | 'loom-shed';
 function WorkspaceApp({ activeSection, setActiveSection }: {
   activeSection: WorkspaceSection; setActiveSection: (section: WorkspaceSection) => void;
 }) {
