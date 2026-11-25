@@ -18,6 +18,15 @@ The user wants status and Machine History buttons instead of machine reorder
 arrows. History contents and use of remaining empty card space are deferred
 until the user specifies them; do not invent those details.
 
+The existing top-level "Add row" option is suitable for creating another
+department. Leave that option unchanged; do not repurpose it to create another
+machine line within the same department.
+
+**Why:** The user clarified, "O OPTION DIPART MENT 2 CREAT KARNE KE LIYE SAHI HAI USE NAHI CHEDENGE".
+
+**How to apply:** Distinguish departments from their internal machine rows/lines
+in future layout work without changing the existing top-level creation option.
+
 The business workflow tracks which designs can run on a machine, its warp beam
 yarn and meters, RPM, party production completion, and stoppage reasons. Machine
 stoppages must be reflected in the estimated completion time.
