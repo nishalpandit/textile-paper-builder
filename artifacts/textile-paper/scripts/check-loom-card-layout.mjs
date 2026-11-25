@@ -41,6 +41,8 @@ assert.match(html, /Open status settings/);
 assert.match(html, /Machine history for machine/);
 assert.match(html, /Cotton Red 50%/);
 const css = await readFile(`${root}src/loom-shed/loom-shed.css`, 'utf8');
+assert.match(css, /\.ls-loom-wrap \{[^}]*grid-template-columns: minmax\(0, 1fr\)/,
+  'Center the rotated 104px illustration in its actual 78px wrapper on both sides, not in an overflowing intrinsic grid track');
 assert.match(css, /data-side="A"\].*ls-loom-wrap \{ justify-self: end;/);
 assert.match(css, /data-side="B"\].*ls-loom-wrap \{ justify-self: start;/);
 // A synthetic, read-only SSR fixture uses the real component and CSS for

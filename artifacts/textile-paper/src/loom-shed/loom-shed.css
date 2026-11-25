@@ -99,7 +99,7 @@
 .ls-facing[data-orientation="vertical"] .ls-cell { width: 172px; }
 /* Facing names describe the beam edge. Threads leave the opposite edge,
    which faces the aisle; labels and machine numbers are not rotated. */
-.ls-loom-wrap { position: relative; height: 78px; display: grid; place-items: center; }
+.ls-loom-wrap { position: relative; height: 78px; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; }
 .ls-loom-wrap > .ls-loom { width: 100%; }
 .ls-loom-wrap[data-facing="up"] > .ls-loom { transform: rotate(180deg); transform-origin: center; }
 .ls-loom-wrap[data-facing="left"], .ls-loom-wrap[data-facing="right"] { height: 112px; }

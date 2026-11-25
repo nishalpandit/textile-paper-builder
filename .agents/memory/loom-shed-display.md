@@ -12,7 +12,8 @@ Side A / Side B machine counts, with an aisle between the facing machines.
 One beam can contain multiple warp colors. Each color has its own yarn and Ends;
 show color bands on both the beam and its threads in proportion to those Ends.
 Existing single-color beams have unknown Ends; do not invent a count when upgrading them.
-Inside each machine card, align the beam illustration toward the aisle.
+Inside each machine card, align the beam illustration toward the aisle on
+both Side A and Side B; the user explicitly corrected a one-sided alignment.
 The user wants status and Machine History buttons instead of machine reorder
 arrows. History contents and use of remaining empty card space are deferred
 until the user specifies them; do not invent those details.
