@@ -385,6 +385,10 @@ export const getYarnCatalogueResponseYarnsItemNameMax = 200;
 export const getYarnCatalogueResponseYarnsItemDenierMin = 0.01;
 export const getYarnCatalogueResponseYarnsItemDenierMax = 1000000000;
 
+export const getYarnCatalogueResponseYarnsItemFilamentMax = 100;
+
+export const getYarnCatalogueResponseYarnsItemTpmMax = 100;
+
 export const getYarnCatalogueResponseYarnsItemRateMin = 0;
 export const getYarnCatalogueResponseYarnsItemRateMax = 1000000000;
 
@@ -408,6 +412,8 @@ export const GetYarnCatalogueResponse = zod.object({
   "id": zod.string().min(1).max(getYarnCatalogueResponseYarnsItemIdMax),
   "name": zod.string().min(1).max(getYarnCatalogueResponseYarnsItemNameMax),
   "denier": zod.number().min(getYarnCatalogueResponseYarnsItemDenierMin).max(getYarnCatalogueResponseYarnsItemDenierMax).nullable(),
+  "filament": zod.string().max(getYarnCatalogueResponseYarnsItemFilamentMax).optional(),
+  "tpm": zod.string().max(getYarnCatalogueResponseYarnsItemTpmMax).optional(),
   "rate": zod.number().min(getYarnCatalogueResponseYarnsItemRateMin).max(getYarnCatalogueResponseYarnsItemRateMax).nullable(),
   "gstPercent": zod.number().min(getYarnCatalogueResponseYarnsItemGstPercentMin).max(getYarnCatalogueResponseYarnsItemGstPercentMax).nullable(),
   "transportation": zod.number().min(getYarnCatalogueResponseYarnsItemTransportationMin).max(getYarnCatalogueResponseYarnsItemTransportationMax).nullish(),
@@ -426,6 +432,10 @@ export const saveYarnCatalogueBodyYarnsItemNameMax = 200;
 
 export const saveYarnCatalogueBodyYarnsItemDenierMin = 0.01;
 export const saveYarnCatalogueBodyYarnsItemDenierMax = 1000000000;
+
+export const saveYarnCatalogueBodyYarnsItemFilamentMax = 100;
+
+export const saveYarnCatalogueBodyYarnsItemTpmMax = 100;
 
 export const saveYarnCatalogueBodyYarnsItemRateMin = 0;
 export const saveYarnCatalogueBodyYarnsItemRateMax = 1000000000;
@@ -452,6 +462,8 @@ export const SaveYarnCatalogueBody = zod.object({
   "id": zod.string().min(1).max(saveYarnCatalogueBodyYarnsItemIdMax),
   "name": zod.string().min(1).max(saveYarnCatalogueBodyYarnsItemNameMax),
   "denier": zod.number().min(saveYarnCatalogueBodyYarnsItemDenierMin).max(saveYarnCatalogueBodyYarnsItemDenierMax).nullable(),
+  "filament": zod.string().max(saveYarnCatalogueBodyYarnsItemFilamentMax).optional(),
+  "tpm": zod.string().max(saveYarnCatalogueBodyYarnsItemTpmMax).optional(),
   "rate": zod.number().min(saveYarnCatalogueBodyYarnsItemRateMin).max(saveYarnCatalogueBodyYarnsItemRateMax).nullable(),
   "gstPercent": zod.number().min(saveYarnCatalogueBodyYarnsItemGstPercentMin).max(saveYarnCatalogueBodyYarnsItemGstPercentMax).nullable(),
   "transportation": zod.number().min(saveYarnCatalogueBodyYarnsItemTransportationMin).max(saveYarnCatalogueBodyYarnsItemTransportationMax).nullish(),
@@ -469,6 +481,10 @@ export const saveYarnCatalogueResponseYarnsItemNameMax = 200;
 
 export const saveYarnCatalogueResponseYarnsItemDenierMin = 0.01;
 export const saveYarnCatalogueResponseYarnsItemDenierMax = 1000000000;
+
+export const saveYarnCatalogueResponseYarnsItemFilamentMax = 100;
+
+export const saveYarnCatalogueResponseYarnsItemTpmMax = 100;
 
 export const saveYarnCatalogueResponseYarnsItemRateMin = 0;
 export const saveYarnCatalogueResponseYarnsItemRateMax = 1000000000;
@@ -493,6 +509,8 @@ export const SaveYarnCatalogueResponse = zod.object({
   "id": zod.string().min(1).max(saveYarnCatalogueResponseYarnsItemIdMax),
   "name": zod.string().min(1).max(saveYarnCatalogueResponseYarnsItemNameMax),
   "denier": zod.number().min(saveYarnCatalogueResponseYarnsItemDenierMin).max(saveYarnCatalogueResponseYarnsItemDenierMax).nullable(),
+  "filament": zod.string().max(saveYarnCatalogueResponseYarnsItemFilamentMax).optional(),
+  "tpm": zod.string().max(saveYarnCatalogueResponseYarnsItemTpmMax).optional(),
   "rate": zod.number().min(saveYarnCatalogueResponseYarnsItemRateMin).max(saveYarnCatalogueResponseYarnsItemRateMax).nullable(),
   "gstPercent": zod.number().min(saveYarnCatalogueResponseYarnsItemGstPercentMin).max(saveYarnCatalogueResponseYarnsItemGstPercentMax).nullable(),
   "transportation": zod.number().min(saveYarnCatalogueResponseYarnsItemTransportationMin).max(saveYarnCatalogueResponseYarnsItemTransportationMax).nullish(),

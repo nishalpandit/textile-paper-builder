@@ -13,9 +13,9 @@ const schemas = await build({
 const { AddYarnPurchaseBody, ListYarnPurchaseHistoryParams, SaveYarnCatalogueBody, GetYarnCatalogueResponse } = await import(
   `data:text/javascript;base64,${Buffer.from(schemas.outputFiles[0].text).toString('base64')}`
 );
-const catalogueYarn = { id: 'kept-id', name: 'Navy Yarn', denier: 75, rate: 150, gstPercent: 5, color: 'Navy', shadeNo: '0042', lotNo: '0007/a' };
+const catalogueYarn = { id: 'kept-id', name: 'Navy Yarn', denier: 75, filament: '072', tpm: '1200 S', rate: 150, gstPercent: 5, color: 'Navy', shadeNo: '0042', lotNo: '0007/a' };
 assert.deepEqual(GetYarnCatalogueResponse.parse({ revision: 2, yarns: [catalogueYarn] }).yarns[0], catalogueYarn);
-for (const field of ['color', 'shadeNo', 'lotNo']) {
+for (const field of ['filament', 'tpm', 'color', 'shadeNo', 'lotNo']) {
   assert.equal(SaveYarnCatalogueBody.safeParse({ expectedRevision: 2, yarns: [{ ...catalogueYarn, [field]: 'x'.repeat(101) }] }).success, false);
   assert.equal(SaveYarnCatalogueBody.safeParse({ expectedRevision: 2, yarns: [{ ...catalogueYarn, [field]: 42 }] }).success, false);
 }

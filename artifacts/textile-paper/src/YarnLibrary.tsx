@@ -45,7 +45,7 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? yarns.filter((y) => [y.name, y.color, y.shadeNo, y.lotNo].some(v => v?.toLowerCase().includes(q))) : yarns;
+    return q ? yarns.filter((y) => [y.name, y.filament, y.tpm, y.color, y.shadeNo, y.lotNo].some(v => v?.toLowerCase().includes(q))) : yarns;
   }, [yarns, query]);
 
   const submitAdd = (event: FormEvent) => {
@@ -75,7 +75,7 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
     setEditRate(y.rate === null ? '' : String(y.rate));
     setEditGst(y.gstPercent === null ? '' : String(y.gstPercent));
     setEditTransportation(y.transportation == null ? '' : String(y.transportation));
-    setEditAttrs({ color: y.color ?? '', shadeNo: y.shadeNo ?? '', lotNo: y.lotNo ?? '' });
+    setEditAttrs({ filament: y.filament ?? '', tpm: y.tpm ?? '', color: y.color ?? '', shadeNo: y.shadeNo ?? '', lotNo: y.lotNo ?? '' });
     setEditError(null);
   };
   const cancelEdit = () => { setEditId(null); setEditError(null); setEditAttrs(blankAttrs); };
@@ -142,7 +142,13 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
             onChange={(e) => { setDenier(e.target.value); setAddError(null); }}
             placeholder="e.g. 300" data-testid="yarn-denier-input" />
         </div>
-        <div className="yarn-library-field">
+        {specificationFields.map(([key, label, ph]) => <div key={key} className="yarn-library-field yarn-library-attr-field">
+          <label htmlFor={`yarn-${key}-input`}>{label}</label>
+          <input id={`yarn-${key}-input`} className="yarn-library-input" value={attrs[key]} maxLength={100} autoComplete="off"
+            onChange={e => { const v = e.target.value; setAttrs(a => ({ ...a, [key]: v })); setAddError(null); }}
+            placeholder={ph} data-testid={`yarn-${key}-input`} />
+        </div>)}
+        <div className="yarn-library-field yarn-library-name-field">
           <label htmlFor="yarn-name-input">New yarn name</label>
           <input
             id="yarn-name-input"
@@ -196,8 +202,8 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
         <input
           className="yarn-library-input"
           type="search"
-          aria-label="Search by yarn name, color, shade no. or lot no."
-          placeholder="Search name, color, shade no., lot no."
+          aria-label="Search by yarn name, filament, TPM, color, shade no. or lot no."
+          placeholder="Search yarn, filament, TPM, color, shade, lot"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           data-testid="yarn-search"
@@ -215,7 +221,7 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
         ) : filtered.length === 0 ? (
           <div className="yarn-library-empty" data-testid="yarn-no-results">
             <strong>No matches</strong>
-            No yarn name, color, shade no. or lot no. contains "{query.trim()}".
+            No yarn name, filament, TPM, color, shade no. or lot no. contains "{query.trim()}".
           </div>
         ) : (
           <table className="yarn-library-table" aria-label="Yarn names and prices">
@@ -223,6 +229,8 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
               <tr>
                 <th scope="col" className="yarn-library-num">#</th>
                 <th scope="col">Denier</th>
+                <th scope="col">Filament</th>
+                <th scope="col">TPM</th>
                 <th scope="col" className="yarn-library-name-col">Yarn name</th>
                 <th scope="col">Color</th>
                 <th scope="col">Shade No.</th>
@@ -245,6 +253,12 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
                       onKeyDown={editKey} data-testid={`input-yarn-denier-${y.id}`} />
                       : <span data-testid={`text-yarn-denier-${y.id}`}>{y.denier === null ? 'Not set' : y.denier}</span>}
                   </td>
+                  {specificationFields.map(([key, label]) => <td key={key} className="yarn-library-attr">
+                    {editId === y.id ? <input className="yarn-library-input" aria-label={`${label} for ${y.name}`} maxLength={100}
+                      value={editAttrs[key]} onChange={e => { const v = e.target.value; setEditAttrs(a => ({ ...a, [key]: v })); setEditError(null); }}
+                      onKeyDown={editKey} data-testid={`input-yarn-${key}-${y.id}`} />
+                      : <span data-testid={`text-yarn-${key}-${y.id}`} className={y[key] ? undefined : 'yarn-library-muted'}>{y[key] || '—'}</span>}
+                  </td>)}
                   <td className="yarn-library-name-col">
                     {editId === y.id ? (
                       <>
@@ -339,5 +353,6 @@ const previewTotal = (rate: string, gst: string, transportation = '') => {
   return typeof pricing === 'string' ? '—' : money(totalYarnRate(pricing));
 };
 
-const blankAttrs: Required<YarnAttributes> = { color: '', shadeNo: '', lotNo: '' };
+const blankAttrs: Required<YarnAttributes> = { filament: '', tpm: '', color: '', shadeNo: '', lotNo: '' };
+const specificationFields = [['filament', 'Filament', 'e.g. 72'], ['tpm', 'TPM', 'e.g. 1200']] as const;
 const attrFields = [['color', 'Color', 'e.g. Navy'], ['shadeNo', 'Shade No.', 'e.g. 0412'], ['lotNo', 'Lot No.', 'e.g. L-07']] as const;

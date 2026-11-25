@@ -4,11 +4,11 @@ import { yarnCatalogueMigrations, mergeDefaultYarns } from './default-yarns';
 import { getCompanyYarns, getSharedYarnNames, isDesignerWorkspace } from './team-runtime';
 
 export type YarnPricing = { rate: number | null; gstPercent: number | null; transportation?: number | null };
-export type YarnAttributes = { color?: string; shadeNo?: string; lotNo?: string };
+export type YarnAttributes = { filament?: string; tpm?: string; color?: string; shadeNo?: string; lotNo?: string };
 export type YarnDetails = YarnPricing & YarnAttributes;
 export type LibraryYarn = { id: string; name: string; denier: number | null } & YarnDetails;
 export function validateYarnAttributes(attributes: YarnAttributes): string | null {
-  for (const [key, label] of [['color', 'Color'], ['shadeNo', 'Shade No.'], ['lotNo', 'Lot No.']] as const) {
+  for (const [key, label] of [['filament', 'Filament'], ['tpm', 'TPM'], ['color', 'Color'], ['shadeNo', 'Shade No.'], ['lotNo', 'Lot No.']] as const) {
     const value = attributes[key];
     if (value !== undefined && (typeof value !== 'string' || value.length > 100)) {
       return `${label} must be text with at most 100 characters.`;
@@ -17,7 +17,7 @@ export function validateYarnAttributes(attributes: YarnAttributes): string | nul
   return null;
 }
 export function normalizeYarnAttributes(attributes: YarnAttributes): YarnAttributes {
-  return Object.fromEntries((['color', 'shadeNo', 'lotNo'] as const)
+  return Object.fromEntries((['filament', 'tpm', 'color', 'shadeNo', 'lotNo'] as const)
     .filter(key => attributes[key] !== undefined).map(key => [key, attributes[key]!.trim()]));
 }
 // Keep the existing key: older name-only entries are upgraded without deleting names.
@@ -171,7 +171,7 @@ export function parseYarnLibrary(value: string | null): LibraryYarn[] {
     const gstPercent = storedNumber('gstPercent' in item ? item.gstPercent : 'gst' in item ? item.gst : undefined);
     const denier = storedNumber('denier' in item ? item.denier : undefined);
     const transportation = 'transportation' in item ? item.transportation : undefined;
-    const attributes = Object.fromEntries((['color', 'shadeNo', 'lotNo'] as const)
+    const attributes = Object.fromEntries((['filament', 'tpm', 'color', 'shadeNo', 'lotNo'] as const)
       .filter(key => key in item).map(key => [key, (item as Record<string, unknown>)[key]])) as YarnAttributes;
     const attributeError = validateYarnAttributes(attributes);
     if (attributeError) throw new Error(attributeError);

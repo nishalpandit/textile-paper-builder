@@ -14,12 +14,12 @@ await build({
   external: ['react'],
 });
 const { normalizeYarnName, formatNewYarnName, formatYarnNameInput, validateYarnName, parseYarnLibrary, parseYarnPricing, validateYarnPricing, totalYarnRate, parseDenier, validateDenier, applyLibraryYarn, getYarnSuggestions, normalizeYarnAttributes, validateYarnAttributes } = require(outfile);
-const attrs = { color: ' Navy Blue ', shadeNo: ' 0042-A ', lotNo: ' 0007/b ' };
-const expectedAttrs = { color: 'Navy Blue', shadeNo: '0042-A', lotNo: '0007/b' };
+const attrs = { filament: ' 072 ', tpm: ' 1200 S ', color: ' Navy Blue ', shadeNo: ' 0042-A ', lotNo: ' 0007/b ' };
+const expectedAttrs = { filament: '072', tpm: '1200 S', color: 'Navy Blue', shadeNo: '0042-A', lotNo: '0007/b' };
 assert.deepEqual(normalizeYarnAttributes(attrs), expectedAttrs, 'Trim attributes without changing identifiers or leading zeros');
 assert.deepEqual(normalizeYarnAttributes({}), {}, 'Legacy records retain their original shape');
 assert.equal(validateYarnAttributes(expectedAttrs), null);
-for (const field of ['color', 'shadeNo', 'lotNo']) {
+for (const field of ['filament', 'tpm', 'color', 'shadeNo', 'lotNo']) {
   assert.ok(validateYarnAttributes({ [field]: 'x'.repeat(101) }));
   assert.ok(validateYarnAttributes({ [field]: 42 }));
   assert.throws(() => parseYarnLibrary(JSON.stringify([{ id: 'invalid', name: 'Invalid', [field]: 42 }])));

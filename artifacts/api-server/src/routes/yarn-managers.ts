@@ -128,7 +128,7 @@ router.put("/team/yarn-catalogue", async (req, res): Promise<void> => {
     const existingYarns = new Map(GetYarnCatalogueResponse.parse(current).yarns.map(y => [y.id, y]));
     const nextYarns = input.data.yarns.map(y => {
       const previous = existingYarns.get(y.id);
-      const attributes = Object.fromEntries((["color", "shadeNo", "lotNo"] as const)
+      const attributes = Object.fromEntries((["filament", "tpm", "color", "shadeNo", "lotNo"] as const)
         .map(key => [key, y[key] ?? previous?.[key]] as const)
         .filter(([, value]) => value !== undefined)
         .map(([key, value]) => [key, value!.trim()]));

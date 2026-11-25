@@ -23,6 +23,10 @@ export interface CatalogueYarn {
      * @nullable
      */
   denier: number | null;
+  /** @maxLength 100 */
+  filament?: string;
+  /** @maxLength 100 */
+  tpm?: string;
   /**
      * @minimum 0
      * @maximum 1000000000

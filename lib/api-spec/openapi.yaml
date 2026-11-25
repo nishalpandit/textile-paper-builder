@@ -489,6 +489,8 @@ components:
         id: { type: string, minLength: 1, maxLength: 100 }
         name: { type: string, minLength: 1, maxLength: 200 }
         denier: { type: [number, "null"], minimum: 0.01, maximum: 1000000000 }
+        filament: { type: string, maxLength: 100 }
+        tpm: { type: string, maxLength: 100 }
         rate: { type: [number, "null"], minimum: 0, maximum: 1000000000 }
         gstPercent: { type: [number, "null"], minimum: 0, maximum: 100 }
         transportation: { type: [number, "null"], minimum: 0, maximum: 1000000000 }
