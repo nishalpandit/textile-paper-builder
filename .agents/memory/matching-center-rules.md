@@ -20,6 +20,8 @@ the 12-Weft chart, rather than retaining a full-height image sheet. Designer's
 image area and page size must remain unchanged.
 Matching's editable Quality Names default to M1–M12 according to Weft count.
 Preserve user-edited names and do not apply these defaults to Designer.
+New Matching papers get automatic numbers such as M1-1, M1-2; M2 has its own
+M2-1, M2-2 series, according to Weft count. Existing paper numbers stay unchanged.
 
 **Why:** The user clarified that Denier must stay after initially selecting
 the Yarn-only option. Do not apply these removals to Designer papers.

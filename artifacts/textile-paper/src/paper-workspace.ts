@@ -389,6 +389,14 @@ export function selectWeftPaper(current: PaperWorkspace, count: number, createBl
   return latest ? openPaperDesign(current, latest.id, qualityName) : startPaperDesign(current, createBlank(count), qualityName);
 }
 
+export function numberNewPaper(before: PaperWorkspace, after: PaperWorkspace, number?: string): PaperWorkspace {
+  if (!number || !after.activeId || before.documents.some(document => document.id === after.activeId)) return after;
+  const sheet = { ...after.sheet, details: { ...after.sheet.details, designNo: number } };
+  return { ...after, sheet, documents: after.documents.map(document => document.id === after.activeId
+    ? { ...document, sheet, copyMarker: false, qualityTitleInitialized: true, designNoReviewBase: undefined }
+    : document) };
+}
+
 export function removePaperDesign(current: PaperWorkspace, id: string, createBlank: Factory): PaperWorkspace {
   if (!current.documents.some(document => document.id === id)) return current;
   const documents = current.documents.filter(document => document.id !== id);
@@ -434,6 +442,7 @@ export function usePaperWorkspace(
   createBlank: Factory,
   archiveStorageKey = paperArchiveKey,
   legacyStorageKey = legacySheetKey,
+  createPaperNumber?: (count: number) => string,
 ) {
   const [boot] = useState(() => loadWorkspace(readLegacy, createBlank, archiveStorageKey));
   const [workspace, setWorkspace] = useState<PaperWorkspace>(boot.workspace);
@@ -456,13 +465,33 @@ export function usePaperWorkspace(
     // Direct sheet replacements are Reset, not new shared defaults.
     setWorkspace(current => updatePaperDesign(current, typeof update === 'function' ? update(current.sheet) : update, typeof update === 'function'));
   }, []);
+  const reserveNumber = useCallback((count: number) => {
+    try { return createPaperNumber?.(count); }
+    catch (error) {
+      setStorageError(`Matching No. could not be generated. ${error instanceof Error ? error.message : 'Browser storage is unavailable.'} No new paper was created.`);
+      return null;
+    }
+  }, [createPaperNumber]);
   const startDesign = useCallback((count: number, qualityName = '') => {
     if (!Number.isInteger(count) || count < 1 || count > 12) return;
-    setWorkspace(current => startPaperDesign(current, createBlank(count), qualityName));
-  }, [createBlank]);
+    const number = reserveNumber(count);
+    if (number === null) return;
+    setWorkspace(current => numberNewPaper(current, startPaperDesign(current, createBlank(count), qualityName), number));
+  }, [createBlank, reserveNumber]);
   const openDesign = useCallback((id: string, qualityName = '') => setWorkspace(current => openPaperDesign(current, id, qualityName)), []);
-  const copyDesign = useCallback((id: string) => setWorkspace(current => copyPaperDesign(current, id)), []);
-  const selectWeft = useCallback((count: number, qualityName = '') => setWorkspace(current => selectWeftPaper(current, count, createBlank, qualityName)), [createBlank]);
+  const copyDesign = useCallback((id: string) => {
+    const source = workspace.documents.find(document => document.id === id);
+    if (!source) return;
+    const number = reserveNumber(source.sheet.weftRows.length);
+    if (number === null) return;
+    setWorkspace(current => numberNewPaper(current, copyPaperDesign(current, id), number));
+  }, [workspace.documents, reserveNumber]);
+  const selectWeft = useCallback((count: number, qualityName = '') => {
+    if (!Number.isInteger(count) || count < 1 || count > 12) return;
+    const number = workspace.documents.some(document => document.sheet.weftRows.length === count) ? undefined : reserveNumber(count);
+    if (number === null) return;
+    setWorkspace(current => numberNewPaper(current, selectWeftPaper(current, count, createBlank, qualityName), number));
+  }, [createBlank, workspace.documents, reserveNumber]);
   const deleteDesign = useCallback((id: string) => setWorkspace(current => removePaperDesign(current, id, createBlank)), [createBlank]);
   const backToPapers = useCallback(() => setWorkspace(current => ({ ...current, editing: false })), []);
   const applyWarp = useCallback(() => setWorkspace(current => applyWarpDetails(current)), []);

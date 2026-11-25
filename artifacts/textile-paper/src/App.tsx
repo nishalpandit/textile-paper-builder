@@ -4,6 +4,7 @@ import WorkspaceNavigation from './WorkspaceNavigation';
 import { canAccessUserAdmin, getTeamContext } from './team-runtime';
 import CompanyYarnLibrary from './account/CompanyYarnLibrary';
 import { matchingPaperOptions } from './matching/paper-workspace-storage';
+import { nextMatchingPaperNumber } from './matching/paper-numbers';
 import MatchingPaperTables from './matching/MatchingPaperTables';
 import { accountStorage as localStorage } from './account-storage';
 import { PanelLeftClose, PanelLeftOpen, Plus, RotateCcw, Trash2, X } from 'lucide-react';
@@ -344,7 +345,7 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
   const pickCharges = useSalesPickCharges(tabKeys.salesPickCharges);
   const fabricPricing = useSalesFabricPricing(tabKeys.salesFabricPricing);
   const readTabSaved = useCallback((savedSheet?: SavedSheet) => readSaved(savedSheet, tabKeys.legacySheet), [tabKeys.legacySheet]);
-  const { sheet, setSheet, documents, sharedWarp, sharedHeading, activeId, editing, startDesign, openDesign, copyDesign, selectWeft, deleteDesign, backToPapers, applyWarp, resetWarp, applyTitle, resetTitle, applyWeft, resetWeft, recordFileOwner, storageError: workspaceStorageError } = usePaperWorkspace(readTabSaved, createBlankSheet, tabKeys.archive, tabKeys.legacySheet);
+  const { sheet, setSheet, documents, sharedWarp, sharedHeading, activeId, editing, startDesign, openDesign, copyDesign, selectWeft, deleteDesign, backToPapers, applyWarp, resetWarp, applyTitle, resetTitle, applyWeft, resetWeft, recordFileOwner, storageError: workspaceStorageError } = usePaperWorkspace(readTabSaved, createBlankSheet, tabKeys.archive, tabKeys.legacySheet, isMatching ? nextMatchingPaperNumber : undefined);
   const salesCosting = useSalesCosting(beams, tabId, documents, {
     yarns, yarnError: storageError,
     currentPage: {
