@@ -140,7 +140,7 @@ export default function PaperDeck(p: Props) {
                 onChange={e => p.onQualityNameChange(n, e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
               <button type="button" className="pd-card" data-testid={`weft-template-${n}`} aria-label={`Open ${n} Weft paper`} onClick={() => p.onSelectWeft(n)}>
-                <span className="pd-paper-label">{n} Weft</span>
+                {!p.matching && <span className="pd-paper-label">{n} Weft</span>}
                 <PaperThumbnail matching={p.matching} weftCount={n} sheet={p.templateSheets?.[n]} costYarns={p.costYarns} />
               </button>
             </div>
