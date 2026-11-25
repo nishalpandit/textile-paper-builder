@@ -223,13 +223,13 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
               <tr>
                 <th scope="col" className="yarn-library-num">#</th>
                 <th scope="col">Denier</th>
-                <th scope="col">Yarn name</th>
+                <th scope="col" className="yarn-library-name-col">Yarn name</th>
                 <th scope="col">Color</th>
                 <th scope="col">Shade No.</th>
                 <th scope="col">Lot No.</th>
                 <th scope="col">Rate (₹/kg)</th>
                 <th scope="col">GST (%)</th>
-                <th scope="col">Transportation (₹/kg)</th>
+                <th scope="col" className="yarn-library-transport-col">Transportation (₹/kg)</th>
                 <th scope="col">Total Rate (₹/kg)</th>
                 {inventory && <><th scope="col">Purchased (kg)</th><th scope="col">Used (kg)</th><th scope="col">Available Stock (kg)</th></>}
                 <th scope="col" className="yarn-library-actions-col"><span className="sr-only">Actions</span></th>
@@ -245,7 +245,7 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
                       onKeyDown={editKey} data-testid={`input-yarn-denier-${y.id}`} />
                       : <span data-testid={`text-yarn-denier-${y.id}`}>{y.denier === null ? 'Not set' : y.denier}</span>}
                   </td>
-                  <td>
+                  <td className="yarn-library-name-col">
                     {editId === y.id ? (
                       <>
                         <input
@@ -280,7 +280,7 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
                       inputMode="decimal" value={editGst} onChange={(e) => { setEditGst(e.target.value); setEditError(null); }}
                       onKeyDown={editKey} data-testid={`input-yarn-gst-${y.id}`} /> : y.gstPercent === null ? 'Not set' : y.gstPercent}
                   </td>
-                  <td className="yarn-library-price">
+                  <td className="yarn-library-transport-col">
                     {editId === y.id ? <input className="yarn-library-input" aria-label={`Transportation for ${y.name} (₹/kg)`}
                       inputMode="decimal" value={editTransportation} onChange={e => { setEditTransportation(e.target.value); setEditError(null); }}
                       onKeyDown={editKey} data-testid={`input-yarn-transportation-${y.id}`} /> : <span data-testid={`text-yarn-transportation-${y.id}`}>{y.transportation == null ? '—' : money(y.transportation)}</span>}

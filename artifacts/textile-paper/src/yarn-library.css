@@ -77,6 +77,8 @@
 .yarn-library-add > .yarn-library-btn { justify-self: start; }
 .yarn-library-table { min-width: 1180px; }
 .yarn-library-attr { min-width: 96px; max-width: 200px; overflow-wrap: anywhere; }
+.yarn-library-name-col { width: 220px; min-width: 200px; overflow-wrap: anywhere; }
+.yarn-library-transport-col { width: 90px; min-width: 90px; max-width: 90px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .yarn-library-muted { color: #9aa3c4; }
 .yarn-library-table-wrap { max-width: 100%; }
 .yarn-library-table-wrap:focus-visible { outline: 2px solid #27afe7; outline-offset: 2px; }
