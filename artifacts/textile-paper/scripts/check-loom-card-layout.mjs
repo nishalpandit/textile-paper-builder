@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFile, writeFile } from 'node:fs/promises';
+const require = createRequire(import.meta.url);
+const { build } = createRequire(require.resolve('vite/package.json'))('esbuild');
+const { createElement } = require('react');
+const { renderToStaticMarkup } = require('react-dom/server');
+const root = new URL('../', import.meta.url).pathname;
+const outfile = `${root}.cache/loom-card-layout.cjs`;
+await build({
+  stdin: { contents: 'export { default as Workspace } from "./src/loom-shed/LoomShedWorkspace"; export * from "./src/loom-shed/loom-shed-model";',
+    resolveDir: root, loader: 'tsx' },
+  outfile, bundle: true, platform: 'node', format: 'cjs', jsx: 'automatic',
+  external: ['react', 'react-dom', 'react-dom/server'], loader: { '.css': 'empty' },
+});
+const m = require(outfile);
+let state = m.addLoomRow(m.EMPTY_LOOM_SHED, 'Horizontal preview', 1, 1, 'horizontal');
+state = m.addLoomRow(state, 'Vertical preview', 1, 1, 'vertical');
+for (const row of state.rows) {
+  const machine = row.machines[1];
+  state = m.updateLoomMachine(state, row.id, machine.id, {
+    ...machine, status: 'running', warpColors: [
+      { id: 'red', yarn: 'Cotton Red', color: '#ef3340', ends: '500' },
+      { id: 'gold', yarn: 'Cotton Gold', color: '#ffd100', ends: '300' },
+      { id: 'blue', yarn: 'Cotton Blue', color: '#0057b8', ends: '200' },
+    ],
+  });
+}
+const raw = JSON.stringify(state);
+globalThis.localStorage = {
+  getItem: key => key === m.loomShedKey ? raw : null,
+  setItem() { throw new Error('Rendering cards must not write any saved data'); },
+};
+const html = renderToStaticMarkup(createElement(m.Workspace, { yarnNames: [] }));
+assert.equal((html.match(/data-testid="button-loom-status-/g) ?? []).length, 4);
+assert.equal((html.match(/data-testid="button-loom-history-/g) ?? []).length, 4);
+assert.doesNotMatch(html, /Move machine|class="ls-move"/);
+assert.match(html, /data-orientation="horizontal"/);
+assert.match(html, /data-orientation="vertical"/);
+assert.match(html, /Open status settings/);
+assert.match(html, /Machine history for machine/);
+assert.match(html, /Cotton Red 50%/);
+const css = await readFile(`${root}src/loom-shed/loom-shed.css`, 'utf8');
+assert.match(css, /data-side="A"\].*ls-loom-wrap \{ justify-self: end;/);
+assert.match(css, /data-side="B"\].*ls-loom-wrap \{ justify-self: start;/);
+// A synthetic, read-only SSR fixture uses the real component and CSS for
+// inexpensive screenshots without accessing a signed-in user's records.
+await writeFile(`${root}.cache/loom-card-preview.html`,
+  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Loom card layout check</title><style>*{box-sizing:border-box}body{margin:0;background:#f5f7fb}button{font-family:inherit;cursor:pointer}${css}</style><body>${html}</body></html>`);
+console.log('PASS: real card markup has status/history buttons, no machine arrows, both orientations, multicolor proportions and aisle-edge alignment rules; rendering did not write data.');

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, LayoutGrid, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, LayoutGrid, Pencil, Plus, Trash2 } from 'lucide-react';
 import {
-  addLoomMachines, addLoomRow, estimateProduction, moveLoomMachine, moveLoomRow, readLoomShed,
+  addLoomMachines, addLoomRow, estimateProduction, moveLoomRow, readLoomShed,
   removeLoomMachine, removeLoomRow, renameLoomRow, saveLoomShed, updateLoomMachine, updateLoomRowLayout,
   getLoomWarpBands, getLoomWarpColors, validateLoomWarpColors,
   type LoomMachine, type LoomWarpColor, type LoomOrientation, type LoomRow, type LoomShedState, type LoomSide,
@@ -15,6 +15,7 @@ type Dialog =
   | { kind: 'addMachines'; row: LoomRow }
   | { kind: 'deleteRow'; row: LoomRow }
   | { kind: 'layout'; row: LoomRow }
+  | { kind: 'history'; row: LoomRow; machine: LoomMachine }
   | { kind: 'deleteMachine'; row: LoomRow; machine: LoomMachine }
   | { kind: 'machine'; row: LoomRow; machine: LoomMachine };
 
@@ -243,35 +244,35 @@ function WarpLabel({ machine }: { machine: WarpSource }) {
   );
 }
 
-function MachineCell({ row, machine: m, index, sideCount, blocked, onOpen, onMove }: {
-  row: LoomRow; machine: LoomMachine; index: number; sideCount: number; blocked: boolean;
-  onOpen: () => void; onMove: (dir: -1 | 1) => void;
+function MachineCell({ row, machine: m, index, onOpen, onHistory }: {
+  row: LoomRow; machine: LoomMachine; index: number;
+  onOpen: () => void; onHistory: () => void;
 }) {
-  const vertical = row.orientation === 'vertical';
-  const [prevWord, nextWord] = vertical ? ['up', 'down'] : ['left', 'right'];
-  const Prev = vertical ? ArrowUp : ArrowLeft, Next = vertical ? ArrowDown : ArrowRight;
   return (
     <div className="ls-cell">
       <button type="button" className="ls-machine" data-testid={`loom-machine-${m.id}`} onClick={onOpen}
         aria-label={`Machine ${m.number}, ${sideLabel(row.orientation, m.side)} position ${index + 1}, ${STATUS_LABEL[m.status]}, beam ${warpSummary(m)}. Open details`}>
         <span className="ls-machine-top">
           <span className="ls-machine-no">M{m.number}</span>
-          <span className={`ls-status ls-status-${m.status}`}>{STATUS_LABEL[m.status]}</span>
         </span>
         <Loom fill={warpFill(m)} facing={facingFor(row.orientation, m.side)} />
         <WarpLabel machine={m} />
         <span className="ls-meta">{m.designNo ? `Design ${m.designNo}` : 'No design'}{m.beamRemaining ? ` · ${m.beamRemaining} m left` : ''}</span>
         {m.status === 'stopped' && m.stopReason && <span className="ls-meta" style={{ color: '#a3322a' }}>{m.stopReason}</span>}
       </button>
-      <div className="ls-move">
-        <button type="button" className="ls-btn" aria-label={`Move machine ${m.number} ${prevWord} within side ${m.side}`} disabled={blocked || index === 0} onClick={() => onMove(-1)}><Prev size={16} /></button>
-        <button type="button" className="ls-btn" aria-label={`Move machine ${m.number} ${nextWord} within side ${m.side}`} disabled={blocked || index === sideCount - 1} onClick={() => onMove(1)}><Next size={16} /></button>
+      <div className="ls-machine-actions">
+        <button type="button" className={`ls-btn ls-machine-status ls-status-${m.status}`} onClick={onOpen}
+          aria-label={`Machine ${m.number}: ${STATUS_LABEL[m.status]}. Open status settings`}
+          data-testid={`button-loom-status-${m.id}`}>{STATUS_LABEL[m.status]}</button>
+        <button type="button" className="ls-btn" onClick={onHistory}
+          aria-label={`Machine history for machine ${m.number}`}
+          data-testid={`button-loom-history-${m.id}`}>Machine History</button>
       </div>
     </div>
   );
 }
 
-function FacingBlock({ row, blocked, onOpen, onMove }: { row: LoomRow; blocked: boolean; onOpen: (m: LoomMachine) => void; onMove: (id: string, dir: -1 | 1) => void }) {
+function FacingBlock({ row, onOpen, onHistory }: { row: LoomRow; onOpen: (m: LoomMachine) => void; onHistory: (m: LoomMachine) => void }) {
   const sides: Record<LoomSide, LoomMachine[]> = { A: row.machines.filter((m) => m.side === 'A'), B: row.machines.filter((m) => m.side === 'B') };
   const slots = Math.max(1, sides.A.length, sides.B.length);
   const vertical = row.orientation === 'vertical';
@@ -279,7 +280,7 @@ function FacingBlock({ row, blocked, onOpen, onMove }: { row: LoomRow; blocked: 
     <div className="ls-side" data-side={side} data-testid={`loom-side-${row.id}-${side}`} role="group" aria-label={`${sideLabel(row.orientation, side)}, ${sides[side].length} ${sides[side].length === 1 ? 'machine' : 'machines'}, facing the aisle`}>
       <span className="ls-side-label">{sideLabel(row.orientation, side)} · {sides[side].length}</span>
       {sides[side].length === 0 && <p className="ls-meta ls-side-empty">No machines on this side</p>}
-      {sides[side].map((m, i) => <MachineCell key={m.id} row={row} machine={m} index={i} sideCount={sides[side].length} blocked={blocked} onOpen={() => onOpen(m)} onMove={(d) => onMove(m.id, d)} />)}
+      {sides[side].map((m, i) => <MachineCell key={m.id} row={row} machine={m} index={i} onOpen={() => onOpen(m)} onHistory={() => onHistory(m)} />)}
     </div>
   );
   return (
@@ -405,8 +406,8 @@ export default function LoomShedWorkspace({ yarnNames }: { yarnNames: string[] }
             <button type="button" className="ls-btn" disabled={blocked} onClick={() => open({ kind: 'addMachines', row })} data-testid={`button-add-loom-machines-${row.id}`}><Plus size={13} /> Machines</button>
             <button type="button" className="ls-btn ls-btn-danger" disabled={blocked} onClick={() => open({ kind: 'deleteRow', row })} data-testid={`button-delete-loom-row-${row.id}`}><Trash2 size={13} /> Delete row</button>
           </div>
-          <FacingBlock row={row} blocked={blocked} onOpen={(machine) => open({ kind: 'machine', row, machine })}
-            onMove={(id, dir) => quick((st) => moveLoomMachine(st, row.id, id, dir))} />
+          <FacingBlock row={row} onOpen={(machine) => open({ kind: 'machine', row, machine })}
+            onHistory={(machine) => open({ kind: 'history', row, machine })} />
         </section>
       ))}
 
@@ -471,6 +472,12 @@ export default function LoomShedWorkspace({ yarnNames }: { yarnNames: string[] }
           <p className="ls-dialog-sub">Machine M{dialog.machine.number} in {dialog.row.name}{dialog.machine.beamYarn ? ` (beam ${dialog.machine.beamYarn})` : ''} and its stop history will be removed permanently.</p>
           {formError && <p className="ls-error" role="alert">{formError}</p>}
           <div className="ls-actions"><button type="button" className="ls-btn" onClick={() => setDialog({ kind: 'machine', row: dialog.row, machine: dialog.machine })}>Cancel</button><button type="button" className="ls-btn ls-btn-danger-solid" onClick={() => run((s) => removeLoomMachine(s, dialog.row.id, dialog.machine.id))} data-testid="button-confirm-delete-loom-machine">Delete machine</button></div>
+        </Modal>
+      )}
+      {dialog?.kind === 'history' && (
+        <Modal title={`Machine History · M${dialog.machine.number}`} sub={dialog.row.name} small onClose={close}>
+          <p className="ls-dialog-sub">History details will be added here once configured.</p>
+          <div className="ls-actions"><button type="button" className="ls-btn" onClick={close}>Close</button></div>
         </Modal>
       )}
       {dialog?.kind === 'machine' && (

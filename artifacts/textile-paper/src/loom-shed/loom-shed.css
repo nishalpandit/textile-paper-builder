@@ -26,7 +26,7 @@
 .ls-row-name { margin: 0; font-size: 16px; font-weight: 700; margin-right: auto; }
 .ls-row-count { font-size: 12px; color: #5a6780; font-weight: 400; margin-left: 6px; }
 .ls-floor { padding: 14px 12px 16px; overflow-x: auto; background: linear-gradient(180deg, #f5f7fb, #e9edf5); perspective: 900px; }
-.ls-cell { display: grid; gap: 4px; width: 156px; flex: 0 0 156px; }
+.ls-cell { display: grid; grid-template-rows: 1fr auto; gap: 4px; width: 156px; flex: 0 0 156px; }
 .ls-machine { position: relative; display: grid; gap: 6px; width: 100%; padding: 8px 8px 9px; border: 1px solid #bfcadd; border-radius: 7px; background: #fff; text-align: left; color: var(--ls-ink); box-shadow: 0 3px 0 #d3dae7, 0 6px 12px rgba(32,52,91,.08); transition: transform .15s ease, box-shadow .15s ease; }
 .ls-machine:hover { transform: translateY(-2px); box-shadow: 0 5px 0 #c3ccdc, 0 9px 16px rgba(32,52,91,.12); }
 .ls-machine-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
@@ -51,9 +51,9 @@
 .ls-chip { flex: 0 0 auto; width: 13px; height: 13px; border-radius: 3px; border: 1px solid rgba(20,30,50,.4); background: var(--beam-fill, transparent); }
 .ls-yarn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ls-meta { font-size: 11px; color: #5a6780; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ls-move { display: flex; justify-content: center; gap: 4px; }
-.ls-move .ls-btn { height: 32px; width: 32px; padding: 0; justify-content: center; }
-.ls-move .ls-btn svg { flex-shrink: 0; }
+.ls-machine-actions { display: grid; grid-template-columns: minmax(56px, .8fr) minmax(0, 1.5fr); gap: 4px; }
+.ls-machine-actions .ls-btn { min-width: 0; min-height: 34px; height: auto; padding: 3px 4px; justify-content: center; font-size: 11px; line-height: 1.15; white-space: normal; }
+.ls-machine-status { font-weight: 700; }
 /* forms / dialogs */
 .ls-backdrop { --ls-ink: #20345b; color: var(--ls-ink); font-family: Cambria, Georgia, serif; position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: rgba(20,30,52,.42); }
 .ls-dialog { width: min(640px, 100%); max-height: calc(100dvh - 32px); overflow: auto; padding: 18px; border-radius: 10px; border: 1px solid #c5d2e8; background: #fbfcff; box-shadow: 0 18px 40px rgba(20,30,52,.25); }
@@ -107,6 +107,14 @@
 .ls-loom-wrap[data-facing="right"] > .ls-loom { transform: rotate(-90deg); }
 .ls-loom-wrap[data-facing="left"] > .ls-loom { transform: rotate(90deg); }
 .ls-preview .ls-loom-wrap { width: 140px; flex: 0 0 auto; }
+/* Keep the illustration by the aisle-facing edge, without changing the
+   thread direction or filling the remaining space with unrequested content. */
+.ls-machine { align-content: start; }
+.ls-facing[data-orientation="vertical"] .ls-machine > .ls-loom-wrap { width: 78px; }
+.ls-facing[data-orientation="vertical"] .ls-side[data-side="A"] .ls-machine > .ls-loom-wrap { justify-self: end; }
+.ls-facing[data-orientation="vertical"] .ls-side[data-side="B"] .ls-machine > .ls-loom-wrap { justify-self: start; }
+.ls-facing[data-orientation="horizontal"] .ls-side[data-side="A"] .ls-machine > .ls-loom-wrap { order: 5; margin-top: auto; }
+.ls-facing[data-orientation="horizontal"] .ls-side[data-side="B"] .ls-machine > .ls-loom-wrap { order: -1; }
 /* Layout dialog */
 .ls-layout-list { display: grid; gap: 6px; max-height: 46dvh; overflow: auto; margin-top: 6px; padding: 2px; }
 .ls-layout-item { display: grid; grid-template-columns: 14px 52px minmax(0, 1fr) minmax(150px, auto); align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid #d5ddea; border-radius: 5px; background: #fff; font-size: 13px; }
