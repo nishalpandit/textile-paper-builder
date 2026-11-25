@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, LayoutGrid, Pencil, Plus, Trash2 } from 'lucide-react';
 import {
   addLoomMachines, addLoomRow, estimateProduction, moveLoomMachine, moveLoomRow, readLoomShed,
-  removeLoomMachine, removeLoomRow, renameLoomRow, saveLoomShed, updateLoomMachine,
-  type LoomMachine, type LoomRow, type LoomShedState,
+  removeLoomMachine, removeLoomRow, renameLoomRow, saveLoomShed, updateLoomMachine, updateLoomRowLayout,
+  type LoomMachine, type LoomOrientation, type LoomRow, type LoomShedState, type LoomSide,
 } from './loom-shed-model';
 import './loom-shed.css';
 
@@ -13,10 +13,16 @@ type Dialog =
   | { kind: 'rename'; row: LoomRow }
   | { kind: 'addMachines'; row: LoomRow }
   | { kind: 'deleteRow'; row: LoomRow }
+  | { kind: 'layout'; row: LoomRow }
   | { kind: 'deleteMachine'; row: LoomRow; machine: LoomMachine }
   | { kind: 'machine'; row: LoomRow; machine: LoomMachine };
 
 const STATUS_LABEL = { idle: 'Idle', running: 'Running', stopped: 'Stopped' } as const;
+type Facing = 'down' | 'up' | 'left' | 'right';
+const sideLabel = (o: LoomOrientation, side: LoomSide) =>
+  o === 'horizontal' ? (side === 'A' ? 'Side A, top line' : 'Side B, bottom line') : (side === 'A' ? 'Side A, left line' : 'Side B, right line');
+const facingFor = (o: LoomOrientation, side: LoomSide): Facing =>
+  o === 'horizontal' ? (side === 'A' ? 'down' : 'up') : (side === 'A' ? 'right' : 'left');
 
 function Modal({ title, sub, small, onClose, children }: { title: string; sub?: string; small?: boolean; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -47,14 +53,16 @@ function Modal({ title, sub, small, onClose, children }: { title: string; sub?: 
   );
 }
 
-function Loom({ machine }: { machine: Pick<LoomMachine, 'beamColor' | 'beamYarn'> }) {
+function Loom({ machine, facing = 'down' }: { machine: Pick<LoomMachine, 'beamColor' | 'beamYarn'>; facing?: Facing }) {
   const color = machine.beamColor || '';
   return (
-    <div className="ls-loom" aria-hidden="true" style={{ ['--beam' as string]: color || '#cfd6e2' }}>
+    <div className="ls-loom-wrap" data-facing={facing} aria-hidden="true">
+    <div className="ls-loom" style={{ ['--beam' as string]: color || '#cfd6e2' }}>
       <div className="ls-loom-side l" /><div className="ls-loom-side r" />
       {color && <div className="ls-loom-threads" />}
       <div className={`ls-beam${color ? '' : ' is-empty'}`} />
       <div className="ls-loom-bed" />
+    </div>
     </div>
   );
 }
@@ -148,6 +156,90 @@ function MachineForm({ row, machine, yarnNames, readOnly, onSave, onDelete, onCl
   );
 }
 
+function MachineCell({ row, machine: m, index, sideCount, blocked, onOpen, onMove }: {
+  row: LoomRow; machine: LoomMachine; index: number; sideCount: number; blocked: boolean;
+  onOpen: () => void; onMove: (dir: -1 | 1) => void;
+}) {
+  const vertical = row.orientation === 'vertical';
+  const [prevWord, nextWord] = vertical ? ['up', 'down'] : ['left', 'right'];
+  const Prev = vertical ? ArrowUp : ArrowLeft, Next = vertical ? ArrowDown : ArrowRight;
+  return (
+    <div className="ls-cell">
+      <button type="button" className="ls-machine" data-testid={`loom-machine-${m.id}`} onClick={onOpen}
+        aria-label={`Machine ${m.number}, ${sideLabel(row.orientation, m.side)} position ${index + 1}, ${STATUS_LABEL[m.status]}, beam ${m.beamYarn || 'no yarn'}${m.beamColor ? ` color ${m.beamColor}` : ''}. Open details`}
+        style={{ ['--beam' as string]: m.beamColor || 'transparent' }}>
+        <span className="ls-machine-top">
+          <span className="ls-machine-no">M{m.number}</span>
+          <span className={`ls-status ls-status-${m.status}`}>{STATUS_LABEL[m.status]}</span>
+        </span>
+        <Loom machine={m} facing={facingFor(row.orientation, m.side)} />
+        <span className="ls-yarn"><span className="ls-chip" style={m.beamColor ? undefined : { background: 'transparent', borderStyle: 'dashed' }} /><span>{m.beamYarn || 'No beam yarn'}</span></span>
+        <span className="ls-meta">{m.designNo ? `Design ${m.designNo}` : 'No design'}{m.beamRemaining ? ` · ${m.beamRemaining} m left` : ''}</span>
+        {m.status === 'stopped' && m.stopReason && <span className="ls-meta" style={{ color: '#a3322a' }}>{m.stopReason}</span>}
+      </button>
+      <div className="ls-move">
+        <button type="button" className="ls-btn" aria-label={`Move machine ${m.number} ${prevWord} within side ${m.side}`} disabled={blocked || index === 0} onClick={() => onMove(-1)}><Prev size={16} /></button>
+        <button type="button" className="ls-btn" aria-label={`Move machine ${m.number} ${nextWord} within side ${m.side}`} disabled={blocked || index === sideCount - 1} onClick={() => onMove(1)}><Next size={16} /></button>
+      </div>
+    </div>
+  );
+}
+
+function FacingBlock({ row, blocked, onOpen, onMove }: { row: LoomRow; blocked: boolean; onOpen: (m: LoomMachine) => void; onMove: (id: string, dir: -1 | 1) => void }) {
+  const sides: Record<LoomSide, LoomMachine[]> = { A: row.machines.filter((m) => m.side === 'A'), B: row.machines.filter((m) => m.side === 'B') };
+  const slots = Math.max(1, sides.A.length, sides.B.length);
+  const vertical = row.orientation === 'vertical';
+  const line = (side: LoomSide) => (
+    <div className="ls-side" data-side={side} data-testid={`loom-side-${row.id}-${side}`} role="group" aria-label={`${sideLabel(row.orientation, side)}, ${sides[side].length} ${sides[side].length === 1 ? 'machine' : 'machines'}, facing the aisle`}>
+      <span className="ls-side-label">{sideLabel(row.orientation, side)} · {sides[side].length}</span>
+      {sides[side].length === 0 && <p className="ls-meta ls-side-empty">No machines on this side</p>}
+      {sides[side].map((m, i) => <MachineCell key={m.id} row={row} machine={m} index={i} sideCount={sides[side].length} blocked={blocked} onOpen={() => onOpen(m)} onMove={(d) => onMove(m.id, d)} />)}
+    </div>
+  );
+  return (
+    <div className="ls-floor">
+      <div className="ls-facing" data-orientation={row.orientation} style={{ ['--slots' as string]: slots }}>
+        {line('A')}
+        <div className="ls-aisle" aria-hidden="true"><span>{vertical ? 'Aisle' : 'Aisle · machines face this walkway'}</span></div>
+        {line('B')}
+      </div>
+    </div>
+  );
+}
+
+function LayoutForm({ row, onSave, onClose }: { row: LoomRow; onSave: (o: LoomOrientation, a: Record<string, LoomSide>) => string | null; onClose: () => void }) {
+  const [orientation, setOrientation] = useState<LoomOrientation>(row.orientation);
+  const [assign, setAssign] = useState<Record<string, LoomSide>>(() => Object.fromEntries(row.machines.map((m) => [m.id, m.side])));
+  const [error, setError] = useState<string | null>(null);
+  const countA = row.machines.filter((m) => assign[m.id] === 'A').length;
+  return (
+    <Modal title={`Layout of ${row.name}`} sub="Choose the row direction and which line each machine stands on. Machines, numbers, beams and history are kept. To remove a machine, delete it separately." onClose={onClose}>
+      <form onSubmit={(e) => { e.preventDefault(); setError(onSave(orientation, assign)); }} noValidate>
+        <label className="ls-field">Direction
+          <select value={orientation} onChange={(e) => setOrientation(e.target.value as LoomOrientation)} data-testid="select-loom-layout-direction">
+            <option value="horizontal">Horizontal (lines above and below the aisle)</option>
+            <option value="vertical">Vertical (lines left and right of the aisle)</option>
+          </select>
+        </label>
+        <p className="ls-dialog-sub" style={{ marginTop: 10 }}>{sideLabel(orientation, 'A')}: {countA} · {sideLabel(orientation, 'B')}: {row.machines.length - countA}</p>
+        <div className="ls-layout-list">
+          {row.machines.map((m) => (
+            <label key={m.id} className="ls-layout-item" style={{ ['--beam' as string]: m.beamColor || 'transparent' }}>
+              <span className="ls-chip" /><span className="ls-layout-no">M{m.number}</span><span className="ls-meta">{m.beamYarn || 'No beam yarn'}</span>
+              <select value={assign[m.id]} aria-label={`Side for machine ${m.number}`} onChange={(e) => setAssign((a) => ({ ...a, [m.id]: e.target.value as LoomSide }))} data-testid={`select-loom-machine-side-${m.id}`}>
+                <option value="A">{sideLabel(orientation, 'A')}</option><option value="B">{sideLabel(orientation, 'B')}</option>
+              </select>
+            </label>
+          ))}
+          {row.machines.length === 0 && <p className="ls-meta">No machines in this row.</p>}
+        </div>
+        {error && <p className="ls-error" role="alert">{error}</p>}
+        <div className="ls-actions"><button type="button" className="ls-btn" onClick={onClose}>Cancel</button><button type="submit" className="ls-btn ls-btn-primary" data-testid="button-save-loom-layout">Save layout</button></div>
+      </form>
+    </Modal>
+  );
+}
+
 export default function LoomShedWorkspace({ yarnNames }: { yarnNames: string[] }) {
   const [initial] = useState(() => readLoomShed());
   const [shed, setShed] = useState<LoomShedState>(initial.state);
@@ -158,6 +250,9 @@ export default function LoomShedWorkspace({ yarnNames }: { yarnNames: string[] }
   const [flash, setFlash] = useState(false);
   const [rowName, setRowName] = useState('');
   const [count, setCount] = useState('8');
+  const [countB, setCountB] = useState('4');
+  const [direction, setDirection] = useState<LoomOrientation>('horizontal');
+  const [addSide, setAddSide] = useState<LoomSide>('A');
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => { if (!flash) return; const t = setTimeout(() => setFlash(false), 1200); return () => clearTimeout(t); }, [flash]);
@@ -174,13 +269,14 @@ export default function LoomShedWorkspace({ yarnNames }: { yarnNames: string[] }
   const close = () => { setDialog(null); setFormError(null); };
   const open = (d: Dialog) => {
     setFormError(null);
-    if (d.kind === 'addRow') { setRowName(''); setCount('8'); }
+    if (d.kind === 'addRow') { setRowName(''); setCount('4'); setCountB('4'); setDirection('horizontal'); }
     if (d.kind === 'rename') setRowName(d.row.name);
-    if (d.kind === 'addMachines') setCount('1');
+    if (d.kind === 'addMachines') { setCount('1'); setAddSide('A'); }
     setDialog(d);
   };
   const run = (fn: (s: LoomShedState) => LoomShedState) => { const err = commit(fn); if (err) setFormError(err); else close(); };
   const quick = (fn: (s: LoomShedState) => LoomShedState) => { const err = commit(fn); setFormError(err); };
+  const parseSide = (v: string) => { const n = Number(v); return v.trim() !== '' && Number.isInteger(n) && n >= 0 && n <= 200 ? n : null; };
   const parseCount = () => { const n = Number(count); return Number.isInteger(n) && n >= 1 && n <= 200 ? n : null; };
   const total = shed.rows.reduce((n, r) => n + r.machines.length, 0);
 
@@ -215,46 +311,34 @@ export default function LoomShedWorkspace({ yarnNames }: { yarnNames: string[] }
       {shed.rows.map((row, ri) => (
         <section className="ls-row" key={row.id} aria-label={row.name} data-testid={`loom-row-${row.id}`}>
           <div className="ls-row-head">
-            <h2 className="ls-row-name">{row.name}<span className="ls-row-count">{row.machines.length} {row.machines.length === 1 ? 'machine' : 'machines'}</span></h2>
+            <h2 className="ls-row-name">{row.name}<span className="ls-row-count">{row.orientation === 'vertical' ? 'Vertical' : 'Horizontal'} · {row.machines.length} {row.machines.length === 1 ? 'machine' : 'machines'}</span></h2>
             <button type="button" className="ls-btn ls-icon" aria-label={`Move ${row.name} up`} disabled={blocked || ri === 0} onClick={() => quick((s) => moveLoomRow(s, row.id, -1))}><ArrowUp size={14} /></button>
             <button type="button" className="ls-btn ls-icon" aria-label={`Move ${row.name} down`} disabled={blocked || ri === shed.rows.length - 1} onClick={() => quick((s) => moveLoomRow(s, row.id, 1))}><ArrowDown size={14} /></button>
             <button type="button" className="ls-btn" disabled={blocked} onClick={() => open({ kind: 'rename', row })} data-testid={`button-rename-loom-row-${row.id}`}><Pencil size={13} /> Rename</button>
+            <button type="button" className="ls-btn" disabled={blocked} onClick={() => open({ kind: 'layout', row })} data-testid={`button-loom-row-layout-${row.id}`}><LayoutGrid size={13} /> Layout</button>
             <button type="button" className="ls-btn" disabled={blocked} onClick={() => open({ kind: 'addMachines', row })} data-testid={`button-add-loom-machines-${row.id}`}><Plus size={13} /> Machines</button>
             <button type="button" className="ls-btn ls-btn-danger" disabled={blocked} onClick={() => open({ kind: 'deleteRow', row })} data-testid={`button-delete-loom-row-${row.id}`}><Trash2 size={13} /> Delete row</button>
           </div>
-          <div className="ls-floor">
-            {row.machines.length === 0 && <p className="ls-meta">No machines in this row.</p>}
-            {row.machines.map((m, mi) => (
-              <div className="ls-cell" key={m.id}>
-                <button type="button" className="ls-machine" data-testid={`loom-machine-${m.id}`} onClick={() => open({ kind: 'machine', row, machine: m })}
-                  aria-label={`Machine ${m.number}, ${STATUS_LABEL[m.status]}, beam ${m.beamYarn || 'no yarn'}${m.beamColor ? ` color ${m.beamColor}` : ''}. Open details`}
-                  style={{ ['--beam' as string]: m.beamColor || 'transparent' }}>
-                  <span className="ls-machine-top">
-                    <span className="ls-machine-no">M{m.number}</span>
-                    <span className={`ls-status ls-status-${m.status}`}>{STATUS_LABEL[m.status]}</span>
-                  </span>
-                  <Loom machine={m} />
-                  <span className="ls-yarn"><span className="ls-chip" style={m.beamColor ? undefined : { background: 'transparent', borderStyle: 'dashed' }} /><span>{m.beamYarn || 'No beam yarn'}</span></span>
-                  <span className="ls-meta">{m.designNo ? `Design ${m.designNo}` : 'No design'}{m.beamRemaining ? ` · ${m.beamRemaining} m left` : ''}</span>
-                  {m.status === 'stopped' && m.stopReason && <span className="ls-meta" style={{ color: '#a3322a' }}>{m.stopReason}</span>}
-                </button>
-                <div className="ls-move">
-                  <button type="button" className="ls-btn" aria-label={`Move machine ${m.number} left`} disabled={blocked || mi === 0} onClick={() => quick((s) => moveLoomMachine(s, row.id, m.id, -1))}><ArrowLeft size={13} /></button>
-                  <button type="button" className="ls-btn" aria-label={`Move machine ${m.number} right`} disabled={blocked || mi === row.machines.length - 1} onClick={() => quick((s) => moveLoomMachine(s, row.id, m.id, 1))}><ArrowRight size={13} /></button>
-                </div>
-              </div>
-            ))}
-          </div>
+          <FacingBlock row={row} blocked={blocked} onOpen={(machine) => open({ kind: 'machine', row, machine })}
+            onMove={(id, dir) => quick((st) => moveLoomMachine(st, row.id, id, dir))} />
         </section>
       ))}
 
       {dialog?.kind === 'addRow' && (
         <Modal title="New machine row" sub="Machines receive the next free numbers across the shed." small onClose={close}>
-          <form onSubmit={(e) => { e.preventDefault(); const n = parseCount(); if (!rowName.trim()) return setFormError('Enter a row name.'); if (!n) return setFormError('Number of machines must be a whole number from 1 to 200.'); run((s) => addLoomRow(s, rowName.trim(), n)); }} noValidate>
+          <form onSubmit={(e) => { e.preventDefault(); const a = parseSide(count), b = parseSide(countB); if (!rowName.trim()) return setFormError('Enter a row name.'); if (a == null || b == null) return setFormError('Side A and Side B counts must be whole numbers from 0 to 200.'); if (a + b === 0) return setFormError('A row needs at least one machine on Side A or Side B.'); run((s) => addLoomRow(s, rowName.trim(), a, b, direction)); }} noValidate>
             <div className="ls-grid">
               <label className="ls-field full">Row name<input value={rowName} onChange={(e) => setRowName(e.target.value)} data-testid="input-loom-row-name" /></label>
-              <label className="ls-field full">Number of machines<input value={count} inputMode="numeric" onChange={(e) => setCount(e.target.value)} data-testid="input-loom-row-count" /></label>
+              <label className="ls-field full">Direction
+                <select value={direction} onChange={(e) => setDirection(e.target.value as LoomOrientation)} data-testid="select-loom-row-direction">
+                  <option value="horizontal">Horizontal (lines above and below the aisle)</option>
+                  <option value="vertical">Vertical (lines left and right of the aisle)</option>
+                </select>
+              </label>
+              <label className="ls-field">{sideLabel(direction, 'A')} count<input value={count} inputMode="numeric" onChange={(e) => setCount(e.target.value)} data-testid="input-loom-row-count-a" /></label>
+              <label className="ls-field">{sideLabel(direction, 'B')} count<input value={countB} inputMode="numeric" onChange={(e) => setCountB(e.target.value)} data-testid="input-loom-row-count-b" /></label>
             </div>
+            <p className="ls-dialog-sub" style={{ marginTop: 8 }}>Both lines face the aisle between them. One side may be 0.</p>
             {formError && <p className="ls-error" role="alert">{formError}</p>}
             <div className="ls-actions"><button type="button" className="ls-btn" onClick={close}>Cancel</button><button type="submit" className="ls-btn ls-btn-primary" data-testid="button-save-loom-row">Create row</button></div>
           </form>
@@ -271,12 +355,23 @@ export default function LoomShedWorkspace({ yarnNames }: { yarnNames: string[] }
       )}
       {dialog?.kind === 'addMachines' && (
         <Modal title={`Add machines to ${dialog.row.name}`} small onClose={close}>
-          <form onSubmit={(e) => { e.preventDefault(); const n = parseCount(); if (!n) return setFormError('Number of machines must be a whole number from 1 to 200.'); run((s) => addLoomMachines(s, dialog.row.id, n)); }} noValidate>
-            <label className="ls-field">Number of machines<input value={count} inputMode="numeric" onChange={(e) => setCount(e.target.value)} data-testid="input-loom-add-count" /></label>
+          <form onSubmit={(e) => { e.preventDefault(); const n = parseCount(); if (!n) return setFormError('Number of machines must be a whole number from 1 to 200.'); run((s) => addLoomMachines(s, dialog.row.id, n, addSide)); }} noValidate>
+            <div className="ls-grid">
+              <label className="ls-field">Number of machines<input value={count} inputMode="numeric" onChange={(e) => setCount(e.target.value)} data-testid="input-loom-add-count" /></label>
+              <label className="ls-field">Side
+                <select value={addSide} onChange={(e) => setAddSide(e.target.value as LoomSide)} data-testid="select-loom-add-side">
+                  <option value="A">{sideLabel(dialog.row.orientation, 'A')}</option><option value="B">{sideLabel(dialog.row.orientation, 'B')}</option>
+                </select>
+              </label>
+            </div>
             {formError && <p className="ls-error" role="alert">{formError}</p>}
             <div className="ls-actions"><button type="button" className="ls-btn" onClick={close}>Cancel</button><button type="submit" className="ls-btn ls-btn-primary" data-testid="button-save-loom-add-machines">Add machines</button></div>
           </form>
         </Modal>
+      )}
+      {dialog?.kind === 'layout' && (
+        <LayoutForm row={dialog.row} onClose={close}
+          onSave={(o, a) => { const err = commit((s) => updateLoomRowLayout(s, dialog.row.id, o, a)); if (!err) close(); return err; }} />
       )}
       {dialog?.kind === 'deleteRow' && (
         <Modal title={`Delete ${dialog.row.name}?`} small onClose={close}>

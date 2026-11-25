@@ -25,7 +25,7 @@
 .ls-row-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--ls-frame); background: #eef2f9; }
 .ls-row-name { margin: 0; font-size: 16px; font-weight: 700; margin-right: auto; }
 .ls-row-count { font-size: 12px; color: #5a6780; font-weight: 400; margin-left: 6px; }
-.ls-floor { display: flex; gap: 12px; padding: 14px 12px 16px; overflow-x: auto; background: linear-gradient(180deg, #f5f7fb, #e9edf5); perspective: 900px; }
+.ls-floor { padding: 14px 12px 16px; overflow-x: auto; background: linear-gradient(180deg, #f5f7fb, #e9edf5); perspective: 900px; }
 .ls-cell { display: grid; gap: 4px; width: 156px; flex: 0 0 156px; }
 .ls-machine { position: relative; display: grid; gap: 6px; width: 100%; padding: 8px 8px 9px; border: 1px solid #bfcadd; border-radius: 7px; background: #fff; text-align: left; color: var(--ls-ink); box-shadow: 0 3px 0 #d3dae7, 0 6px 12px rgba(32,52,91,.08); transition: transform .15s ease, box-shadow .15s ease; }
 .ls-machine:hover { transform: translateY(-2px); box-shadow: 0 5px 0 #c3ccdc, 0 9px 16px rgba(32,52,91,.12); }
@@ -61,9 +61,9 @@
 .ls-dialog h2 { margin: 0 0 4px; font-size: 19px; }
 .ls-dialog-sub { margin: 0 0 12px; font-size: 12px; color: #5a6780; }
 .ls-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
-.ls-field { display: grid; gap: 4px; font-size: 12px; color: #3a5277; }
+.ls-field { display: grid; gap: 4px; min-width: 0; font-size: 12px; color: #3a5277; }
 .ls-field.full { grid-column: 1 / -1; }
-.ls-field input, .ls-field select, .ls-field textarea { height: 34px; padding: 0 8px; border: 1px solid #c6cedc; border-radius: 4px; background: #fff; color: var(--ls-ink); font: inherit; font-size: 13px; }
+.ls-field input, .ls-field select, .ls-field textarea { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; height: 34px; padding: 0 8px; border: 1px solid #c6cedc; border-radius: 4px; background: #fff; color: var(--ls-ink); font: inherit; font-size: 13px; }
 .ls-field textarea { height: 60px; padding: 6px 8px; resize: vertical; }
 .ls-field[data-invalid] input, .ls-field[data-invalid] select { border-color: #a3322a; }
 .ls-color-row { display: flex; gap: 8px; align-items: center; }
@@ -79,3 +79,36 @@
 .ls-inline-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
 @media (max-width: 600px) { .ls-grid { grid-template-columns: 1fr; } .ls-cell { width: 132px; flex-basis: 132px; } .ls-preview { flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { .ls-machine, .ls-btn { transition: none; } .ls-machine:hover { transform: none; } }
+
+/* Facing lines with aisle */
+.ls-facing { display: grid; gap: 0; width: max-content; min-width: 100%; }
+.ls-facing[data-orientation="horizontal"] { grid-template-rows: auto auto auto; }
+.ls-facing[data-orientation="horizontal"] .ls-side { display: flex; gap: 12px; align-items: stretch; }
+.ls-facing[data-orientation="horizontal"] .ls-side[data-side="A"] { align-items: flex-end; }
+.ls-side-label { display: flex; align-items: center; flex: 0 0 72px; font-size: 12px; font-weight: 700; color: #3a5277; letter-spacing: .02em; }
+.ls-side-empty { flex: 0 0 156px; align-self: center; }
+.ls-aisle { position: relative; display: flex; align-items: center; justify-content: center; margin: 10px 0; min-height: 30px; border-block: 2px dashed #b2bfd6; background: repeating-linear-gradient(90deg, #e2e8f2 0 14px, #eaeef6 14px 28px); color: #5d6f8c; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+.ls-aisle span { position: sticky; left: 12px; padding: 0 8px; background: #edf1f8; border-radius: 3px; }
+.ls-facing[data-orientation="vertical"] { grid-template-columns: 172px 56px 172px; grid-template-rows: auto repeat(var(--slots), auto); width: auto; min-width: 0; }
+.ls-facing[data-orientation="vertical"] .ls-side { grid-row: 1 / -1; display: grid; grid-template-rows: subgrid; gap: 12px; }
+.ls-facing[data-orientation="vertical"] .ls-side-label { flex: none; }
+.ls-facing[data-orientation="vertical"] .ls-side[data-side="B"] .ls-side-label { justify-content: flex-end; }
+.ls-facing[data-orientation="vertical"] .ls-side-empty { align-self: start; }
+.ls-facing[data-orientation="vertical"] .ls-aisle { grid-column: 2; grid-row: 1 / -1; margin: 0 10px; border-block: 0; border-inline: 2px dashed #b2bfd6; background: repeating-linear-gradient(180deg, #e2e8f2 0 14px, #eaeef6 14px 28px); writing-mode: vertical-rl; }
+.ls-facing[data-orientation="vertical"] .ls-aisle span { position: static; padding: 8px 0; }
+.ls-facing[data-orientation="vertical"] .ls-cell { width: 172px; }
+/* Loom rotation toward aisle (illustration only) */
+.ls-loom-wrap { position: relative; height: 78px; display: grid; place-items: center; }
+.ls-loom-wrap > .ls-loom { width: 100%; }
+.ls-loom-wrap[data-facing="up"] > .ls-loom { transform: rotate(180deg); transform-origin: center; }
+.ls-loom-wrap[data-facing="left"], .ls-loom-wrap[data-facing="right"] { height: 112px; }
+.ls-loom-wrap[data-facing="left"] > .ls-loom, .ls-loom-wrap[data-facing="right"] > .ls-loom { width: 104px; transform-origin: center; }
+.ls-loom-wrap[data-facing="right"] > .ls-loom { transform: rotate(-90deg); }
+.ls-loom-wrap[data-facing="left"] > .ls-loom { transform: rotate(90deg); }
+.ls-preview .ls-loom-wrap { width: 140px; flex: 0 0 auto; }
+/* Layout dialog */
+.ls-layout-list { display: grid; gap: 6px; max-height: 46dvh; overflow: auto; margin-top: 6px; padding: 2px; }
+.ls-layout-item { display: grid; grid-template-columns: 14px 52px minmax(0, 1fr) minmax(150px, auto); align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid #d5ddea; border-radius: 5px; background: #fff; font-size: 13px; }
+.ls-layout-no { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ls-layout-item select, .ls-field select { height: 32px; border: 1px solid #c6cedc; border-radius: 4px; background: #fff; color: #20345b; font: inherit; font-size: 13px; }
+@media (max-width: 600px) { .ls-facing[data-orientation="vertical"] { grid-template-columns: 136px 40px 136px; } .ls-facing[data-orientation="vertical"] .ls-cell { width: 136px; } .ls-layout-item { grid-template-columns: 14px 44px minmax(0,1fr); } .ls-layout-item select { grid-column: 1 / -1; } }

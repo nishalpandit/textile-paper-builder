@@ -1,15 +1,17 @@
 import { accountStorage } from '../account-storage';
 
 export type LoomStatus = 'idle' | 'running' | 'stopped';
+export type LoomSide = 'A' | 'B';
+export type LoomOrientation = 'horizontal' | 'vertical';
 export type LoomStop = { id: string; reason: string; startedAt: string; endedAt: string | null };
 export type LoomMachine = {
-  id: string; number: number; beamYarn: string; beamColor: string;
+  id: string; number: number; side: LoomSide; beamYarn: string; beamColor: string;
   beamLength: string; beamRemaining: string; designNo: string; compatibleDesigns: string;
   rpm: string; party: string; pendingMeters: string; picksPerInch: string;
   efficiency: string; hoursPerDay: string; status: LoomStatus; stopReason: string;
   updatedAt: string; stops: LoomStop[];
 };
-export type LoomRow = { id: string; name: string; machines: LoomMachine[] };
+export type LoomRow = { id: string; name: string; orientation: LoomOrientation; machines: LoomMachine[] };
 export type LoomShedState = { version: 1; rows: LoomRow[] };
 export const loomShedKey = 'loom-shed-v1';
 export const EMPTY_LOOM_SHED: LoomShedState = { version: 1, rows: [] };
@@ -45,12 +47,18 @@ export function parseLoomShed(raw: string): LoomShedState {
     if (!record(row) || typeof row.name !== 'string' || !row.name.trim() || row.name.length > 48
       || !Array.isArray(row.machines) || names.has(row.name.trim().toLowerCase())) fail('Use a unique row name of 1–48 characters.');
     uniqueId(row.id);
+    // Version-one rows previously contained just one line. Preserve its exact
+    // order and records on Side A; the admin explicitly places machines on B.
+    if (row.orientation === undefined) row.orientation = 'horizontal';
+    if (row.orientation !== 'horizontal' && row.orientation !== 'vertical') fail('Choose Horizontal or Vertical for the row.');
     names.add(row.name.trim().toLowerCase());
     machineCount += row.machines.length;
     for (const machine of row.machines) {
       if (!record(machine) || !Number.isSafeInteger(machine.number) || machine.number < 1 || machine.number > 1e9
         || numbers.has(machine.number)) fail('Every machine needs a unique positive machine number.');
       uniqueId(machine.id);
+      if (machine.side === undefined) machine.side = 'A';
+      if (machine.side !== 'A' && machine.side !== 'B') fail('Choose Side A or Side B for each machine.');
       numbers.add(machine.number);
       for (const field of textFields) {
         if (typeof machine[field] !== 'string' || machine[field].length > 1000) fail('Machine details must be text of at most 1,000 characters.');
@@ -113,29 +121,48 @@ function findRow(state: LoomShedState, id: string): LoomRow {
 function countValid(count: number) {
   if (!Number.isInteger(count) || count < 1 || count > 200) fail('Add between 1 and 200 machines at a time.');
 }
-function newMachine(number: number): LoomMachine {
-  return { id: crypto.randomUUID(), number, beamYarn: '', beamColor: '#b5bdcc', beamLength: '', beamRemaining: '',
+function newMachine(number: number, side: LoomSide): LoomMachine {
+  return { id: crypto.randomUUID(), number, side, beamYarn: '', beamColor: '#b5bdcc', beamLength: '', beamRemaining: '',
     designNo: '', compatibleDesigns: '', rpm: '', party: '', pendingMeters: '', picksPerInch: '',
     efficiency: '', hoursPerDay: '', status: 'idle', stopReason: '', updatedAt: new Date().toISOString(), stops: [] };
 }
-function nextMachines(state: LoomShedState, count: number) {
+function nextMachines(state: LoomShedState, count: number, side: LoomSide = 'A') {
   countValid(count);
+  if (side !== 'A' && side !== 'B') fail('Choose Side A or Side B.');
   const highest = Math.max(0, ...state.rows.flatMap(row => row.machines.map(machine => machine.number)));
-  return Array.from({ length: count }, (_, index) => newMachine(highest + index + 1));
+  return Array.from({ length: count }, (_, index) => newMachine(highest + index + 1, side));
 }
 
-export function addLoomRow(state: LoomShedState, name: string, count: number): LoomShedState {
-  const machines = nextMachines(state, count);
-  return finish({ ...state, rows: [...state.rows, { id: crypto.randomUUID(), name: name.trim(), machines }] });
+export function addLoomRow(state: LoomShedState, name: string, countA: number, countB = 0,
+  orientation: LoomOrientation = 'horizontal'): LoomShedState {
+  for (const count of [countA, countB]) {
+    if (!Number.isInteger(count) || count < 0 || count > 200) fail('Each side needs a whole number of machines from 0 to 200.');
+  }
+  if (countA + countB === 0) fail('Add at least one machine on Side A or Side B.');
+  const first = Math.max(0, ...state.rows.flatMap(row => row.machines.map(machine => machine.number))) + 1;
+  const machines = Array.from({ length: countA + countB }, (_, index) =>
+    newMachine(first + index, index < countA ? 'A' : 'B'));
+  return finish({ ...state, rows: [...state.rows, { id: crypto.randomUUID(), name: name.trim(), orientation, machines }] });
 }
 export function renameLoomRow(state: LoomShedState, rowId: string, name: string): LoomShedState {
   findRow(state, rowId);
   return finish({ ...state, rows: state.rows.map(row => row.id === rowId ? { ...row, name: name.trim() } : row) });
 }
-export function addLoomMachines(state: LoomShedState, rowId: string, count: number): LoomShedState {
+export function addLoomMachines(state: LoomShedState, rowId: string, count: number, side: LoomSide = 'A'): LoomShedState {
   findRow(state, rowId);
-  const machines = nextMachines(state, count);
+  const machines = nextMachines(state, count, side);
   return finish({ ...state, rows: state.rows.map(row => row.id === rowId ? { ...row, machines: [...row.machines, ...machines] } : row) });
+}
+export function updateLoomRowLayout(state: LoomShedState, rowId: string, orientation: LoomOrientation,
+  assignments: Record<string, LoomSide>): LoomShedState {
+  const row = findRow(state, rowId);
+  if (!record(assignments) || Object.keys(assignments).length !== row.machines.length
+    || row.machines.some(machine => !Object.hasOwn(assignments, machine.id)
+      || (assignments[machine.id] !== 'A' && assignments[machine.id] !== 'B'))) {
+    fail('Choose Side A or Side B for every machine in this row. No machines were changed.');
+  }
+  return finish({ ...state, rows: state.rows.map(item => item.id === rowId ? { ...item, orientation,
+    machines: item.machines.map(machine => ({ ...machine, side: assignments[machine.id] })) } : item) });
 }
 export function removeLoomRow(state: LoomShedState, rowId: string): LoomShedState {
   findRow(state, rowId);
@@ -181,8 +208,15 @@ export function moveLoomMachine(state: LoomShedState, rowId: string, machineId: 
   const row = findRow(state, rowId);
   const index = row.machines.findIndex(machine => machine.id === machineId);
   if (index < 0) fail('This machine no longer exists.');
+  const sameSide = row.machines.map((machine, position) => ({ machine, position }))
+    .filter(item => item.machine.side === row.machines[index].side);
+  const sideIndex = sameSide.findIndex(item => item.position === index);
+  const neighbor = sameSide[sideIndex + direction];
+  if (!neighbor) return state;
+  const machines = [...row.machines];
+  [machines[index], machines[neighbor.position]] = [machines[neighbor.position], machines[index]];
   return finish({ ...state, rows: state.rows.map(item => item.id === rowId
-    ? { ...item, machines: moved(item.machines, index, direction) } : item) });
+    ? { ...item, machines } : item) });
 }
 
 export function estimateProduction(machine: LoomMachine, now = Date.now()): {
