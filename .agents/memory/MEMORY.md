@@ -3,6 +3,7 @@
 - [Online main account](online-main-account.md) — Same account across computers; paper sync is separate and existing local work must be preserved.
 - [Designer team accounts](designer-team-accounts.md) — Admin creates designer credentials, shares only yarn names, and wants designer work backed up into their account.
 - [Yarn stock rules](yarn-stock-rules.md) — Purchases add kilograms per yarn with individual history; consumption rules are deferred.
+- [Matching Center](matching-center-rules.md) — Matching numbers change yarns on job cards only, never the original designer paper; entry belongs below Yarn Library.
 - [First-page design](entry-page-design.md) — Follow the user's other-software reference: spacious blue studio-style welcome, large branding and paper preview.
 - [Team authentication and sync](team-auth-and-sync-decisions.md) — Preserve main-account login; admin-issued designer subaccounts and recoverable two-way edit conflicts.
 - [OpenAPI generation](openapi-generation.md) — Mixed path/query parameter names can collide in generated validation and type exports.
