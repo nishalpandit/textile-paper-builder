@@ -9,7 +9,7 @@ import YarnLibrary from '../YarnLibrary';
 import { readAccountWorkspaceValue } from '../account-storage';
 import {
   formatNewYarnName, formatYarnName, parseYarnLibrary, validateDenier, validateYarnName, validateYarnPricing,
-  yarnLibraryStorageKey, type LibraryYarn, type YarnPricing,
+  yarnLibraryStorageKey, validateYarnAttributes, normalizeYarnAttributes, type LibraryYarn, type YarnDetails,
 } from '../yarn-library-store';
 import './account.css';
 import './company-yarn-library.css';
@@ -23,7 +23,8 @@ function errMsg(e: unknown, fallback: string) {
 }
 const statusOf = (e: unknown) => (e as { status?: number } | null)?.status;
 const toLibrary = (c: YarnCatalogue): LibraryYarn[] => c.yarns.map(y => ({
-  id: y.id, name: formatYarnName(y.name), denier: y.denier, rate: y.rate, gstPercent: y.gstPercent, transportation: y.transportation ?? null,
+  id: y.id, name: y.name, denier: y.denier, rate: y.rate, gstPercent: y.gstPercent, transportation: y.transportation ?? null,
+  ...normalizeYarnAttributes(y),
 }));
 
 type Props = { ownerId: string; onSaved?: (yarns: LibraryYarn[]) => void };
@@ -70,17 +71,18 @@ export default function CompanyYarnLibrary({ ownerId, onSaved }: Props) {
   const yarns = draft ?? [];
   const change = (next: LibraryYarn[]) => { setDraft(next); setDirty(true); setStatus(null); return null; };
 
-  const onAdd = (name: string, pricing: YarnPricing, denier: number | null) => {
-    const e = validateYarnName(yarns, name, denier) ?? validateYarnPricing(pricing) ?? validateDenier(denier);
+  const onAdd = (name: string, pricing: YarnDetails, denier: number | null) => {
+    const e = validateYarnName(yarns, name, denier) ?? validateYarnPricing(pricing) ?? validateDenier(denier) ?? validateYarnAttributes(pricing);
     if (e) return e;
     if (denier === null) return 'Enter a denier value.';
-    return change([...yarns, { id: crypto.randomUUID(), name: formatNewYarnName(name), denier, ...pricing }]);
+    return change([...yarns, { id: crypto.randomUUID(), name: formatNewYarnName(name), denier, ...pricing, ...normalizeYarnAttributes(pricing) }]);
   };
-  const onUpdate = (id: string, name: string, pricing: YarnPricing, denier: number | null) => {
-    if (!yarns.some(y => y.id === id)) return 'This yarn is no longer in the library.';
-    const e = validateYarnName(yarns, name, denier, id) ?? validateYarnPricing(pricing) ?? validateDenier(denier);
+  const onUpdate = (id: string, name: string, pricing: YarnDetails, denier: number | null) => {
+    const existing = yarns.find(y => y.id === id);
+    if (!existing) return 'This yarn is no longer in the library.';
+    const e = validateYarnName(yarns, name, denier, id) ?? validateYarnPricing(pricing) ?? validateDenier(denier) ?? validateYarnAttributes(pricing);
     if (e) return e;
-    return change(yarns.map(y => y.id === id ? { ...y, name: formatYarnName(name), ...pricing, denier } : y));
+    return change(yarns.map(y => y.id === id ? { ...y, name: name === existing.name ? existing.name : formatYarnName(name), ...pricing, ...normalizeYarnAttributes(pricing), denier } : y));
   };
   const onDelete = (id: string) => change(yarns.filter(y => y.id !== id));
   const onReset = () => change([]);
@@ -88,7 +90,7 @@ export default function CompanyYarnLibrary({ ownerId, onSaved }: Props) {
   function persist() {
     if (!draft || save.isPending) return;
     setError(null); setStatus(null); setConflict(false);
-    const payload = draft.map(y => ({ id: y.id, name: y.name, denier: y.denier, rate: y.rate, gstPercent: y.gstPercent, transportation: y.transportation ?? null }));
+    const payload = draft.map(y => ({ id: y.id, name: y.name, denier: y.denier, rate: y.rate, gstPercent: y.gstPercent, transportation: y.transportation ?? null, ...normalizeYarnAttributes(y) }));
     save.mutate({ data: { expectedRevision: baseRevision, yarns: payload } }, {
       onSuccess: c => {
         const lib = toLibrary(c);

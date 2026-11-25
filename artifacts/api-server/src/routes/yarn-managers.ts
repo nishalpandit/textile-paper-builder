@@ -123,7 +123,18 @@ router.put("/team/yarn-catalogue", async (req, res): Promise<void> => {
       .where(eq(yarnPurchases.ownerId, who.ownerId)).groupBy(yarnPurchases.yarnId);
     const retainedIds = new Set(input.data.yarns.map(y => y.id));
     if (purchased.some(y => !retainedIds.has(y.yarnId))) return { protectedHistory: true } as const;
-    const [updated] = await tx.update(teamYarnCatalogues).set({ revision: current!.revision + 1, yarns: input.data.yarns.map(y => ({ ...y, name: y.name.trim() })) })
+    // Older installed clients omit newer attributes. Preserve them unless the
+    // client explicitly sends a replacement (including an empty string to clear).
+    const existingYarns = new Map(GetYarnCatalogueResponse.parse(current).yarns.map(y => [y.id, y]));
+    const nextYarns = input.data.yarns.map(y => {
+      const previous = existingYarns.get(y.id);
+      const attributes = Object.fromEntries((["color", "shadeNo", "lotNo"] as const)
+        .map(key => [key, y[key] ?? previous?.[key]] as const)
+        .filter(([, value]) => value !== undefined)
+        .map(([key, value]) => [key, value!.trim()]));
+      return { ...y, ...attributes, name: y.name.trim() };
+    });
+    const [updated] = await tx.update(teamYarnCatalogues).set({ revision: current!.revision + 1, yarns: nextYarns })
       .where(eq(teamYarnCatalogues.ownerId, who.ownerId)).returning();
     await tx.update(teams).set({ yarnNames: [...new Set(input.data.yarns.map(y => y.name.trim()))] }).where(eq(teams.ownerId, who.ownerId));
     return updated;

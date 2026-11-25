@@ -83,6 +83,12 @@ export interface CatalogueYarn {
      * @nullable
      */
   transportation?: number | null;
+  /** @maxLength 100 */
+  color?: string;
+  /** @maxLength 100 */
+  shadeNo?: string;
+  /** @maxLength 100 */
+  lotNo?: string;
 }
 
 export interface YarnCatalogueInput {

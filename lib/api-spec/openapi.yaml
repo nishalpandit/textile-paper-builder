@@ -492,6 +492,9 @@ components:
         rate: { type: [number, "null"], minimum: 0, maximum: 1000000000 }
         gstPercent: { type: [number, "null"], minimum: 0, maximum: 100 }
         transportation: { type: [number, "null"], minimum: 0, maximum: 1000000000 }
+        color: { type: string, maxLength: 100 }
+        shadeNo: { type: string, maxLength: 100 }
+        lotNo: { type: string, maxLength: 100 }
     YarnCatalogueInput:
       type: object
       required: [expectedRevision, yarns]

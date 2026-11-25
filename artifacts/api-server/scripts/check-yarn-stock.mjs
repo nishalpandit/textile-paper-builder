@@ -5,14 +5,21 @@ import { purchaseGrams, validPurchaseDate, stockSummary, samePurchase } from '..
 
 const schemas = await build({
   stdin: {
-    contents: "export { AddYarnPurchaseBody, ListYarnPurchaseHistoryParams } from '@workspace/api-zod';",
+    contents: "export { AddYarnPurchaseBody, ListYarnPurchaseHistoryParams, SaveYarnCatalogueBody, GetYarnCatalogueResponse } from '@workspace/api-zod';",
     resolveDir: fileURLToPath(new URL('../', import.meta.url)),
   },
   platform: 'node', format: 'esm', bundle: true, write: false,
 });
-const { AddYarnPurchaseBody, ListYarnPurchaseHistoryParams } = await import(
+const { AddYarnPurchaseBody, ListYarnPurchaseHistoryParams, SaveYarnCatalogueBody, GetYarnCatalogueResponse } = await import(
   `data:text/javascript;base64,${Buffer.from(schemas.outputFiles[0].text).toString('base64')}`
 );
+const catalogueYarn = { id: 'kept-id', name: 'Navy Yarn', denier: 75, rate: 150, gstPercent: 5, color: 'Navy', shadeNo: '0042', lotNo: '0007/a' };
+assert.deepEqual(GetYarnCatalogueResponse.parse({ revision: 2, yarns: [catalogueYarn] }).yarns[0], catalogueYarn);
+for (const field of ['color', 'shadeNo', 'lotNo']) {
+  assert.equal(SaveYarnCatalogueBody.safeParse({ expectedRevision: 2, yarns: [{ ...catalogueYarn, [field]: 'x'.repeat(101) }] }).success, false);
+  assert.equal(SaveYarnCatalogueBody.safeParse({ expectedRevision: 2, yarns: [{ ...catalogueYarn, [field]: 42 }] }).success, false);
+}
+assert.equal(SaveYarnCatalogueBody.safeParse({ expectedRevision: 2, yarns: [{ ...catalogueYarn, color: '', shadeNo: '', lotNo: '' }] }).success, true);
 for (const [kg, grams] of [[.001, 1], [.1, 100], [.2, 200], [12.345, 12345], [1000000, 1000000000]]) {
   assert.equal(purchaseGrams(kg), grams);
 }

@@ -13,7 +13,19 @@ await build({
   outfile, bundle: true, platform: 'node', format: 'cjs',
   external: ['react'],
 });
-const { normalizeYarnName, formatNewYarnName, formatYarnNameInput, validateYarnName, parseYarnLibrary, parseYarnPricing, validateYarnPricing, totalYarnRate, parseDenier, validateDenier, applyLibraryYarn, getYarnSuggestions } = require(outfile);
+const { normalizeYarnName, formatNewYarnName, formatYarnNameInput, validateYarnName, parseYarnLibrary, parseYarnPricing, validateYarnPricing, totalYarnRate, parseDenier, validateDenier, applyLibraryYarn, getYarnSuggestions, normalizeYarnAttributes, validateYarnAttributes } = require(outfile);
+const attrs = { color: ' Navy Blue ', shadeNo: ' 0042-A ', lotNo: ' 0007/b ' };
+const expectedAttrs = { color: 'Navy Blue', shadeNo: '0042-A', lotNo: '0007/b' };
+assert.deepEqual(normalizeYarnAttributes(attrs), expectedAttrs, 'Trim attributes without changing identifiers or leading zeros');
+assert.deepEqual(normalizeYarnAttributes({}), {}, 'Legacy records retain their original shape');
+assert.equal(validateYarnAttributes(expectedAttrs), null);
+for (const field of ['color', 'shadeNo', 'lotNo']) {
+  assert.ok(validateYarnAttributes({ [field]: 'x'.repeat(101) }));
+  assert.ok(validateYarnAttributes({ [field]: 42 }));
+  assert.throws(() => parseYarnLibrary(JSON.stringify([{ id: 'invalid', name: 'Invalid', [field]: 42 }])));
+}
+const detailedYarn = { id: 'retained-yarn-id', name: 'Sample Yarn', denier: 75, rate: 150, gstPercent: 5, ...attrs };
+assert.deepEqual(parseYarnLibrary(JSON.stringify([detailedYarn])), [{ ...detailedYarn, ...expectedAttrs }], 'Metadata survives save/reload with the same yarn ID and prices');
 assert.equal(normalizeYarnName('  CREAM   HSY-300  '), 'CREAM HSY-300');
 assert.equal(formatNewYarnName('  lICHI cRIME  '), 'Lichi Crime');
 assert.equal(formatNewYarnName('80 / 72 ROTO'), '80 / 72 Roto');

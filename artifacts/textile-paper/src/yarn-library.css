@@ -11,7 +11,7 @@
 .yarn-library-notice { margin: 0 0 16px; padding: 9px 12px; border-left: 3px solid #27afe7; background: #eaf7fd; color: #2c4a6b; font-size: 14px; border-radius: 0 4px 4px 0; }
 .yarn-library-error-banner { margin: 0 0 14px; padding: 9px 12px; border: 1px solid #e3b3ae; background: #fdf0ee; color: #a3322a; font-size: 14px; border-radius: 4px; }
 .yarn-library-panel { border: 1px solid #cfd6ec; background: #fbfcff; border-radius: 6px; padding: 14px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(49,64,121,.06); }
-.yarn-library-add { display: grid; grid-template-columns: minmax(70px, .7fr) minmax(140px, 1.6fr) repeat(4, minmax(90px, 1fr)) auto; gap: 10px; align-items: end; }
+.yarn-library-add { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; align-items: end; }
 .yarn-library-field { flex: 1 1 260px; display: flex; flex-direction: column; gap: 5px; }
 .yarn-library-field label { font-size: 13px; font-weight: 700; color: #3a4778; }
 .yarn-library-input { height: 36px; width: 100%; padding: 0 10px; border: 1px solid #c4cce6; border-radius: 4px; background: #fff; color: #1d2547; font: 15px Cambria, Georgia, serif; outline: none; }
@@ -25,7 +25,9 @@
 .yarn-library-btn-primary { background: linear-gradient(110deg, #27afe7, #4338ca); border-color: #4338ca; color: #fff; }
 .yarn-library-btn-primary:hover:not(:disabled) { background: linear-gradient(110deg, #159dd6, #3629b7); }
 .yarn-library-add > .yarn-library-btn { margin-top: 0; }
-.yarn-library-search { position: relative; margin-bottom: 10px; max-width: 340px; }
+.yarn-library-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.yarn-library-search { position: relative; flex: 0 1 420px; min-width: 220px; }
+.yarn-library-match { color: #56628f; font-size: 13px; font-variant-numeric: tabular-nums; }
 .yarn-library-search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #6a76a8; pointer-events: none; }
 .yarn-library-search .yarn-library-input { padding-left: 32px; }
 .yarn-library-table-wrap { overflow-x: auto; border: 1px solid #b9c2df; border-radius: 4px; background: #fff; }
@@ -70,3 +72,22 @@
   .yarn-library-add > .yarn-library-btn { justify-self: start; }
   .yarn-library-actions-col { width: auto; }
 }
+
+.yarn-library-add .yarn-library-field:nth-child(2) { grid-column: span 2; }
+.yarn-library-add > .yarn-library-btn { justify-self: start; }
+.yarn-library-table { min-width: 1180px; }
+.yarn-library-attr { min-width: 96px; max-width: 200px; overflow-wrap: anywhere; }
+.yarn-library-muted { color: #9aa3c4; }
+.yarn-library-table-wrap { max-width: 100%; }
+.yarn-library-table-wrap:focus-visible { outline: 2px solid #27afe7; outline-offset: 2px; }
+.yarn-library-table tbody tr.is-editing td { background: #fff8ec; }
+.yarn-library-table th:last-child, .yarn-library-table td:last-child { position: sticky; right: 0; box-shadow: -6px 0 8px -6px rgba(31,42,92,.25); }
+.yarn-library-table td:last-child { background: #fff; }
+.yarn-library-table tr:nth-child(even) td:last-child { background: #f7f9ff; }
+.yarn-library-table tbody tr:hover td:last-child { background: #eaf6fd; }
+.yarn-library-table th:last-child { z-index: 1; }
+@media (max-width: 1400px) {
+  .yarn-library-actions { flex-wrap: wrap; max-width: 180px; }
+  .yarn-library-table td:last-child { min-width: 128px; }
+}
+@media (max-width: 600px) { .yarn-library-add .yarn-library-field:nth-child(2) { grid-column: 1 / -1; } }

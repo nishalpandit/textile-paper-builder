@@ -4,7 +4,22 @@ import { yarnCatalogueMigrations, mergeDefaultYarns } from './default-yarns';
 import { getCompanyYarns, getSharedYarnNames, isDesignerWorkspace } from './team-runtime';
 
 export type YarnPricing = { rate: number | null; gstPercent: number | null; transportation?: number | null };
-export type LibraryYarn = { id: string; name: string; denier: number | null } & YarnPricing;
+export type YarnAttributes = { color?: string; shadeNo?: string; lotNo?: string };
+export type YarnDetails = YarnPricing & YarnAttributes;
+export type LibraryYarn = { id: string; name: string; denier: number | null } & YarnDetails;
+export function validateYarnAttributes(attributes: YarnAttributes): string | null {
+  for (const [key, label] of [['color', 'Color'], ['shadeNo', 'Shade No.'], ['lotNo', 'Lot No.']] as const) {
+    const value = attributes[key];
+    if (value !== undefined && (typeof value !== 'string' || value.length > 100)) {
+      return `${label} must be text with at most 100 characters.`;
+    }
+  }
+  return null;
+}
+export function normalizeYarnAttributes(attributes: YarnAttributes): YarnAttributes {
+  return Object.fromEntries((['color', 'shadeNo', 'lotNo'] as const)
+    .filter(key => attributes[key] !== undefined).map(key => [key, attributes[key]!.trim()]));
+}
 // Keep the existing key: older name-only entries are upgraded without deleting names.
 export const yarnLibraryStorageKey = 'loom-yarn-library-v1';
 
@@ -156,6 +171,10 @@ export function parseYarnLibrary(value: string | null): LibraryYarn[] {
     const gstPercent = storedNumber('gstPercent' in item ? item.gstPercent : 'gst' in item ? item.gst : undefined);
     const denier = storedNumber('denier' in item ? item.denier : undefined);
     const transportation = 'transportation' in item ? item.transportation : undefined;
+    const attributes = Object.fromEntries((['color', 'shadeNo', 'lotNo'] as const)
+      .filter(key => key in item).map(key => [key, (item as Record<string, unknown>)[key]])) as YarnAttributes;
+    const attributeError = validateYarnAttributes(attributes);
+    if (attributeError) throw new Error(attributeError);
     if (transportation !== undefined && transportation !== null && typeof transportation !== 'number') throw new Error('Invalid transportation.');
     if ((denier !== null && typeof denier !== 'number') || validateDenier(denier as number | null)) {
       throw new Error('Invalid yarn denier.');
@@ -169,7 +188,8 @@ export function parseYarnLibrary(value: string | null): LibraryYarn[] {
       throw new Error('Invalid yarn pricing.');
     }
     return { id: item.id, name, denier: denier as number | null, rate: rate as number | null, gstPercent: gstPercent as number | null,
-      ...(transportation === undefined ? {} : { transportation: transportation as number | null }) };
+      ...(transportation === undefined ? {} : { transportation: transportation as number | null }),
+      ...normalizeYarnAttributes(attributes) };
   });
 }
 
@@ -232,21 +252,21 @@ export function useYarnLibrary() {
     }
   };
 
-  const addYarn = (name: string, pricing: YarnPricing, denier: number | null): string | null => {
-    const error = validateYarnName(library.yarns, name, denier) ?? validateYarnPricing(pricing) ?? validateDenier(denier);
+  const addYarn = (name: string, pricing: YarnDetails, denier: number | null): string | null => {
+    const error = validateYarnName(library.yarns, name, denier) ?? validateYarnPricing(pricing) ?? validateDenier(denier) ?? validateYarnAttributes(pricing);
     if (error) return error;
     if (denier === null) return 'Enter a denier value.';
-    return commit([...library.yarns, { id: crypto.randomUUID(), name: formatNewYarnName(name), denier, ...pricing }]);
+    return commit([...library.yarns, { id: crypto.randomUUID(), name: formatNewYarnName(name), denier, ...pricing, ...normalizeYarnAttributes(pricing) }]);
   };
 
-  const updateYarn = (id: string, name: string, pricing: YarnPricing, denier?: number | null): string | null => {
+  const updateYarn = (id: string, name: string, pricing: YarnDetails, denier?: number | null): string | null => {
     const existing = library.yarns.find((yarn) => yarn.id === id);
     if (!existing) return 'This yarn is no longer in the library.';
     const nextDenier = denier === undefined ? existing.denier : denier;
-    const error = validateYarnName(library.yarns, name, nextDenier, id) ?? validateYarnPricing(pricing) ?? validateDenier(nextDenier);
+    const error = validateYarnName(library.yarns, name, nextDenier, id) ?? validateYarnPricing(pricing) ?? validateDenier(nextDenier) ?? validateYarnAttributes(pricing);
     if (error) return error;
     return commit(library.yarns.map((yarn) => yarn.id === id
-      ? { ...yarn, name: formatYarnName(name), ...pricing, denier: denier === undefined ? yarn.denier : denier } : yarn));
+      ? { ...yarn, name: formatYarnName(name), ...pricing, ...normalizeYarnAttributes(pricing), denier: denier === undefined ? yarn.denier : denier } : yarn));
   };
 
   const deleteYarn = (id: string): string | null => {

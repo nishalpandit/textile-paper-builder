@@ -394,6 +394,12 @@ export const getYarnCatalogueResponseYarnsItemGstPercentMax = 100;
 export const getYarnCatalogueResponseYarnsItemTransportationMin = 0;
 export const getYarnCatalogueResponseYarnsItemTransportationMax = 1000000000;
 
+export const getYarnCatalogueResponseYarnsItemColorMax = 100;
+
+export const getYarnCatalogueResponseYarnsItemShadeNoMax = 100;
+
+export const getYarnCatalogueResponseYarnsItemLotNoMax = 100;
+
 
 
 export const GetYarnCatalogueResponse = zod.object({
@@ -404,7 +410,10 @@ export const GetYarnCatalogueResponse = zod.object({
   "denier": zod.number().min(getYarnCatalogueResponseYarnsItemDenierMin).max(getYarnCatalogueResponseYarnsItemDenierMax).nullable(),
   "rate": zod.number().min(getYarnCatalogueResponseYarnsItemRateMin).max(getYarnCatalogueResponseYarnsItemRateMax).nullable(),
   "gstPercent": zod.number().min(getYarnCatalogueResponseYarnsItemGstPercentMin).max(getYarnCatalogueResponseYarnsItemGstPercentMax).nullable(),
-  "transportation": zod.number().min(getYarnCatalogueResponseYarnsItemTransportationMin).max(getYarnCatalogueResponseYarnsItemTransportationMax).nullish()
+  "transportation": zod.number().min(getYarnCatalogueResponseYarnsItemTransportationMin).max(getYarnCatalogueResponseYarnsItemTransportationMax).nullish(),
+  "color": zod.string().max(getYarnCatalogueResponseYarnsItemColorMax).optional(),
+  "shadeNo": zod.string().max(getYarnCatalogueResponseYarnsItemShadeNoMax).optional(),
+  "lotNo": zod.string().max(getYarnCatalogueResponseYarnsItemLotNoMax).optional()
 }))
 })
 
@@ -427,6 +436,12 @@ export const saveYarnCatalogueBodyYarnsItemGstPercentMax = 100;
 export const saveYarnCatalogueBodyYarnsItemTransportationMin = 0;
 export const saveYarnCatalogueBodyYarnsItemTransportationMax = 1000000000;
 
+export const saveYarnCatalogueBodyYarnsItemColorMax = 100;
+
+export const saveYarnCatalogueBodyYarnsItemShadeNoMax = 100;
+
+export const saveYarnCatalogueBodyYarnsItemLotNoMax = 100;
+
 export const saveYarnCatalogueBodyYarnsMax = 10000;
 
 
@@ -439,7 +454,10 @@ export const SaveYarnCatalogueBody = zod.object({
   "denier": zod.number().min(saveYarnCatalogueBodyYarnsItemDenierMin).max(saveYarnCatalogueBodyYarnsItemDenierMax).nullable(),
   "rate": zod.number().min(saveYarnCatalogueBodyYarnsItemRateMin).max(saveYarnCatalogueBodyYarnsItemRateMax).nullable(),
   "gstPercent": zod.number().min(saveYarnCatalogueBodyYarnsItemGstPercentMin).max(saveYarnCatalogueBodyYarnsItemGstPercentMax).nullable(),
-  "transportation": zod.number().min(saveYarnCatalogueBodyYarnsItemTransportationMin).max(saveYarnCatalogueBodyYarnsItemTransportationMax).nullish()
+  "transportation": zod.number().min(saveYarnCatalogueBodyYarnsItemTransportationMin).max(saveYarnCatalogueBodyYarnsItemTransportationMax).nullish(),
+  "color": zod.string().max(saveYarnCatalogueBodyYarnsItemColorMax).optional(),
+  "shadeNo": zod.string().max(saveYarnCatalogueBodyYarnsItemShadeNoMax).optional(),
+  "lotNo": zod.string().max(saveYarnCatalogueBodyYarnsItemLotNoMax).optional()
 })).max(saveYarnCatalogueBodyYarnsMax)
 })
 
@@ -461,6 +479,12 @@ export const saveYarnCatalogueResponseYarnsItemGstPercentMax = 100;
 export const saveYarnCatalogueResponseYarnsItemTransportationMin = 0;
 export const saveYarnCatalogueResponseYarnsItemTransportationMax = 1000000000;
 
+export const saveYarnCatalogueResponseYarnsItemColorMax = 100;
+
+export const saveYarnCatalogueResponseYarnsItemShadeNoMax = 100;
+
+export const saveYarnCatalogueResponseYarnsItemLotNoMax = 100;
+
 
 
 export const SaveYarnCatalogueResponse = zod.object({
@@ -471,7 +495,10 @@ export const SaveYarnCatalogueResponse = zod.object({
   "denier": zod.number().min(saveYarnCatalogueResponseYarnsItemDenierMin).max(saveYarnCatalogueResponseYarnsItemDenierMax).nullable(),
   "rate": zod.number().min(saveYarnCatalogueResponseYarnsItemRateMin).max(saveYarnCatalogueResponseYarnsItemRateMax).nullable(),
   "gstPercent": zod.number().min(saveYarnCatalogueResponseYarnsItemGstPercentMin).max(saveYarnCatalogueResponseYarnsItemGstPercentMax).nullable(),
-  "transportation": zod.number().min(saveYarnCatalogueResponseYarnsItemTransportationMin).max(saveYarnCatalogueResponseYarnsItemTransportationMax).nullish()
+  "transportation": zod.number().min(saveYarnCatalogueResponseYarnsItemTransportationMin).max(saveYarnCatalogueResponseYarnsItemTransportationMax).nullish(),
+  "color": zod.string().max(saveYarnCatalogueResponseYarnsItemColorMax).optional(),
+  "shadeNo": zod.string().max(saveYarnCatalogueResponseYarnsItemShadeNoMax).optional(),
+  "lotNo": zod.string().max(saveYarnCatalogueResponseYarnsItemLotNoMax).optional()
 }))
 })
 
