@@ -9,6 +9,9 @@ machines facing one another form one Row, not a single one-way machine line.
 The beam's color must be visible.
 Each Row must let the user choose Horizontal or Vertical direction and separate
 Side A / Side B machine counts, with an aisle between the facing machines.
+One beam can contain multiple warp colors. Each color has its own yarn and Ends;
+show color bands on both the beam and its threads in proportion to those Ends.
+Existing single-color beams have unknown Ends; do not invent a count when upgrading them.
 
 The business workflow tracks which designs can run on a machine, its warp beam
 yarn and meters, RPM, party production completion, and stoppage reasons. Machine
@@ -20,6 +23,7 @@ They subsequently clarified, "AMNE SAME KI MICHIN HOTI HAI USE 1 ROW KAHETE HAI"
 The user approved the Horizontal/Vertical and Side A/Side B layout.
 The user accepted this layout and clarified that the threads coming out of each
 machine must point toward the central aisle, with the beam on the outer side.
+The user approved adding several warp colors to one beam, not separate beams.
 
 **How to apply:** Preserve these requirements when Loom Shed is implemented;
 do not substitute a generic machine status color for the beam's own color.

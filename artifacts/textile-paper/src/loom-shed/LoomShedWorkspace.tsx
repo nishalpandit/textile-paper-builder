@@ -4,7 +4,8 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, LayoutGrid, Pencil, Plus, Tr
 import {
   addLoomMachines, addLoomRow, estimateProduction, moveLoomMachine, moveLoomRow, readLoomShed,
   removeLoomMachine, removeLoomRow, renameLoomRow, saveLoomShed, updateLoomMachine, updateLoomRowLayout,
-  type LoomMachine, type LoomOrientation, type LoomRow, type LoomShedState, type LoomSide,
+  getLoomWarpBands, getLoomWarpColors, validateLoomWarpColors,
+  type LoomMachine, type LoomWarpColor, type LoomOrientation, type LoomRow, type LoomShedState, type LoomSide,
 } from './loom-shed-model';
 import './loom-shed.css';
 
@@ -53,14 +54,28 @@ function Modal({ title, sub, small, onClose, children }: { title: string; sub?: 
   );
 }
 
-function Loom({ machine, facing = 'down' }: { machine: Pick<LoomMachine, 'beamColor' | 'beamYarn'>; facing?: Facing }) {
-  const color = machine.beamColor || '';
+type WarpSource = Pick<LoomMachine, 'id' | 'beamYarn' | 'beamColor' | 'warpColors'>;
+const HEX = /^#[0-9a-f]{6}$/i;
+type Band = { color: string; start: number; end: number };
+/** Hard-stop gradient across the beam width; null when nothing has a usable color. */
+function bandFill(bands: Band[]): string | null {
+  if (!bands.some((b) => HEX.test(b.color))) return null;
+  return `linear-gradient(90deg, ${bands.map((b) => { const c = HEX.test(b.color) ? b.color : '#cfd6e2'; return `${c} ${b.start}% ${b.end}%`; }).join(', ')})`;
+}
+function warpFill(m: WarpSource) { return bandFill(getLoomWarpBands(m)); }
+const warpShare = (percentage: number) => percentage < 0.1 ? '<0.1%' : `${Number(percentage.toFixed(1))}%`;
+function warpSummary(m: WarpSource) {
+  const bands = getLoomWarpBands(m);
+  return bands.map((b) => `${b.yarn || 'no yarn'} ${b.color || 'no color'}${bands.length > 1 ? ` ${warpShare(b.percentage)}` : ''}`).join(', ');
+}
+
+function Loom({ fill, facing = 'down' }: { fill: string | null; facing?: Facing }) {
   return (
     <div className="ls-loom-wrap" data-facing={facing} aria-hidden="true">
-    <div className="ls-loom" style={{ ['--beam' as string]: color || '#cfd6e2' }}>
+    <div className="ls-loom" style={{ ['--beam-fill' as string]: fill ?? 'linear-gradient(#cfd6e2, #cfd6e2)' }}>
       <div className="ls-loom-side l" /><div className="ls-loom-side r" />
-      {color && <div className="ls-loom-threads" />}
-      <div className={`ls-beam${color ? '' : ' is-empty'}`} />
+      {fill && <div className="ls-loom-threads" />}
+      <div className={`ls-beam${fill ? '' : ' is-empty'}`} />
       <div className="ls-loom-bed" />
     </div>
     </div>
@@ -79,6 +94,20 @@ function MachineForm({ row, machine, yarnNames, readOnly, onSave, onDelete, onCl
   const [draft, setDraft] = useState<LoomMachine>(() => ({ ...machine, stops: [...machine.stops] }));
   const [machineNumber, setMachineNumber] = useState(String(machine.number));
   const [error, setError] = useState<string | null>(null);
+  const [colors, setColors] = useState<LoomWarpColor[]>(() => getLoomWarpColors(machine).map((c) => ({ ...c })));
+  const setColor = (i: number, patch: Partial<LoomWarpColor>) => {
+    setError(null);
+    setColors((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)));
+  };
+  const addColor = () => {
+    setError(null);
+    setColors((cs) => [...cs, { id: crypto.randomUUID(), yarn: '', color: '#6b7f99', ends: '' }]);
+  };
+  const previewSource: WarpSource = { id: machine.id, beamYarn: draft.beamYarn, beamColor: draft.beamColor, warpColors: colors };
+  const bands = getLoomWarpBands(previewSource);
+  const multi = colors.length > 1;
+  const endsValid = colors.every((c) => /^\d+$/.test(c.ends.trim()) && Number(c.ends) > 0 && Number(c.ends) <= 1e9);
+  const totalEnds = endsValid ? colors.reduce((n, c) => n + Number(c.ends), 0) : null;
   const set = <K extends keyof LoomMachine>(key: K, value: LoomMachine[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const est = estimateProduction(machine);
   const text = (key: keyof LoomMachine, label: string, opts: { numeric?: boolean; full?: boolean; list?: string } = {}) => (
@@ -96,16 +125,28 @@ function MachineForm({ row, machine, yarnNames, readOnly, onSave, onDelete, onCl
       return;
     }
     if (draft.status === 'stopped' && !draft.stopReason.trim()) { setError('Enter a stop reason for a stopped machine.'); return; }
-    const err = onSave({ ...draft, number });
+    const warpError = validateLoomWarpColors(colors);
+    if (warpError) { setError(warpError); return; }
+    const legacySingle = machine.warpColors === undefined && colors.length === 1 && !colors[0].ends.trim();
+    const err = onSave(legacySingle
+      ? { ...draft, number, beamYarn: colors[0].yarn, beamColor: colors[0].color }
+      : { ...draft, number, warpColors: colors.map((c) => ({ ...c, yarn: c.yarn.trim(), ends: c.ends.trim() })) });
     setError(err);
   };
   return (
     <Modal title={`Machine ${machine.number}`} sub={`${row.name}. Manual entries only, not connected to live machine data.`} onClose={onClose}>
       <form onSubmit={submit} noValidate>
         <div className="ls-preview">
-          <Loom machine={draft} />
-          <div className="ls-yarn" style={{ ['--beam' as string]: draft.beamColor || 'transparent' }}>
-            <span className="ls-chip" /><span><strong>{draft.beamYarn || 'No yarn set'}</strong>{draft.beamColor ? ` · ${draft.beamColor.toUpperCase()}` : ' · no beam color'}</span>
+          <Loom fill={bandFill(bands)} />
+          <div className="ls-legend" data-testid="list-loom-warp-legend">
+            {multi && !endsValid && <span className="ls-warn">Provisional preview: equal stripes until every Ends value is filled.</span>}
+            {bands.map((b) => (
+              <span key={b.id} className="ls-legend-item">
+                <span className="ls-chip" style={{ background: HEX.test(b.color) ? b.color : 'transparent', borderStyle: HEX.test(b.color) ? undefined : 'dashed' }} />
+                <span><strong>{b.yarn || 'No yarn set'}</strong> · {b.color ? b.color.toUpperCase() : 'no color'} · {multi && !endsValid ? 'provisional' : warpShare(b.percentage)}{b.ends ? ` · ${b.ends} ends` : ''}</span>
+              </span>
+            ))}
+            <span className="ls-meta" data-testid="text-loom-warp-total">{totalEnds != null ? `Total ends: ${totalEnds}` : multi ? 'Total ends: fill Ends for every color' : 'Ends not entered'}</span>
           </div>
         </div>
         <datalist id="ls-yarn-names">{yarnNames.map((n) => <option key={n} value={n} />)}</datalist>
@@ -115,14 +156,33 @@ function MachineForm({ row, machine, yarnNames, readOnly, onSave, onDelete, onCl
               onChange={(e) => setMachineNumber(e.target.value)} data-testid="input-loom-machine-number" />
             <span className="ls-meta">Use a unique number across all rows. Only the displayed number changes; records stay with this machine.</span>
           </label>
-          {text('beamYarn', 'Beam yarn', { list: 'ls-yarn-names' })}
-          <label className="ls-field">Beam color
-            <span className="ls-color-row">
-              <input type="color" value={/^#[0-9a-f]{6}$/i.test(draft.beamColor) ? draft.beamColor : '#888888'} disabled={readOnly}
-                onChange={(e) => set('beamColor', e.target.value)} aria-label="Beam color picker" data-testid="input-loom-beam-color" />
-              <input value={draft.beamColor} disabled={readOnly} placeholder="#1f4e8c" aria-label="Beam color hex code" onChange={(e) => set('beamColor', e.target.value)} style={{ flex: 1, minWidth: 0 }} />
-            </span>
-          </label>
+          <fieldset className="ls-warp full">
+            <legend>Warp colors on this beam</legend>
+            <span className="ls-meta">{multi ? 'Each color needs a yarn name and whole Ends; stripes follow the Ends share.' : 'One color fills the whole beam. Ends may stay blank.'}</span>
+            {colors.map((c, i) => (
+              <div className="ls-warp-row" key={c.id}>
+                <span className="ls-warp-index">{i + 1}</span>
+                <label className="ls-field">Yarn
+                  <input value={c.yarn} list="ls-yarn-names" disabled={readOnly} onChange={(e) => setColor(i, { yarn: e.target.value })}
+                    data-testid={i === 0 ? 'input-loom-beamYarn' : `input-loom-warp-yarn-${i}`} />
+                </label>
+                <label className="ls-field">Color
+                  <span className="ls-color-row">
+                    <input type="color" value={HEX.test(c.color) ? c.color : '#888888'} disabled={readOnly} aria-label={`Warp color ${i + 1} picker`}
+                      onChange={(e) => setColor(i, { color: e.target.value })} data-testid={i === 0 ? 'input-loom-beam-color' : `input-loom-warp-color-${i}`} />
+                    <input value={c.color} disabled={readOnly} placeholder="#1f4e8c" aria-label={`Warp color ${i + 1} hex code`}
+                      onChange={(e) => setColor(i, { color: e.target.value })} data-testid={`input-loom-warp-hex-${i}`} style={{ flex: 1, minWidth: 0 }} />
+                  </span>
+                </label>
+                <label className="ls-field">Ends
+                  <input value={c.ends} inputMode="numeric" disabled={readOnly} onChange={(e) => setColor(i, { ends: e.target.value })} data-testid={`input-loom-warp-ends-${i}`} />
+                </label>
+                <button type="button" className="ls-btn ls-icon ls-btn-danger" disabled={readOnly || colors.length === 1} aria-label={`Remove warp color ${i + 1}`}
+                  onClick={() => { setError(null); setColors((cs) => cs.filter((_, j) => j !== i)); }} data-testid={`button-remove-warp-color-${i}`}><Trash2 size={14} /></button>
+              </div>
+            ))}
+            <button type="button" className="ls-btn" disabled={readOnly || colors.length >= 100} onClick={addColor} data-testid="button-add-warp-color" style={{ justifySelf: 'start' }}><Plus size={14} /> Add warp color</button>
+          </fieldset>
           {text('beamLength', 'Beam length (m)', { numeric: true })}
           {text('beamRemaining', 'Beam remaining (m)', { numeric: true })}
           {text('designNo', 'Design no.')}
@@ -167,6 +227,22 @@ function MachineForm({ row, machine, yarnNames, readOnly, onSave, onDelete, onCl
   );
 }
 
+function WarpLabel({ machine }: { machine: WarpSource }) {
+  const bands = getLoomWarpBands(machine);
+  const multi = bands.length > 1;
+  return (
+    <span className="ls-warp-label">
+      {bands.slice(0, 4).map((b) => (
+        <span className="ls-yarn" key={b.id}>
+          <span className="ls-chip" style={{ background: HEX.test(b.color) ? b.color : 'transparent', borderStyle: HEX.test(b.color) ? undefined : 'dashed' }} />
+          <span>{b.yarn || 'No beam yarn'}{multi ? ` ${warpShare(b.percentage)}` : ''}</span>
+        </span>
+      ))}
+      {bands.length > 4 && <span className="ls-meta">+{bands.length - 4} more colors</span>}
+    </span>
+  );
+}
+
 function MachineCell({ row, machine: m, index, sideCount, blocked, onOpen, onMove }: {
   row: LoomRow; machine: LoomMachine; index: number; sideCount: number; blocked: boolean;
   onOpen: () => void; onMove: (dir: -1 | 1) => void;
@@ -177,14 +253,13 @@ function MachineCell({ row, machine: m, index, sideCount, blocked, onOpen, onMov
   return (
     <div className="ls-cell">
       <button type="button" className="ls-machine" data-testid={`loom-machine-${m.id}`} onClick={onOpen}
-        aria-label={`Machine ${m.number}, ${sideLabel(row.orientation, m.side)} position ${index + 1}, ${STATUS_LABEL[m.status]}, beam ${m.beamYarn || 'no yarn'}${m.beamColor ? ` color ${m.beamColor}` : ''}. Open details`}
-        style={{ ['--beam' as string]: m.beamColor || 'transparent' }}>
+        aria-label={`Machine ${m.number}, ${sideLabel(row.orientation, m.side)} position ${index + 1}, ${STATUS_LABEL[m.status]}, beam ${warpSummary(m)}. Open details`}>
         <span className="ls-machine-top">
           <span className="ls-machine-no">M{m.number}</span>
           <span className={`ls-status ls-status-${m.status}`}>{STATUS_LABEL[m.status]}</span>
         </span>
-        <Loom machine={m} facing={facingFor(row.orientation, m.side)} />
-        <span className="ls-yarn"><span className="ls-chip" style={m.beamColor ? undefined : { background: 'transparent', borderStyle: 'dashed' }} /><span>{m.beamYarn || 'No beam yarn'}</span></span>
+        <Loom fill={warpFill(m)} facing={facingFor(row.orientation, m.side)} />
+        <WarpLabel machine={m} />
         <span className="ls-meta">{m.designNo ? `Design ${m.designNo}` : 'No design'}{m.beamRemaining ? ` · ${m.beamRemaining} m left` : ''}</span>
         {m.status === 'stopped' && m.stopReason && <span className="ls-meta" style={{ color: '#a3322a' }}>{m.stopReason}</span>}
       </button>
@@ -235,8 +310,8 @@ function LayoutForm({ row, onSave, onClose }: { row: LoomRow; onSave: (o: LoomOr
         <p className="ls-dialog-sub" style={{ marginTop: 10 }}>{sideLabel(orientation, 'A')}: {countA} · {sideLabel(orientation, 'B')}: {row.machines.length - countA}</p>
         <div className="ls-layout-list">
           {row.machines.map((m) => (
-            <label key={m.id} className="ls-layout-item" style={{ ['--beam' as string]: m.beamColor || 'transparent' }}>
-              <span className="ls-chip" /><span className="ls-layout-no">M{m.number}</span><span className="ls-meta">{m.beamYarn || 'No beam yarn'}</span>
+            <label key={m.id} className="ls-layout-item">
+              <span className="ls-chip" style={{ background: warpFill(m) ?? 'transparent', borderStyle: warpFill(m) ? undefined : 'dashed' }} /><span className="ls-layout-no">M{m.number}</span><span className="ls-meta">{getLoomWarpColors(m).map((c) => c.yarn).filter(Boolean).join(' / ') || 'No beam yarn'}</span>
               <select value={assign[m.id]} aria-label={`Side for machine ${m.number}`} onChange={(e) => setAssign((a) => ({ ...a, [m.id]: e.target.value as LoomSide }))} data-testid={`select-loom-machine-side-${m.id}`}>
                 <option value="A">{sideLabel(orientation, 'A')}</option><option value="B">{sideLabel(orientation, 'B')}</option>
               </select>

@@ -4,8 +4,10 @@ export type LoomStatus = 'idle' | 'running' | 'stopped';
 export type LoomSide = 'A' | 'B';
 export type LoomOrientation = 'horizontal' | 'vertical';
 export type LoomStop = { id: string; reason: string; startedAt: string; endedAt: string | null };
+export type LoomWarpColor = { id: string; yarn: string; color: string; ends: string };
 export type LoomMachine = {
   id: string; number: number; side: LoomSide; beamYarn: string; beamColor: string;
+  warpColors?: LoomWarpColor[];
   beamLength: string; beamRemaining: string; designNo: string; compatibleDesigns: string;
   rpm: string; party: string; pendingMeters: string; picksPerInch: string;
   efficiency: string; hoursPerDay: string; status: LoomStatus; stopReason: string;
@@ -22,6 +24,62 @@ const dateIsValid = (value: unknown): value is string => typeof value === 'strin
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const fail = (message: string): never => { throw new Error(message); };
+
+export function validateLoomWarpColors(colors: unknown): string | null {
+  if (!Array.isArray(colors) || colors.length < 1 || colors.length > 100) {
+    return 'Keep between 1 and 100 warp colors on one beam.';
+  }
+  const ids = new Set<string>();
+  for (let i = 0; i < colors.length; i++) {
+    const color: unknown = colors[i];
+    if (!record(color) || typeof color.id !== 'string' || !color.id || color.id.length > 200 || ids.has(color.id)) {
+      return 'Each warp color needs a unique record.';
+    }
+    ids.add(color.id);
+    if (typeof color.yarn !== 'string' || color.yarn.length > 1000
+      || (colors.length > 1 && !color.yarn.trim())) {
+      return `Enter a yarn name for warp color ${i + 1}.`;
+    }
+    if (typeof color.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color.color)) {
+      return `Choose a valid hex color for warp color ${i + 1}.`;
+    }
+    if (typeof color.ends !== 'string') return `Enter Ends for warp color ${i + 1}.`;
+    // Unknown Ends on a legacy single-color beam must remain unknown.
+    if (colors.length === 1 && !color.ends.trim()) continue;
+    const ends = Number(color.ends.trim());
+    if (!/^\d+$/.test(color.ends.trim()) || !Number.isSafeInteger(ends) || ends < 1 || ends > 1e9) {
+      return `Ends for warp color ${i + 1} must be a whole number from 1 to 1000000000.`;
+    }
+  }
+  return null;
+}
+
+type WarpSource = Pick<LoomMachine, 'id' | 'beamYarn' | 'beamColor' | 'warpColors'>;
+
+export function getLoomWarpColors(machine: WarpSource): LoomWarpColor[] {
+  return machine.warpColors ?? [{
+    id: `legacy-${machine.id}`, yarn: machine.beamYarn, color: machine.beamColor, ends: '',
+  }];
+}
+
+export function getLoomWarpBands(machine: WarpSource): Array<LoomWarpColor & {
+  percentage: number; start: number; end: number;
+}> {
+  const colors = getLoomWarpColors(machine);
+  const measured = colors.every(color => /^\d+$/.test(color.ends.trim())
+    && Number.isSafeInteger(Number(color.ends)) && Number(color.ends) > 0 && Number(color.ends) <= 1e9);
+  // Equal widths are only a provisional preview for incomplete form drafts.
+  // Multi-color records with missing/invalid Ends cannot be saved.
+  const weights = colors.map(color => measured ? Number(color.ends) : 1);
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  let cursor = 0;
+  return colors.map((color, i) => {
+    const start = cursor;
+    const percentage = weights[i] / total * 100;
+    cursor = i === colors.length - 1 ? 100 : cursor + percentage;
+    return { ...color, percentage, start, end: cursor };
+  });
+}
 
 function checkNumber(value: string, label: string, allowZero = false, maximum = 1e12) {
   if (!value.trim()) return;
@@ -64,6 +122,10 @@ export function parseLoomShed(raw: string): LoomShedState {
         if (typeof machine[field] !== 'string' || machine[field].length > 1000) fail('Machine details must be text of at most 1,000 characters.');
       }
       if (typeof machine.beamColor !== 'string' || !/^#[0-9a-f]{6}$/i.test(machine.beamColor)) fail('Choose a valid beam color.');
+      if (machine.warpColors !== undefined) {
+        const error = validateLoomWarpColors(machine.warpColors);
+        if (error) fail(error);
+      }
       if (!['idle', 'running', 'stopped'].includes(machine.status) || !dateIsValid(machine.updatedAt)
         || !Array.isArray(machine.stops)) fail('Invalid machine status or history.');
       checkNumber(machine.beamLength, 'Beam length');
@@ -189,7 +251,10 @@ export function updateLoomMachine(state: LoomShedState, rowId: string, machineId
   const checkpointChanged = (['rpm', 'picksPerInch', 'efficiency', 'hoursPerDay', 'pendingMeters'] as const)
     .some(field => draft[field] !== previous[field])
     || (previous.status === 'idle' && draft.status === 'running');
+  const firstWarp = draft.warpColors?.[0];
   const updated: LoomMachine = { ...draft, id: machineId, stops,
+    beamYarn: firstWarp ? firstWarp.yarn : draft.beamYarn,
+    beamColor: firstWarp ? firstWarp.color : draft.beamColor,
     updatedAt: checkpointChanged ? now : previous.updatedAt };
   return finish({ ...state, rows: state.rows.map(item => item.id === rowId ? { ...item,
     machines: item.machines.map(machine => machine.id === machineId ? updated : machine) } : item) });
