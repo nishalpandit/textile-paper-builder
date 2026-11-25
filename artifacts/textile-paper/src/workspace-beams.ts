@@ -159,22 +159,23 @@ function updateTabOwner(
   return owner ? updateWorkspaceBeamTabs(state, owner.id, update) : state;
 }
 
-export function useWorkspaceBeams() {
-  const [boot] = useState(() => readWorkspaceBeams());
+export function useWorkspaceBeams(options: { storage?: BeamStorage; tabIdPrefix?: string } = {}) {
+  const { storage, tabIdPrefix = '' } = options;
+  const [boot] = useState(() => readWorkspaceBeams(storage));
   const [state, setState] = useState(boot.state);
   const stateRef = useRef(state);
   stateRef.current = state;
   const [storageError, setStorageError] = useState<string | null>(boot.error);
   useEffect(() => {
-    if (!boot.blocked) setStorageError(saveWorkspaceBeams(state));
-  }, [state, boot.blocked]);
+    if (!boot.blocked) setStorageError(saveWorkspaceBeams(state, storage));
+  }, [state, boot.blocked, storage]);
 
   const addBeam = useCallback(() => {
     const id = crypto.randomUUID();
-    const tabId = crypto.randomUUID();
+    const tabId = `${tabIdPrefix}${crypto.randomUUID()}`;
     setState(current => addWorkspaceBeam(current, id, tabId));
     return id;
-  }, []);
+  }, [tabIdPrefix]);
   const selectBeam = useCallback((id: string) => setState(current => selectWorkspaceBeam(current, id)), []);
   const renameBeam = useCallback((id: string, name: string) =>
     setState(current => renameWorkspaceBeam(current, id, name)), []);
@@ -182,15 +183,15 @@ export function useWorkspaceBeams() {
     setState(current => setWorkspaceBeamColor(current, id, color)), []);
   const removeBeam = useCallback((id: string): string | null => {
     if (boot.blocked) return 'Saved beams could not be read. The beam was kept.';
-    const result = commitWorkspaceBeamRemoval(stateRef.current, id);
+    const result = commitWorkspaceBeamRemoval(stateRef.current, id, storage);
     if (result.error) setStorageError(result.error);
     else { stateRef.current = result.state; setState(result.state); }
     return result.error;
-  }, [boot.blocked]);
+  }, [boot.blocked, storage]);
   const addTab = useCallback(() => {
-    const id = crypto.randomUUID();
+    const id = `${tabIdPrefix}${crypto.randomUUID()}`;
     setState(current => updateWorkspaceBeamTabs(current, current.activeBeamId, tabs => addWorkspaceTab(tabs, id)));
-  }, []);
+  }, [tabIdPrefix]);
   const selectTab = useCallback((id: string) => setState(current =>
     updateTabOwner(current, id, tabs => selectWorkspaceTab(tabs, id))), []);
   const renameTab = useCallback((id: string, name: string) => setState(current =>

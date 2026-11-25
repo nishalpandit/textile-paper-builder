@@ -48,13 +48,14 @@ export type WorkspaceStorageKeys = {
 
 export function workspaceStorageKeys(tabId: string): WorkspaceStorageKeys {
   const suffix = tabId === defaultWorkspaceTabId ? '' : `:${tabId}`;
+  const scope = tabId.startsWith('matching-') ? 'loom-matching:' : '';
   return {
-    archive: `${paperArchiveKey}${suffix}`,
-    legacySheet: `${legacySheetKey}${suffix}`,
-    qualityNames: `${paperQualityNamesKey}${suffix}`,
-    paperChoices: `${paperChoicesKey}${suffix}`,
-    salesPickCharges: `loom-sales-pick-charges-v1${suffix}`,
-    salesFabricPricing: `loom-sales-fabric-pricing-v1${suffix}`,
+    archive: `${scope}${paperArchiveKey}${suffix}`,
+    legacySheet: `${scope}${legacySheetKey}${suffix}`,
+    qualityNames: `${scope}${paperQualityNamesKey}${suffix}`,
+    paperChoices: `${scope}${paperChoicesKey}${suffix}`,
+    salesPickCharges: `${scope}loom-sales-pick-charges-v1${suffix}`,
+    salesFabricPricing: `${scope}loom-sales-fabric-pricing-v1${suffix}`,
   };
 }
 

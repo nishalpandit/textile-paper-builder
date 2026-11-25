@@ -3,8 +3,7 @@ import { WorkspaceDockContext } from './workspace-dock';
 import WorkspaceNavigation from './WorkspaceNavigation';
 import { canAccessUserAdmin, getTeamContext } from './team-runtime';
 import CompanyYarnLibrary from './account/CompanyYarnLibrary';
-import MatchingCenter from './matching/MatchingCenter';
-import CompanyMatchingCenter from './matching/CompanyMatchingCenter';
+import { matchingPaperOptions } from './matching/paper-workspace-storage';
 import { accountStorage as localStorage } from './account-storage';
 import { PanelLeftClose, PanelLeftOpen, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { CellFormattingProvider, FormattedTable, FormatBox } from './cell-formatting';
@@ -332,17 +331,12 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
   const yarnSuggestions = useMemo(() => getYarnSuggestions(yarns), [yarns]);
   const [sidebarVisible, setSidebarVisible] = useState(true);
   const [howToUseOpen, setHowToUseOpen] = useState(false);
-  const matchingDirty = useRef(false);
-  const reportMatchingDirty = useCallback((dirty: boolean) => { matchingDirty.current = dirty; }, []);
   const navigateSection = (section: 'designer' | 'yarn' | 'sales' | 'matching') => {
     if (activeSection === section) return true;
-    if (activeSection === 'matching' && matchingDirty.current &&
-      !window.confirm('Discard unsaved matching changes and leave Matching Center?')) return false;
-    matchingDirty.current = false;
     onSectionChange(section);
     return true;
   };
-  const showDesigner = activeSection === 'designer' || (activeSection === 'sales' && salesTab === 'designer');
+  const showDesigner = activeSection === 'designer' || activeSection === 'matching' || (activeSection === 'sales' && salesTab === 'designer');
   const showSalesCost = activeSection === 'sales' && salesTab === 'designer';
   const tabKeys = workspaceStorageKeys(tabId);
   const pickCharges = useSalesPickCharges(tabKeys.salesPickCharges);
@@ -877,11 +871,6 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
           {showDesigner && editing && <PaperDeck {...deckProps} editing />}
         </section>
       </PaperEditorViewport>
-      {activeSection === 'matching' && canAccessUserAdmin() && <WorkspaceZoomSurface className="sales-section no-print">
-        {getTeamContext()?.ownerId
-          ? <CompanyMatchingCenter ownerId={getTeamContext()!.ownerId} onDirtyChange={reportMatchingDirty} />
-          : <MatchingCenter yarns={yarns} onDirtyChange={reportMatchingDirty} />}
-      </WorkspaceZoomSurface>}
       {activeSection === 'yarn' && <WorkspaceZoomSurface className="sales-section no-print">
         <h1>Yarn Library</h1>
         {getTeamContext()?.ownerId ? <CompanyYarnLibrary ownerId={getTeamContext()!.ownerId} /> :
@@ -965,18 +954,19 @@ function WorkspaceDockStatus() {
   return status ? <div className="workspace-dock-status">{status}</div> : null;
 }
 
-function App() {
+type WorkspaceSection = 'designer' | 'yarn' | 'sales' | 'matching';
+function WorkspaceApp({ activeSection, setActiveSection }: {
+  activeSection: WorkspaceSection; setActiveSection: (section: WorkspaceSection) => void;
+}) {
   // Kept above the keyed Page workspace so copying survives Beam/Page navigation.
   // Session-only: no extra image copies in localStorage or the operating-system clipboard.
   const [copiedDesign, setCopiedDesign] = useState<CopiedDesign | null>(null);
-  const [requestedSection, setActiveSection] = useState<'designer' | 'yarn' | 'sales' | 'matching'>('designer');
-  const activeSection = canAccessUserAdmin() ? requestedSection : 'designer';
   const [salesTab, setSalesTab] = useState<SalesTab>('yarn');
   const [salesDesignId, setSalesDesignId] = useState<string | null>(null);
   const {
     beams, activeBeamId, addBeam, selectBeam, renameBeam, setBeamColor, removeBeam,
     tabs, activeTabId, storageError, addTab, selectTab, renameTab, setTabColor, removeTab,
-  } = useWorkspaceBeams();
+  } = useWorkspaceBeams(activeSection === 'matching' ? matchingPaperOptions : undefined);
   const [pendingUploadsByTab, setPendingUploadsByTab] = useState<Record<string, string[]>>({});
   const reportPendingUploads = useCallback((tabId: string, paperIds: string[]) => {
     setPendingUploadsByTab(current => ({ ...current, [tabId]: paperIds }));
@@ -1045,7 +1035,7 @@ function App() {
     setSalesDesignId(row.designId);
     setSalesTab('designer');
   };
-  const showHierarchy = activeSection === 'designer' || (activeSection === 'sales' && salesTab === 'designer');
+  const showHierarchy = activeSection === 'designer' || activeSection === 'matching' || (activeSection === 'sales' && salesTab === 'designer');
   return <div className={`workspace-app${activeSection === 'sales' ? ' is-sales' : ''}${activeSection === 'sales' && showHierarchy ? ' is-sales-designer' : ''}`}>
     {activeSection === 'sales' && <SalesNavigation activeTab={salesTab} onSelect={selectSalesTab} />}
     {showHierarchy && <BeamTabBar beams={beams} activeBeamId={activeBeamId} onSelect={id => { setSalesDesignId(null); selectBeam(id); }} onAdd={addBeam} onRename={renameBeam}
@@ -1073,6 +1063,14 @@ function App() {
         onPendingUploadsChange={reportPendingUploads} />
     </div>
   </div>;
+}
+
+function App() {
+  const [requestedSection, setActiveSection] = useState<WorkspaceSection>('designer');
+  const activeSection = canAccessUserAdmin() ? requestedSection : 'designer';
+  // Remount only when switching between the independently saved paper systems.
+  return <WorkspaceApp key={activeSection === 'matching' ? 'matching' : 'designer'}
+    activeSection={activeSection} setActiveSection={setActiveSection} />;
 }
 
 export default App;
