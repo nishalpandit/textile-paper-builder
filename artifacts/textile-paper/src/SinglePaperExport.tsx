@@ -7,7 +7,7 @@ import type { SavedSheet } from './sheet-types';
 import './paper-export.css';
 import type { LibraryYarn } from './yarn-library-store';
 
-export default function SinglePaperExport({ sheet, costYarns, pickCharge, gstPercent, rpm }: { sheet: SavedSheet; costYarns?: LibraryYarn[]; pickCharge?: string; gstPercent?: string; rpm?: string }) {
+export default function SinglePaperExport({ sheet, costYarns, pickCharge, gstPercent, rpm, matching = false }: { sheet: SavedSheet; costYarns?: LibraryYarn[]; pickCharge?: string; gstPercent?: string; rpm?: string; matching?: boolean }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -85,7 +85,7 @@ export default function SinglePaperExport({ sheet, costYarns, pickCharge, gstPer
     </div>
     {snapshot && createPortal(
       <div className="bulk-export-stage" aria-hidden="true" ref={stage}>
-        <PaperThumbnail sheet={snapshot} weftCount={snapshot.weftRows.length} costYarns={snapshotYarns.current} pickCharge={snapshotPickCharge.current} gstPercent={snapshotGst.current} rpm={snapshotRpm.current} fullSize />
+        <PaperThumbnail matching={matching} sheet={snapshot} weftCount={snapshot.weftRows.length} costYarns={snapshotYarns.current} pickCharge={snapshotPickCharge.current} gstPercent={snapshotGst.current} rpm={snapshotRpm.current} fullSize />
       </div>, document.body,
     )}
   </>;

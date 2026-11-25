@@ -11,8 +11,13 @@ The user wants a Matching Center button below Yarn Library in the left sidebar.
 Use the complete Designer paper system as the Matching Center's starting point:
 the user explicitly rejected the separate chart-only implementation. Reuse the
 real paper workflow, including its 1–12 Weft selection and Beam/Page organization.
-Keep its saved papers independent. The user will specify changes to this paper
-later; do not preemptively remove its image, fields or other Designer features.
+Keep its saved papers independent. The user then specified these Matching-only
+changes: label the number Matching No; retain Denier and YARN, but remove R × P,
+W. P/M, CARD, the Width/On Loom Pick/Design Height area, Selvedge/Lino rows and
+all totals/metres/weight. Retain the image and remaining paper workflow.
+
+**Why:** The user clarified that Denier must stay after initially selecting
+the Yarn-only option. Do not apply these removals to Designer papers.
 
 **Why:** The user described this separation so production can use a numbered
 matching without changing the designer's original paper.

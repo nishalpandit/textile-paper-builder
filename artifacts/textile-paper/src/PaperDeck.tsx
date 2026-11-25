@@ -13,6 +13,7 @@ export type PaperDesignSummary = { id: string; title: string; isCopy: boolean; w
 type Props = {
   rpms?: Record<string, string>;
   gstPercents?: Record<string, string>;
+  matching?: boolean;
   pickCharges?: SalesPickCharges;
   costYarns?: LibraryYarn[];
   overviewExportActions?: ReactNode;
@@ -34,7 +35,7 @@ type Props = {
   onDeleteDesign: (id: string) => void;
 };
 
-function History({ items, activeDesignId, onOpenDesign, onCopyDesign, onDeleteDesign, uploadingPaperIds = [], costYarns, pickCharges, gstPercents, rpms }: { items: PaperDesignSummary[]; activeDesignId: string | null; onOpenDesign: (id: string) => void; onCopyDesign: (id: string) => void; onDeleteDesign: (id: string) => void; uploadingPaperIds?: string[]; costYarns?: LibraryYarn[]; pickCharges?: SalesPickCharges; gstPercents?: Record<string, string>; rpms?: Record<string, string> }) {
+function History({ items, activeDesignId, onOpenDesign, onCopyDesign, onDeleteDesign, uploadingPaperIds = [], costYarns, pickCharges, gstPercents, rpms, matching }: { items: PaperDesignSummary[]; activeDesignId: string | null; onOpenDesign: (id: string) => void; onCopyDesign: (id: string) => void; onDeleteDesign: (id: string) => void; uploadingPaperIds?: string[]; costYarns?: LibraryYarn[]; pickCharges?: SalesPickCharges; gstPercents?: Record<string, string>; rpms?: Record<string, string>; matching?: boolean }) {
   const paperButtons = useRef(new Map<string, HTMLButtonElement>());
   const pendingFocus = useRef<string | null>(null);
   useEffect(() => {
@@ -79,7 +80,7 @@ function History({ items, activeDesignId, onOpenDesign, onCopyDesign, onDeleteDe
           <button type="button" className="pd-item" ref={button => { if (button) paperButtons.current.set(d.id, button); else paperButtons.current.delete(d.id); }}
             data-testid={`design-history-${d.id}`} aria-current={d.id === activeDesignId ? 'true' : undefined} onClick={() => selectPaper(d.id)}>
             <span className="pd-item-title">{d.title.trim() || 'Untitled design'}{d.isCopy && <span className="pd-copy-label"> (Copy)</span>}</span>
-            <PaperThumbnail weftCount={d.weftCount} sheet={d.sheet} costYarns={costYarns} pickCharge={pickCharges?.[d.id]} gstPercent={gstPercents?.[d.id]} rpm={rpms?.[d.id]} />
+            <PaperThumbnail matching={matching} weftCount={d.weftCount} sheet={d.sheet} costYarns={costYarns} pickCharge={pickCharges?.[d.id]} gstPercent={gstPercents?.[d.id]} rpm={rpms?.[d.id]} />
           </button>
           <button type="button" className="pd-copy" data-testid={`button-copy-design-${d.id}`}
             aria-label={`Copy paper ${d.title.trim() || 'Untitled design'}`} title="Copy paper"
@@ -106,7 +107,7 @@ export default function PaperDeck(p: Props) {
           <button type="button" className="btn btn-primary new-paper-button" data-testid="button-new-design" onClick={p.onNewPaper}><Plus size={14} aria-hidden="true" /> New paper</button>
         </div>
         {error}
-        <History items={items} activeDesignId={p.activeDesignId} onOpenDesign={p.onOpenDesign} onCopyDesign={p.onCopyDesign} onDeleteDesign={p.onDeleteDesign} uploadingPaperIds={p.uploadingPaperIds} costYarns={p.costYarns} pickCharges={p.pickCharges} gstPercents={p.gstPercents} rpms={p.rpms} />
+        <History matching={p.matching} items={items} activeDesignId={p.activeDesignId} onOpenDesign={p.onOpenDesign} onCopyDesign={p.onCopyDesign} onDeleteDesign={p.onDeleteDesign} uploadingPaperIds={p.uploadingPaperIds} costYarns={p.costYarns} pickCharges={p.pickCharges} gstPercents={p.gstPercents} rpms={p.rpms} />
       </aside>
     );
   }
@@ -140,7 +141,7 @@ export default function PaperDeck(p: Props) {
                 onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
               <button type="button" className="pd-card" data-testid={`weft-template-${n}`} aria-label={`Open ${n} Weft paper`} onClick={() => p.onSelectWeft(n)}>
                 <span className="pd-paper-label">{n} Weft</span>
-                <PaperThumbnail weftCount={n} sheet={p.templateSheets?.[n]} costYarns={p.costYarns} />
+                <PaperThumbnail matching={p.matching} weftCount={n} sheet={p.templateSheets?.[n]} costYarns={p.costYarns} />
               </button>
             </div>
           );

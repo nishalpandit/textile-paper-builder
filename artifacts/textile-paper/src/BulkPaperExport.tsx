@@ -8,10 +8,10 @@ import './paper-export.css';
 import type { LibraryYarn } from './yarn-library-store';
 import type { SalesPickCharges } from './sales-pick-charges';
 
-type Props = { designs: PaperDesignSummary[]; beamName: string; pageName: string; compact?: boolean; weftCount?: number; costYarns?: LibraryYarn[]; pickCharges?: SalesPickCharges; gstPercents?: Record<string, string>; rpms?: Record<string, string> };
+type Props = { designs: PaperDesignSummary[]; beamName: string; pageName: string; compact?: boolean; weftCount?: number; costYarns?: LibraryYarn[]; pickCharges?: SalesPickCharges; gstPercents?: Record<string, string>; rpms?: Record<string, string>; matching?: boolean };
 type Mode = 'print' | 'pdf' | 'jpg';
 
-export default function BulkPaperExport({ designs, beamName, pageName, compact = false, weftCount, costYarns, pickCharges, gstPercents, rpms }: Props) {
+export default function BulkPaperExport({ designs, beamName, pageName, compact = false, weftCount, costYarns, pickCharges, gstPercents, rpms, matching = false }: Props) {
   const [mode, setMode] = useState<Mode | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
@@ -172,7 +172,7 @@ export default function BulkPaperExport({ designs, beamName, pageName, compact =
           <header><h2 id="bulk-export-title">{title}</h2><button type="button" aria-label="Close export" disabled={busy} onClick={() => setMode(null)}><X size={18} /></button></header>
           <p><strong>{snapshot.current?.papers.length} papers</strong> · {snapshot.current?.beam} / {snapshot.current?.page}{snapshotWeft.current !== undefined && <> · <strong>{snapshotWeft.current} Weft only</strong></>}</p>
           <p>{snapshotWeft.current === undefined ? 'All saved designs in this Page, across every Weft quality.' : `Only saved designs in ${snapshotWeft.current} Weft of this Page. Other Weft qualities are not included.`} Empty templates and uploaded design files are not included.</p>
-          {mode === 'jpg' && <p className="bulk-export-path">{snapshot.current?.beam} / {snapshot.current?.page} / Design number.jpg</p>}
+          {mode === 'jpg' && <p className="bulk-export-path">{snapshot.current?.beam} / {snapshot.current?.page} / {matching ? 'Matching number.jpg' : 'Design number.jpg'}</p>}
           {mode === 'jpg' && <p>{folderSupported ? 'Choose where to create the Beam and Page folders. Existing files will not be overwritten.' : 'Direct folder selection is not available here. Download ZIP, then extract it to your preferred location; it contains the same Beam / Page folders.'}</p>}
           {status && <p role="status" aria-live="polite" className="bulk-export-status">{status}</p>}
           {error && <p role="alert" className="bulk-export-error">{error}</p>}
@@ -186,6 +186,6 @@ export default function BulkPaperExport({ designs, beamName, pageName, compact =
         </div>
       </div>, document.body,
     )}
-    {renderDesign && createPortal(<div className="bulk-export-stage" ref={stage} aria-hidden="true"><PaperThumbnail sheet={renderDesign.sheet} weftCount={renderDesign.weftCount} costYarns={snapshotYarns.current} pickCharge={snapshotPickCharges.current[renderDesign.id]} gstPercent={snapshotGst.current[renderDesign.id]} rpm={snapshotRpms.current[renderDesign.id]} fullSize /></div>, document.body)}
+    {renderDesign && createPortal(<div className="bulk-export-stage" ref={stage} aria-hidden="true"><PaperThumbnail matching={matching} sheet={renderDesign.sheet} weftCount={renderDesign.weftCount} costYarns={snapshotYarns.current} pickCharge={snapshotPickCharges.current[renderDesign.id]} gstPercent={snapshotGst.current[renderDesign.id]} rpm={snapshotRpms.current[renderDesign.id]} fullSize /></div>, document.body)}
   </>;
 }

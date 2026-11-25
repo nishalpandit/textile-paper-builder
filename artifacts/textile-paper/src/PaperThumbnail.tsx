@@ -6,6 +6,7 @@ import SalesCostCell, { salesPaperColumnWidths } from './SalesCostCell';
 import SalesTotalCost from './SalesTotalCost';
 import SalesPickChargeLine from './SalesPickChargeLine';
 import SalesFabricCostRows from './SalesFabricCostRows';
+import MatchingPaperTables from './matching/MatchingPaperTables';
 
 const widths = ['21.5%', '8%', '7.5%', '9%', '26.01%', '7.49%', '10.48%', '10.02%'];
 const blankRow = (index: number): YarnRow => ({ id: `preview-${index}`, marker: String(index + 1), rowLabel: String(index + 1), yarn: '', denier: '', rxp: '', wpm: '', card: '' });
@@ -14,7 +15,7 @@ const fixed = (value: number) => value.toFixed(3);
 const pickText = (value: number | null) => value === null ? '' : String(Number(value.toFixed(2)));
 
 /** Read-only miniature of the production paper, using its actual table and page styles. */
-export default function PaperThumbnail({ weftCount, sheet, fullSize = false, costYarns, pickCharge, gstPercent, rpm }: { weftCount: number; sheet?: SavedSheet; fullSize?: boolean; costYarns?: LibraryYarn[]; pickCharge?: string; gstPercent?: string; rpm?: string }) {
+export default function PaperThumbnail({ weftCount, sheet, fullSize = false, costYarns, pickCharge, gstPercent, rpm, matching = false }: { weftCount: number; sheet?: SavedSheet; fullSize?: boolean; costYarns?: LibraryYarn[]; pickCharge?: string; gstPercent?: string; rpm?: string; matching?: boolean }) {
   const details = sheet?.details;
   const warp = sheet?.warpRows ?? [blankRow(0)];
   const weft = sheet?.weftRows ?? Array.from({ length: weftCount }, (_, index) => blankRow(index));
@@ -41,8 +42,9 @@ export default function PaperThumbnail({ weftCount, sheet, fullSize = false, cos
           <div className="pd-preview-brand">{details?.brand}</div>
           <div className="paper-date"><span className="pd-preview-date">{details?.date}</span></div>
           <div className="paper-design">
-            <span className="design-label">DESIGN NO-</span><span className="pd-preview-design">{details?.designNo}</span>
+            <span className="design-label">{matching ? 'MATCHING NO-' : 'DESIGN NO-'}</span><span className="pd-preview-design">{details?.designNo}</span>
           </div>
+          {matching ? <MatchingPaperTables sheet={sheet} warp={warp} weft={weft} /> : <>
           <table className="sheet-table">
             {columns}
             <thead><tr><th colSpan={3}></th><th>Denier</th><th className="yarn-heading">YARN</th><th>R × P</th><th>W. P/M</th><th className="card-cell">CARD</th>{costYarns && <th className="sales-cost-heading">COST</th>}</tr></thead>
@@ -86,6 +88,7 @@ export default function PaperThumbnail({ weftCount, sheet, fullSize = false, cos
           </div>
           {costYarns && sheet && <SalesTotalCost sheet={sheet} yarns={costYarns} />}
           </div>
+          </>}
           <div className="swatch-wrap">
             <div className={`pd-preview-swatch${sheet?.swatch ? ' has-image' : ''}`}>
               {sheet?.swatch ? <img src={sheet.swatch} alt="" loading={fullSize ? 'eager' : 'lazy'} style={{ transform: `scale(${sheet.swatchScale / 100}, ${sheet.swatchScaleY / 100})` }} />

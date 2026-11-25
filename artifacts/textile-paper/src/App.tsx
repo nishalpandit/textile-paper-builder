@@ -4,6 +4,7 @@ import WorkspaceNavigation from './WorkspaceNavigation';
 import { canAccessUserAdmin, getTeamContext } from './team-runtime';
 import CompanyYarnLibrary from './account/CompanyYarnLibrary';
 import { matchingPaperOptions } from './matching/paper-workspace-storage';
+import MatchingPaperTables from './matching/MatchingPaperTables';
 import { accountStorage as localStorage } from './account-storage';
 import { PanelLeftClose, PanelLeftOpen, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { CellFormattingProvider, FormattedTable, FormatBox } from './cell-formatting';
@@ -327,6 +328,7 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
   onOpenSalesDesign: (row: SalesCostRow) => void;
 }) {
   const activeSection = canAccessUserAdmin() ? requestedSection : 'designer';
+  const isMatching = activeSection === 'matching';
   const { yarns, storageError, addYarn, updateYarn, deleteYarn, resetLibrary } = useYarnLibrary();
   const yarnSuggestions = useMemo(() => getYarnSuggestions(yarns), [yarns]);
   const [sidebarVisible, setSidebarVisible] = useState(true);
@@ -577,6 +579,7 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
   );
 
   const deckProps = {
+    matching: isMatching,
     gstPercents: showSalesCost ? effectiveGstPercents : undefined,
     rpms: showSalesCost ? fabricPricing.rpm : undefined,
     pickCharges: showSalesCost ? effectivePickCharges : undefined,
@@ -638,12 +641,12 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
           onAdmin={() => { if (canAccessUserAdmin()) navigateSection('sales'); }} />
         <div className="sidebar-fill-guide">
           <HowToUse open={howToUseOpen} onOpenChange={setHowToUseOpen} />
-          <FillGuide key={showDesigner && editing ? activeId ?? 'draft' : 'overview'} available={showDesigner && editing} warpIds={sheet.warpRows.map((row) => row.id)} weftIds={sheet.weftRows.map((row) => row.id)} paused={howToUseOpen || resetOpen || pasteDesignOpen || warpAction !== null || titleAction !== null || weftAction !== null || designToDelete !== null} />
+          <FillGuide key={showDesigner && editing ? activeId ?? 'draft' : 'overview'} available={showDesigner && editing && !isMatching} warpIds={sheet.warpRows.map((row) => row.id)} weftIds={sheet.weftRows.map((row) => row.id)} paused={howToUseOpen || resetOpen || pasteDesignOpen || warpAction !== null || titleAction !== null || weftAction !== null || designToDelete !== null} />
         </div>
       </aside>
       {showDesigner && !editing && (
         <WorkspaceZoomSurface className="deck-main no-print"><PaperDeck {...deckProps} editing={false}
-          overviewExportActions={<BulkPaperExport designs={designSummaries} beamName={beamName} pageName={pageName} costYarns={showSalesCost ? yarns : undefined} pickCharges={showSalesCost ? effectivePickCharges : undefined} gstPercents={showSalesCost ? effectiveGstPercents : undefined} rpms={fabricPricing.rpm} compact />} /></WorkspaceZoomSurface>
+          overviewExportActions={<BulkPaperExport matching={isMatching} designs={designSummaries} beamName={beamName} pageName={pageName} costYarns={showSalesCost ? yarns : undefined} pickCharges={showSalesCost ? effectivePickCharges : undefined} gstPercents={showSalesCost ? effectiveGstPercents : undefined} rpms={fabricPricing.rpm} compact />} /></WorkspaceZoomSurface>
       )}
       <PaperEditorViewport hidden={!showDesigner || !editing}>
         <div className="utility-strip no-print">
@@ -675,13 +678,13 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
           </span>
           </div>
           {showDesigner && editing && <div className="history-export-actions">
-            <BulkPaperExport designs={designSummaries} beamName={beamName} pageName={pageName} weftCount={sheet.weftRows.length} costYarns={showSalesCost ? yarns : undefined} pickCharges={showSalesCost ? effectivePickCharges : undefined} gstPercents={showSalesCost ? effectiveGstPercents : undefined} rpms={fabricPricing.rpm} compact />
+            <BulkPaperExport matching={isMatching} designs={designSummaries} beamName={beamName} pageName={pageName} weftCount={sheet.weftRows.length} costYarns={showSalesCost ? yarns : undefined} pickCharges={showSalesCost ? effectivePickCharges : undefined} gstPercents={showSalesCost ? effectiveGstPercents : undefined} rpms={fabricPricing.rpm} compact />
           </div>}
         </div>
 
         <section className="paper-stage has-design-history" aria-label="Production paper editor">
           <div className="paper-scroll-pane" role="region" aria-label="Main production paper" title="Scroll here to move the working paper" tabIndex={0} data-testid="paper-scroll-pane">
-          <article className={`paper${showSalesCost ? ' sales-cost-paper' : ''}`} data-testid="production-sheet">
+          <article className={`paper${isMatching ? ' matching-paper' : ''}${showSalesCost ? ' sales-cost-paper' : ''}`} data-testid="production-sheet">
             <PaperInput
               label="Brand"
               value={sheet.details.brand}
@@ -700,12 +703,12 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
               />
             </div>
             <div className="paper-design">
-              <span className="design-label">DESIGN NO-</span>
+              <span className="design-label">{isMatching ? 'MATCHING NO-' : 'DESIGN NO-'}</span>
               <span className="design-title-field">
                 {needsDesignNumberEntry(sheet, documents.find(document => document.id === activeId)) && <EntryReminder />}
                 <span className="design-title-copy" aria-hidden="true">{sheet.details.designNo || '\u00a0'}{'\u200b'}</span>
                 <textarea
-                  aria-label="Design number"
+                  aria-label={isMatching ? 'Matching number' : 'Design number'}
                   aria-required="true"
                   data-testid="input-design-number"
                   rows={1}
@@ -716,6 +719,24 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
               </span>
             </div>
 
+            {isMatching ? <>
+              <MatchingPaperTables sheet={sheet} warp={sheet.warpRows} weft={sheet.weftRows}
+                onAdd={kind => addRow(kind === 'warp' ? 'warpRows' : 'weftRows')}
+                onRemove={(kind, id) => removeRow(kind === 'warp' ? 'warpRows' : 'weftRows', id)}
+                renderField={(kind, row, index, field) => {
+                  const group = kind === 'warp' ? 'warpRows' : 'weftRows';
+                  const name = kind === 'warp' ? 'Warp' : 'Weft';
+                  if (field === 'yarn') return <YarnInput label={`${name} ${index + 1} yarn`} value={row.yarn}
+                    onChange={value => updateRow(group, row.id, 'yarn', value)} suggestions={yarnSuggestions} onKeyDown={navigatePaperCell} />;
+                  if (field === 'denier') return <PaperInput label={`${name} ${index + 1} denier`} value={row.denier}
+                    onChange={value => updateRow(group, row.id, 'denier', value)} />;
+                  return <PaperInput label={`${name} ${index + 1} row label`}
+                    value={kind === 'weft' ? row.rowLabel ?? String(index + 1) : index === 0 ? sheet.details.warp : row.marker ?? String(index + 1)}
+                    onChange={value => kind === 'warp' && index === 0 ? updateDetail('warp', value)
+                      : updateRow(group, row.id, kind === 'weft' ? 'rowLabel' : 'marker', value)} />;
+                }} />
+              <button ref={resetTrigger} className="btn btn-quiet sheet-reset no-print" type="button" onClick={() => setResetOpen(true)} data-testid="button-reset"><RotateCcw size={14} /> Reset</button>
+            </> : <>
             <FormattedTable tableId="warp" className="sheet-table" aria-label="Warp production values">
               <colgroup>{(showSalesCost ? salesPaperColumnWidths : [21.5, 8, 7.5, 9, 26.01, 7.49, 10.48, 10.02]).map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup>
               <thead><tr><th colSpan={3}></th><th>Denier</th><th className="yarn-heading">YARN</th><th>R × P</th><th>W. P/M</th><th className="card-cell">CARD</th>{showSalesCost && <th className="sales-cost-heading" title="Yarn Total Rate (₹/kg) × W. P/M (kg/m)">COST</th>}</tr></thead>
@@ -818,6 +839,7 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
             </div>
             {showSalesCost && <SalesTotalCost sheet={sheet} yarns={yarns} />}
             </div>
+            </>}
             {showSalesCost && <div className="sales-pricing-controls no-print">
               <SalesPickDefaults key={`${activeId}:${sheet.weftRows.length}`} rate={currentPickRate} weftCount={sheet.weftRows.length}
                 pageDefault={fabricPricing.weftDefaults[String(sheet.weftRows.length)]} globalDefault={fabricPricing.globalDefault}
@@ -829,7 +851,7 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
               {pickCharges.error && <p role="alert">{pickCharges.error}</p>}
             </div>}
             <div className="calculation-note no-print">
-              {weftErrors.length > 0 && <p role="alert">{weftErrors.join(' ')}</p>}
+              {!isMatching && weftErrors.length > 0 && <p role="alert">{weftErrors.join(' ')}</p>}
               {(sheet.details.referenceWpm.trim() || sheet.details.referenceWeight.trim()) && <p>Saved manual total/weight override is active. Clear it or change a Weft input to use automatic totals.</p>}
             </div>
 
@@ -864,7 +886,7 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
                 ><X size={13} /></button>
               )}
             </div>
-            <SinglePaperExport sheet={sheet} costYarns={showSalesCost ? yarns : undefined} pickCharge={showSalesCost ? currentPickRate : undefined} gstPercent={showSalesCost ? currentFabricGst : undefined} rpm={activeId ? fabricPricing.rpm[activeId] : undefined} />
+            <SinglePaperExport matching={isMatching} sheet={sheet} costYarns={showSalesCost ? yarns : undefined} pickCharge={showSalesCost ? currentPickRate : undefined} gstPercent={showSalesCost ? currentFabricGst : undefined} rpm={activeId ? fabricPricing.rpm[activeId] : undefined} />
           </article>
           <DesignFiles paperId={activeId} onFilesChange={recordFileOwner} onPendingPapersChange={reportPendingUploads} />
           </div>
