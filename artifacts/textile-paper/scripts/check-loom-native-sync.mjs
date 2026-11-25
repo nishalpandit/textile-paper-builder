@@ -60,6 +60,14 @@ for (const [method, data] of [['PATCH'], ['PUT', { content: 'x', expectedRevisio
   assert.equal((await accounts.loomShedRequest(method, data)).status, 400);
 }
 assert.equal(requests.length, count);
+result = await accounts.companyModuleRequest('matching', 'GET');
+assert.ok(result.copy);
+assert.ok(requests.at(-1).url.endsWith('/api/desktop/modules/matching'));
+const moduleRequests = requests.length;
+assert.equal((await accounts.companyModuleRequest('https://example.com', 'GET')).status, 400);
+assert.equal((await accounts.companyModuleRequest('costing', 'DELETE')).status, 400);
+assert.equal((await accounts.companyModuleRequest('costing', 'PUT', { content: 'x'.repeat(4000001), expectedRevision: 0 })).status, 400);
+assert.equal(requests.length, moduleRequests, 'Module bridge cannot request arbitrary hosts or unbounded data');
 conflict = true;
 result = await accounts.loomShedRequest('PUT', { content: '{}', expectedRevision: 1 });
 assert.equal(result.status, 409);
@@ -68,4 +76,5 @@ conflict = false; offline = true;
 assert.equal((await accounts.loomShedRequest('GET')).status, 0);
 accounts.logout();
 assert.equal((await accounts.loomShedRequest('GET')).status, 401);
+assert.equal((await accounts.companyModuleRequest('matching', 'GET')).status, 401);
 console.log('PASS: native sync uses the existing encrypted-session path, fixed HTTPS endpoint, private bearer proof, bounded requests, conflict/offline handling and sign-out gate (mocked Electron; not a Windows installation test).');

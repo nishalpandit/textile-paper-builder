@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { Router, type IRouter } from "express";
 import { getAuth } from "@clerk/express";
 import { and, desc, eq, lt } from "drizzle-orm";
-import { db, teams, yarnManagers, yarnManagerSessions, teamYarnCatalogues, designerSessions, yarnPurchases } from "@workspace/db";
+import { db, teams, yarnManagers, yarnManagerSessions, teamYarnCatalogues, designerSessions, yarnPurchases, companyModuleVersions } from "@workspace/db";
 import stockRouter from "./yarn-stock";
 import {
   CreateYarnManagerBody, CreateYarnManagerResponse, ListYarnManagersResponse,
@@ -99,7 +99,8 @@ router.post("/team/yarn-manager-login", async (req, res): Promise<void> => {
 });
 router.get("/team/yarn-catalogue", async (req, res): Promise<void> => {
   const who = await requireTeam(req, res); if (!who) return;
-  if (who.role !== "admin" && who.role !== "yarn_manager") { res.sendStatus(403); return; }
+  // Company designers need the full catalogue to select the correct yarn.
+  // Mutations and purchase history remain restricted below.
   const [row] = await db.select().from(teamYarnCatalogues).where(eq(teamYarnCatalogues.ownerId, who.ownerId));
   res.json(GetYarnCatalogueResponse.parse(row ?? { revision: 0, yarns: [] }));
 });
@@ -136,10 +137,13 @@ router.put("/team/yarn-catalogue", async (req, res): Promise<void> => {
     });
     const [updated] = await tx.update(teamYarnCatalogues).set({ revision: current!.revision + 1, yarns: nextYarns })
       .where(eq(teamYarnCatalogues.ownerId, who.ownerId)).returning();
+    await tx.insert(companyModuleVersions).values({
+      ownerId: who.ownerId, moduleId: "yarn-library", revision: updated!.revision, content: JSON.stringify(nextYarns),
+    });
     await tx.update(teams).set({ yarnNames: [...new Set(input.data.yarns.map(y => y.name.trim()))] }).where(eq(teams.ownerId, who.ownerId));
     return updated;
   });
-  if (!result) { res.status(409).json({ error: "The company library changed elsewhere. Your edits are still here. Reload the online library before replacing it." }); return; }
+  if (!result) { res.status(409).json({ error: "The company library changed elsewhere. Both copies are safe. Choose a copy in Yarn Library sync.", code: "LOOM_REVISION_CONFLICT" }); return; }
   if ("protectedHistory" in result) { res.status(409).json({ error: "A yarn with purchase history cannot be deleted or reset. Keep purchased yarns in the library to preserve stock records." }); return; }
   res.json(SaveYarnCatalogueResponse.parse(result));
 });

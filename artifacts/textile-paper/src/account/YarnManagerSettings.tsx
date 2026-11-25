@@ -23,7 +23,7 @@ function errMsg(e: unknown, fallback: string) {
 
 export default function YarnManagerSettings({ ownerId }: { ownerId: string }) {
   const queryKey = managersKey(ownerId);
-  const list = useListYarnManagers({ request: { headers: { 'X-Textile-Team': ownerId } }, query: { queryKey, refetchOnMount: 'always' } });
+  const list = useListYarnManagers({ request: { headers: { 'X-Textile-Team': ownerId } }, query: { queryKey, refetchOnMount: 'always', refetchInterval: 15000 } });
   const [formOpen, setFormOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const trigger = useRef<HTMLButtonElement>(null);

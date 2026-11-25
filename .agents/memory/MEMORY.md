@@ -1,7 +1,7 @@
 - [App interface language](app-interface-language.md) — The user wants the whole Textile Paper Builder interface in English, regardless of chat language.
 - [Windows offline packaging](windows-offline-packaging.md) — Installed software is the main product, like Filmora; distinguish development preview from the Windows 10/11 installer.
 - [Online main account](online-main-account.md) — Same account across computers; paper sync is separate and existing local work must be preserved.
-- [Designer team accounts](designer-team-accounts.md) — Admin creates designer credentials, shares only yarn names, and wants designer work backed up into their account.
+- [Designer team accounts](designer-team-accounts.md) — Admin issues credentials; designers receive the full company yarn catalogue read-only and share their papers with their admin.
 - [Yarn stock rules](yarn-stock-rules.md) — Purchases add kilograms per yarn with individual history; consumption rules are deferred.
 - [Matching Center](matching-center-rules.md) — Matching numbers change yarns on job cards only, never the original designer paper; entry belongs below Yarn Library.
 - [First-page design](entry-page-design.md) — Follow the user's other-software reference: spacious blue studio-style welcome, large branding and paper preview.

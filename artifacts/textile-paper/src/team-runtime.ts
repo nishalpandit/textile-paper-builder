@@ -6,11 +6,12 @@ let current: TeamContext | null = null;
 let names: string[] = [];
 const companyLibraries = new Map<string, LibraryYarn[]>();
 export function setCompanyYarns(ownerId: string, yarns: LibraryYarn[]) {
+  if (JSON.stringify(companyLibraries.get(ownerId)) === JSON.stringify(yarns)) return;
   companyLibraries.set(ownerId, yarns);
   window.dispatchEvent(new Event("team-yarns-updated"));
 }
 export function getCompanyYarns() {
-  return current?.role === "admin" && current.workspaceId === "main" ? companyLibraries.get(current.ownerId) ?? null : null;
+  return current ? companyLibraries.get(current.ownerId) ?? null : null;
 }
 export function setTeamContext(context: TeamContext | null) { current = context; names = []; }
 export function getTeamContext() { return current; }

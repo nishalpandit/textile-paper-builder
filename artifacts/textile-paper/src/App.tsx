@@ -4,6 +4,8 @@ import WorkspaceNavigation from './WorkspaceNavigation';
 import { canAccessUserAdmin, getTeamContext } from './team-runtime';
 import CompanyYarnLibrary from './account/CompanyYarnLibrary';
 import { matchingPaperOptions } from './matching/paper-workspace-storage';
+import { setSyncDraftOpen } from './sync-drafts';
+import { hydrationEvent } from './sync-hydration';
 import { nextMatchingPaperNumber } from './matching/paper-numbers';
 import MatchingPaperTables from './matching/MatchingPaperTables';
 import LoomShedWorkspace from './loom-shed/LoomShedWorkspace';
@@ -347,6 +349,11 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
   const fabricPricing = useSalesFabricPricing(tabKeys.salesFabricPricing);
   const readTabSaved = useCallback((savedSheet?: SavedSheet) => readSaved(savedSheet, tabKeys.legacySheet), [tabKeys.legacySheet]);
   const { sheet, setSheet, documents, sharedWarp, sharedHeading, activeId, editing, startDesign, openDesign, copyDesign, selectWeft, deleteDesign, backToPapers, applyWarp, resetWarp, applyTitle, resetTitle, applyWeft, resetWeft, recordFileOwner, storageError: workspaceStorageError } = usePaperWorkspace(readTabSaved, createBlankSheet, tabKeys.archive, tabKeys.legacySheet, isMatching ? nextMatchingPaperNumber : undefined);
+  useEffect(() => {
+    const moduleId = isMatching ? 'matching' : 'papers';
+    setSyncDraftOpen(moduleId, editing);
+    return () => setSyncDraftOpen(moduleId, false);
+  }, [editing, isMatching]);
   const salesCosting = useSalesCosting(beams, tabId, documents, {
     yarns, yarnError: storageError,
     currentPage: {
@@ -398,6 +405,16 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
     const saved = readPaperQualityNames(undefined, tabKeys.qualityNames);
     return isMatching ? { ...saved, names: matchingQualityNames(saved.names) } : saved;
   });
+  useEffect(() => {
+    const hydrate = (event: Event) => {
+      if ((event as CustomEvent).detail !== (isMatching ? 'matching' : 'papers')) return;
+      setPaperChoices(readPaperChoices(undefined, tabKeys.paperChoices));
+      const saved = readPaperQualityNames(undefined, tabKeys.qualityNames);
+      setPaperQuality(isMatching ? { ...saved, names: matchingQualityNames(saved.names) } : saved);
+    };
+    window.addEventListener(hydrationEvent, hydrate);
+    return () => window.removeEventListener(hydrationEvent, hydrate);
+  }, [isMatching, tabKeys.paperChoices, tabKeys.qualityNames]);
   const [resetOpen, setResetOpen] = useState(false);
   const [pasteDesignOpen, setPasteDesignOpen] = useState(false);
   const [warpAction, setWarpAction] = useState<'apply' | 'reset' | null>(null);

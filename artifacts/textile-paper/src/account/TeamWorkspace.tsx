@@ -1,10 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
-import { flushSync } from "react-dom";
 import type { CloudWorkspace, TeamIdentity } from "@workspace/api-client-react";
-import { useGetYarnCatalogue, getGetYarnCatalogueQueryKey } from "@workspace/api-client-react";
-import { activateAccountWorkspace, accountStorage, canClaimLegacyWorkspace, getAccountWorkspaceChoice, readAccountWorkspaceValue, selectAccountWorkspace } from "../account-storage";
+import { activateAccountWorkspace, accountStorage, bindAccountStorage, canClaimLegacyWorkspace, getAccountWorkspaceChoice, readAccountWorkspaceValue, selectAccountWorkspace } from "../account-storage";
 import { getSharedYarnNames, getTeamContext, setSharedYarnNames, setTeamContext, setCompanyYarns } from "../team-runtime";
-import { captureWorkspace, replaceWorkspace, TeamSync, teamError, type SyncView } from "../team-sync";
+import { captureWorkspace, replaceWorkspace, sharedPaperKey, TeamSync, teamError, type SyncView } from "../team-sync";
 import TeamSettings from "./TeamSettings";
 import YarnManagerSettings from "./YarnManagerSettings";
 import TeamYarnSharing from "./TeamYarnSharing";
@@ -15,20 +13,21 @@ import { WorkspaceDockContext } from "../workspace-dock";
 import { useWorkspaceConnection, WorkspaceConnectionButton } from "./WorkspaceConnection";
 import "./team-workspace.css";
 import LoomSyncProvider from "../loom-shed/LoomSyncProvider";
+import CompanySyncProvider, { CompanySyncPanel } from "../company-sync/CompanySyncProvider";
+import { canReceiveModule } from "../sync-drafts";
+import YarnSyncProvider from "../company-sync/YarnSyncProvider";
+import { notifyWorkspaceHydrated } from "../sync-hydration";
+import YarnSyncControls from "../company-sync/YarnSyncControls";
 
 const Editor = lazy(() => import("../App"));
 const initialView: SyncView = { enabled: false, message: "Opening your workspace…", busy: false, conflict: false, revision: 0, recoveries: 0 };
 
 export default function TeamWorkspace({ identity }: { identity: TeamIdentity }) {
+  return <YarnSyncProvider identity={identity}><TeamWorkspaceContent identity={identity} /></YarnSyncProvider>;
+}
+function TeamWorkspaceContent({ identity }: { identity: TeamIdentity }) {
   const [selected, setSelected] = useState({ id: identity.workspaceId, name: identity.role === "admin" ? "My workspace" : identity.name });
   const connection = useWorkspaceConnection();
-  const company = useGetYarnCatalogue({
-    request: { headers: { "X-Textile-Team": identity.ownerId } },
-    query: { queryKey: [...getGetYarnCatalogueQueryKey(), identity.ownerId], enabled: identity.role === "admin", refetchInterval: 30_000, retry: false },
-  });
-  useEffect(() => {
-    if (identity.role === "admin" && company.data && company.data.revision > 0) setCompanyYarns(identity.ownerId, company.data.yarns);
-  }, [identity.ownerId, identity.role, company.data]);
   const getYarnNames = () => {
     const raw = readAccountWorkspaceValue(identity.ownerId, "loom-yarn-library-v1");
     if (!raw) return [];
@@ -74,7 +73,7 @@ function WorkspaceChoice({ context, getYarnNames, connection, workspaceName, onR
   };
   return <>{choice.error ? <div className="team-empty" role="alert">{choice.error}<p>Your existing papers were not changed.</p></div> : <section className="team-empty">
     <h1>Open your work on this computer</h1>
-    <p>Existing local papers are not linked to any account automatically. Choose your workspace first, then turn on online sync if you wish.</p>
+    <p>Choose which local workspace belongs to this account. Online sync will then start automatically. Existing work is never linked to another account without your choice.</p>
     {canClaimLegacyWorkspace() && <button onClick={() => choose("legacy")}>Link my existing papers to this account</button>}
     <button onClick={() => choose("private")}>Create a separate workspace</button>
     <p>Neither option deletes your existing papers.</p>
@@ -94,7 +93,6 @@ function ConnectedWorkspace({ context, storageId, getYarnNames, connection, work
   });
   const [view, setView] = useState(initialView);
   const [ready, setReady] = useState(false);
-  const [editorKey, setEditorKey] = useState(0);
   const [versions, setVersions] = useState<CloudWorkspace[] | null>(null);
   const [localCopies, setLocalCopies] = useState<ReturnType<TeamSync["localCopies"]> | null>(null);
   const [actionError, setActionError] = useState("");
@@ -102,22 +100,31 @@ function ConnectedWorkspace({ context, storageId, getYarnNames, connection, work
   useEffect(() => {
     if (boot) return;
     let disposed = false;
+    const bound = bindAccountStorage();
     const sync = new TeamSync({
       context, onView: value => { if (!disposed) setView(value); },
+      isCurrent: () => !disposed && bound.isCurrent() && getTeamContext() === context,
+      canApply: () => canReceiveModule("papers"),
       getAdminYarnNames: () => readAccountWorkspaceValue(context.ownerId, "loom-yarn-library-v1") ? getYarnNames() : null,
       onApply: (snapshot, stillCurrent) => {
         if (disposed || !stillCurrent()) return;
         const before = JSON.stringify(captureWorkspace());
-        flushSync(() => setReady(false));
-        try {
-          if (before !== JSON.stringify(captureWorkspace())) throw new Error("The paper just changed. Try syncing again. Your local copy was not changed.");
-          replaceWorkspace(snapshot);
-          setEditorKey(key => key + 1);
-        } finally { if (!disposed) setReady(true); }
+        if (before !== JSON.stringify(captureWorkspace())) throw new Error("The paper just changed. Try syncing again. Your local copy was not changed.");
+        replaceWorkspace(snapshot);
+        notifyWorkspaceHydrated("papers");
       },
     });
     controller.current = sync;
     void sync.start().finally(() => { if (!disposed) setReady(true); });
+    let pending: ReturnType<typeof setTimeout> | undefined;
+    const reconnect = () => { void sync.run(); };
+    const paperSaved = (event: Event) => {
+      const detail = (event as CustomEvent<{ key: string; scope: string }>).detail;
+      if (!detail || detail.scope !== bound.scope || !sharedPaperKey.test(detail.key)) return;
+      clearTimeout(pending); pending = setTimeout(reconnect, 1000);
+    };
+    window.addEventListener("online", reconnect);
+    window.addEventListener("textile-workspace-saved", paperSaved);
     const cacheNames = () => {
       // This cache contains names only; it never receives administrator prices.
       if (!disposed) {
@@ -129,6 +136,9 @@ function ConnectedWorkspace({ context, storageId, getYarnNames, connection, work
     return () => {
       disposed = true;
       sync.stop();
+      clearTimeout(pending);
+      window.removeEventListener("online", reconnect);
+      window.removeEventListener("textile-workspace-saved", paperSaved);
       window.removeEventListener("team-yarns-updated", cacheNames);
       if (getTeamContext() === context) setTeamContext(null);
     };
@@ -140,11 +150,12 @@ function ConnectedWorkspace({ context, storageId, getYarnNames, connection, work
     try { await action(); } catch (error) { setActionError(teamError(error)); }
   };
   const status = <WorkspaceConnectionButton connection={connection} needsAttention={view.conflict || !!actionError}>
-    <section className="team-sync-details" aria-label="Paper sync">
+    <section className="team-sync-details" aria-label="Account sync">
       <strong>{workspaceName}</strong>
       {onReturn && <div><button type="button" onClick={onReturn}>Back to my workspace</button></div>}
       {boot ? <p role="alert">{boot}</p> : <>
       <div role="status" aria-live="polite">{view.message}</div>
+      {context.role === "admin" && context.workspaceId === "main" && <p>Profile, staff accounts, Yarn Library and purchase history use your company's online records.</p>}
       <div className="team-actions">
         {!view.enabled && <button disabled={view.busy || !ready || connection !== "online"} onClick={() => void act(() => controller.current!.enable())}>Enable workspace sync</button>}
         {view.enabled && !view.conflict && <button disabled={view.busy} onClick={() => void act(() => controller.current!.run())}>{view.busy ? "Syncing…" : "Sync now"}</button>}
@@ -173,13 +184,17 @@ function ConnectedWorkspace({ context, storageId, getYarnNames, connection, work
           if (window.confirm(`Restore this local copy with ${count}?${copy.papers === 0 ? " It may be the original empty workspace." : ""} The app will save your current copy first.`)) void act(async () => { await controller.current!.recoverLocal(copy.index, copy.createdAt); setLocalCopies(null); });
         }}>{new Date(copy.createdAt).toLocaleString("en-IN")} · {copy.papers} {copy.papers === 1 ? "paper" : "papers"}{copy.protected ? " · Protected" : ""}</button>)}
       </div>}
+      <CompanySyncPanel />
+      <YarnSyncControls />
       </>}
     </section>
   </WorkspaceConnectionButton>;
   const loading = (text: string) => <><p role="status">{text}</p><StatusDock>{status}</StatusDock></>;
   if (boot) return <><div className="team-empty" role="alert">{boot}</div><StatusDock>{status}</StatusDock></>;
-  const editor = <Suspense fallback={loading("Opening your papers…")}><Editor key={editorKey} /></Suspense>;
+  const editor = <Suspense fallback={loading("Opening your papers…")}><Editor /></Suspense>;
   return <div className="team-editor">{ready ? <WorkspaceDockContext.Provider value={status}>
-    {context.role === "admin" && context.workspaceId === "main" ? <LoomSyncProvider ownerId={context.ownerId}>{editor}</LoomSyncProvider> : editor}
+    {context.role === "admin" && context.workspaceId === "main" ? <CompanySyncProvider ownerId={context.ownerId} onApply={notifyWorkspaceHydrated}>
+      <LoomSyncProvider ownerId={context.ownerId}>{editor}</LoomSyncProvider>
+    </CompanySyncProvider> : editor}
   </WorkspaceDockContext.Provider> : loading("Checking local and online copies…")}</div>;
 }

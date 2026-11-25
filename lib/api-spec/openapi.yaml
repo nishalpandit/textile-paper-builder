@@ -13,6 +13,70 @@ tags:
   - name: account
     description: Main account and Windows sign-in operations
 paths:
+  /desktop/modules/{moduleId}:
+    parameters:
+      - name: moduleId
+        in: path
+        required: true
+        schema: { type: string, enum: [matching, costing] }
+    get:
+      operationId: getDesktopCompanyModule
+      responses:
+        "200":
+          description: Company module verified with the native desktop proof
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LoomShedCloudCopy" }
+        "401": { description: Desktop sign-in required }
+    put:
+      operationId: saveDesktopCompanyModule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoomShedCloudUpdate" }
+      responses:
+        "200":
+          description: Saved native company configuration
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LoomShedCloudCopy" }
+        "400": { description: Invalid company document }
+        "401": { description: Desktop sign-in required }
+        "409": { description: Another computer saved a newer revision }
+  /team/modules/{moduleId}:
+    parameters:
+      - name: moduleId
+        in: path
+        required: true
+        schema: { type: string, enum: [matching, costing] }
+    get:
+      operationId: getCompanyModule
+      responses:
+        "200":
+          description: Administrator-only company module configuration
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LoomShedCloudCopy" }
+        "401": { description: Sign-in required }
+        "403": { description: Administrator required }
+    put:
+      operationId: saveCompanyModule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoomShedCloudUpdate" }
+      responses:
+        "200":
+          description: Saved with an immutable previous version
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LoomShedCloudCopy" }
+        "400": { description: Invalid module document }
+        "401": { description: Sign-in required }
+        "403": { description: Administrator required }
+        "409": { description: Another computer saved a newer revision }
   /team/loom-shed:
     get:
       operationId: getCompanyLoomShed

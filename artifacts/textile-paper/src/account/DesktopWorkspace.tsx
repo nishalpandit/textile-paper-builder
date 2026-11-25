@@ -1,6 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useNativeWorkspace } from "../account-storage";
 import LoomSyncProvider from "../loom-shed/LoomSyncProvider";
+import CompanySyncProvider, { CompanySyncPanel } from "../company-sync/CompanySyncProvider";
+import { WorkspaceDockContext } from "../workspace-dock";
+import { WorkspaceConnectionButton, useWorkspaceConnection } from "./WorkspaceConnection";
+import { notifyWorkspaceHydrated } from "../sync-hydration";
 
 type DesktopAccountState = {
   user: { id: string; name: string; email: string } | null;
@@ -11,6 +15,10 @@ declare global {
     textileAccount?: {
       getState: () => Promise<DesktopAccountState>;
       loomShedSync: (method: "GET" | "PUT", data?: { content: string; expectedRevision: number }) => Promise<{
+        copy?: { revision: number; content: string | null; updatedAt: string | null };
+        error?: string; status?: number; code?: string;
+      }>;
+      companyModuleSync?: (moduleId: "matching" | "costing", method: "GET" | "PUT", data?: { content: string; expectedRevision: number }) => Promise<{
         copy?: { revision: number; content: string | null; updatedAt: string | null };
         error?: string; status?: number; code?: string;
       }>;
@@ -37,6 +45,14 @@ export default function DesktopWorkspace() {
       <span>{state.user.name} · {state.user.email} · Papers are saved on this computer only</span>
       <button onClick={() => window.textileAccount?.signOut()}>Sign out</button>
     </div>
-    <LoomSyncProvider ownerId={state.user.id}><Suspense fallback={<p role="status">Opening your papers…</p>}><Editor /></Suspense></LoomSyncProvider>
+    <CompanySyncProvider ownerId={state.user.id} onApply={notifyWorkspaceHydrated}>
+      <LoomSyncProvider ownerId={state.user.id}><WorkspaceDockContext.Provider value={<DesktopSyncDock />}>
+        <Suspense fallback={<p role="status">Opening your papers…</p>}><Editor /></Suspense>
+      </WorkspaceDockContext.Provider></LoomSyncProvider>
+    </CompanySyncProvider>
   </>;
+}
+function DesktopSyncDock() {
+  const connection = useWorkspaceConnection();
+  return <WorkspaceConnectionButton connection={connection}><CompanySyncPanel /></WorkspaceConnectionButton>;
 }

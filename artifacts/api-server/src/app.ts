@@ -5,6 +5,7 @@ import router from "./routes";
 import { logger } from "./lib/logger";
 import { nativeAccountRouter } from "./routes/account";
 import { nativeLoomRouter } from "./routes/loom-shed";
+import { nativeModuleRouter } from "./routes/company-modules";
 import { clerkMiddleware } from "@clerk/express";
 import { publishableKeyFromHost } from "@clerk/shared/keys";
 import {
@@ -36,13 +37,14 @@ app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
 app.use(cors({ credentials: true, origin: true }));
 // Larger, bounded Loom Shed configuration documents; other APIs retain the
 // standard JSON body limit. Native proof routes must precede Clerk middleware.
-app.use(["/api/team/loom-shed", "/api/desktop/loom-shed"], express.json({ limit: "5mb" }));
+app.use(["/api/team/loom-shed", "/api/desktop/loom-shed", "/api/team/modules", "/api/desktop/modules", "/api/team/yarn-catalogue"], express.json({ limit: "5mb" }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 // Native proofs are authenticated by the dedicated desktop protocol, not by
 // Clerk's browser-cookie/JWT parser. Browser account routes still use Clerk.
 app.use("/api", nativeAccountRouter);
 app.use("/api", nativeLoomRouter);
+app.use("/api", nativeModuleRouter);
 app.use(clerkMiddleware((req) => ({
   publishableKey: publishableKeyFromHost(
     getClerkProxyHost(req) ?? "",

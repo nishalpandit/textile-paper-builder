@@ -55,11 +55,16 @@ export function useNativeWorkspace() { activePrefix = ""; }
 // A pending request must never switch to another account's storage after logout.
 export function bindAccountStorage() {
   const prefix = activePrefix;
+  const keys = () => Array.from({ length: nativeStorage().length }, (_, i) => nativeStorage().key(i))
+    .filter((key): key is string => key !== null && (prefix ? key.startsWith(prefix) : key.startsWith("loom-") || key.startsWith("textile-paper-")))
+    .map(key => prefix ? key.slice(prefix.length) : key);
   return {
     scope: prefix || "legacy",
     isCurrent: () => activePrefix === prefix,
     getItem: (key: string) => nativeStorage().getItem(`${prefix}${key}`),
     setItem: (key: string, value: string) => nativeStorage().setItem(`${prefix}${key}`, value),
+    removeItem: (key: string) => nativeStorage().removeItem(`${prefix}${key}`),
+    keys,
   };
 }
 
@@ -71,8 +76,16 @@ export function readAccountWorkspaceValue(userId: string, key: string) {
 
 export const accountStorage: Storage = {
   getItem: key => nativeStorage().getItem(`${activePrefix}${key}`),
-  setItem: (key, value) => nativeStorage().setItem(`${activePrefix}${key}`, value),
-  removeItem: key => nativeStorage().removeItem(`${activePrefix}${key}`),
+  setItem: (key, value) => {
+    const previous = nativeStorage().getItem(`${activePrefix}${key}`);
+    nativeStorage().setItem(`${activePrefix}${key}`, value);
+    if (previous !== value && typeof window !== "undefined") window.dispatchEvent(new CustomEvent("textile-workspace-saved", { detail: { key, scope: activePrefix || "legacy" } }));
+  },
+  removeItem: key => {
+    const previous = nativeStorage().getItem(`${activePrefix}${key}`);
+    nativeStorage().removeItem(`${activePrefix}${key}`);
+    if (previous !== null && typeof window !== "undefined") window.dispatchEvent(new CustomEvent("textile-workspace-saved", { detail: { key, scope: activePrefix || "legacy" } }));
+  },
   clear: () => {
     // Never let an editor reset clear auth credentials or another account.
     const keys: string[] = [];

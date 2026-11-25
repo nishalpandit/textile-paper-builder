@@ -1,6 +1,6 @@
 ---
 name: Admin-managed designer accounts
-description: Product requirements for designer credentials, shared yarn names and backups to the owning admin
+description: Product requirements for designer credentials, the full company yarn catalogue and backups to the owning admin
 ---
 
 An admin user manages multiple designers working for them. In account settings,
@@ -126,8 +126,10 @@ bottom-bar icon to tell whether the software is online or offline.
 
 **How to apply:** Use the user-approved outline cloud: light-to-dark blue,
 with a broken base stroke and a slash for offline, not a Wi-Fi glyph. Keep
-connection status independent of whether paper sync is enabled. Do not remove
-explicit consent to sync or the existing recovery actions.
+connection status independent of whether a module is synced. Preserve explicit
+ownership selection for unclaimed legacy work and the existing recovery actions.
+After that account/workspace choice, the user now requests automatic sync for
+all existing and future accounts' authorized, implemented modules.
 
 **Why:** When email-based login was raised, the user clarified, “हम अपने
 सॉफ्टवेयर की बात कर रहे हैं.”
@@ -135,11 +137,19 @@ explicit consent to sync or the existing recovery actions.
 **How to apply:** Describe this as the software's own admin/designer account
 feature; do not confuse these customer accounts with Replit workspace accounts.
 
-Only yarn names from that admin's yarn library should be shared with their
-designers, not the rest of the library's costing data.
+Designers receive the full company yarn catalogue, read-only, for entering
+their papers. This replaces the earlier names-only direction. It does not give
+designers the Yarn Library workspace or permission to manage prices or stock.
 
-Only papers created within this software and any additional files uploaded
-alongside those papers are in scope for synchronization. The designer and their
+**Why:** The user corrected the explanation with “PURI YARN LYBRARY SHER HOGI”.
+
+**How to apply:** Keep catalogue reading separate from library/stock management.
+Do not revert to blank specifications or name-only substitutes for a saved
+company library, and never expose another company's catalogue.
+
+The shared designer/admin workspace consists of papers created within this
+software and additional files uploaded alongside those papers. Other company
+modules synchronize by their own roles, not inside designer snapshots. The designer and their
 owning admin should have the same paper and attached files, so the admin does
 not have to request the same files again. This is not a backup of arbitrary
 computer folders. Synchronization must work in both directions: changes saved

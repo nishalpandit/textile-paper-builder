@@ -12,7 +12,7 @@ const router: IRouter = Router();
 const publicCopy = (row?: { revision: number; content: string | null; updatedAt: Date }) =>
   GetCompanyLoomShedResponse.parse({ revision: row?.revision ?? 0, content: row?.content ?? null, updatedAt: row?.updatedAt.toISOString() ?? null });
 
-async function owner(req: Request, res: Response, native: boolean) {
+export async function companySyncOwner(req: Request, res: Response, native: boolean) {
   res.set("Cache-Control", "private, no-store");
   if (!native) {
     const identity = await requireTeam(req, res, true);
@@ -38,13 +38,13 @@ async function owner(req: Request, res: Response, native: boolean) {
 }
 function mount(target: IRouter, path: string, native: boolean) {
   target.get(path, async (req, res): Promise<void> => {
-    const ownerId = await owner(req, res, native);
+    const ownerId = await companySyncOwner(req, res, native);
     if (!ownerId) return;
     const [row] = await db.select().from(companyLoomSheds).where(eq(companyLoomSheds.ownerId, ownerId));
     res.json(publicCopy(row));
   });
   target.put(path, json({ limit: "5mb" }), async (req, res): Promise<void> => {
-    const ownerId = await owner(req, res, native);
+    const ownerId = await companySyncOwner(req, res, native);
     if (!ownerId) return;
     const input = SaveCompanyLoomShedBody.safeParse(req.body);
     if (!input.success) { res.status(400).json({ error: "A valid Loom Shed copy and expected revision are required." }); return; }

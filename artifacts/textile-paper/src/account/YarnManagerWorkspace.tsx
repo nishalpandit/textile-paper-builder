@@ -4,8 +4,12 @@ import CompanyYarnLibrary from "./CompanyYarnLibrary";
 import { getTeamContext, setTeamContext } from "../team-runtime";
 import { WorkspaceConnectionButton, useWorkspaceConnection } from "./WorkspaceConnection";
 import "./team-workspace.css";
+import YarnSyncProvider from "../company-sync/YarnSyncProvider";
 
 export default function YarnManagerWorkspace({ identity }: { identity: TeamIdentity }) {
+  return <YarnSyncProvider identity={identity}><YarnManagerWorkspaceContent identity={identity} /></YarnSyncProvider>;
+}
+function YarnManagerWorkspaceContent({ identity }: { identity: TeamIdentity }) {
   const [ready, setReady] = useState(false);
   const connection = useWorkspaceConnection();
   useEffect(() => {

@@ -19,3 +19,4 @@
 
 export * from "./team";
 export * from "./loom-shed";
+export * from "./company-modules";

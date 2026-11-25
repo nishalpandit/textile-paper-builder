@@ -1,4 +1,5 @@
-import { useContext, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { setSyncDraftOpen } from './sync-drafts';
 import { Check, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { formatYarnName, formatYarnNameInput, parseDenier, parseYarnPricing, parseTransportation, totalYarnRate, validateYarnAttributes, normalizeYarnAttributes, type LibraryYarn, type YarnDetails, type YarnAttributes } from './yarn-library-store';
 import './yarn-library.css';
@@ -34,6 +35,11 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
   const [addError, setAddError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [editId, setEditId] = useState<string | null>(null);
+  const hasDraft = !!editId || !!name || !!denier || !!rate || !!gst || !!transportation || Object.values(attrs).some(Boolean);
+  useEffect(() => {
+    setSyncDraftOpen('yarn-editor', hasDraft);
+    return () => setSyncDraftOpen('yarn-editor', false);
+  }, [hasDraft]);
   const [editName, setEditName] = useState('');
   const [editDenier, setEditDenier] = useState('');
   const [editRate, setEditRate] = useState('');

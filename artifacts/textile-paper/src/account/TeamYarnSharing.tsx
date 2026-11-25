@@ -28,7 +28,7 @@ export default function TeamYarnSharing({ ownerId, getYarnNames }: { ownerId: st
   }
   return <div className="yarn-library-head-actions">
     <button className="yarn-library-btn" type="button" onClick={share} disabled={publish.isPending} data-testid="button-publish-yarns"
-      title="Designers receive yarn names only. Pricing and specifications are not shared.">
+      title="Legacy name sharing. Save the company Yarn Library to share the complete catalogue automatically with authorized designers.">
       <Send size={14} aria-hidden="true" /> {publish.isPending ? "Publishing…" : "Publish yarn names"}
     </button>
     {message && <span role={message.ok ? "status" : "alert"} data-testid="status-publish-yarns">{message.text}</span>}

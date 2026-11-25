@@ -26,7 +26,7 @@ type Props = { ownerId: string; onOpenWorkspace: (id: string, name: string) => v
 
 export default function TeamSettings({ ownerId, onOpenWorkspace }: Props) {
   const queryKey = designersKey(ownerId);
-  const designers = useListTeamDesigners({ request: { headers: { 'X-Textile-Team': ownerId } }, query: { queryKey, refetchOnMount: 'always' } });
+  const designers = useListTeamDesigners({ request: { headers: { 'X-Textile-Team': ownerId } }, query: { queryKey, refetchOnMount: 'always', refetchInterval: 15000 } });
   const [formOpen, setFormOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const createTrigger = useRef<HTMLButtonElement>(null);

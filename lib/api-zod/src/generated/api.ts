@@ -8,6 +8,88 @@
 import * as zod from 'zod';
 
 
+export const GetDesktopCompanyModuleParams = zod.object({
+  "moduleId": zod.enum(['matching', 'costing'])
+})
+
+export const getDesktopCompanyModuleResponseRevisionMin = 0;
+
+
+
+export const GetDesktopCompanyModuleResponse = zod.object({
+  "revision": zod.number().int().min(getDesktopCompanyModuleResponseRevisionMin),
+  "content": zod.string().nullable(),
+  "updatedAt": zod.string().nullable()
+})
+
+
+export const SaveDesktopCompanyModuleParams = zod.object({
+  "moduleId": zod.enum(['matching', 'costing'])
+})
+
+export const saveDesktopCompanyModuleBodyExpectedRevisionMin = 0;
+
+export const saveDesktopCompanyModuleBodyContentMax = 4000000;
+
+
+
+export const SaveDesktopCompanyModuleBody = zod.object({
+  "expectedRevision": zod.number().int().min(saveDesktopCompanyModuleBodyExpectedRevisionMin),
+  "content": zod.string().min(1).max(saveDesktopCompanyModuleBodyContentMax)
+})
+
+export const saveDesktopCompanyModuleResponseRevisionMin = 0;
+
+
+
+export const SaveDesktopCompanyModuleResponse = zod.object({
+  "revision": zod.number().int().min(saveDesktopCompanyModuleResponseRevisionMin),
+  "content": zod.string().nullable(),
+  "updatedAt": zod.string().nullable()
+})
+
+
+export const GetCompanyModuleParams = zod.object({
+  "moduleId": zod.enum(['matching', 'costing'])
+})
+
+export const getCompanyModuleResponseRevisionMin = 0;
+
+
+
+export const GetCompanyModuleResponse = zod.object({
+  "revision": zod.number().int().min(getCompanyModuleResponseRevisionMin),
+  "content": zod.string().nullable(),
+  "updatedAt": zod.string().nullable()
+})
+
+
+export const SaveCompanyModuleParams = zod.object({
+  "moduleId": zod.enum(['matching', 'costing'])
+})
+
+export const saveCompanyModuleBodyExpectedRevisionMin = 0;
+
+export const saveCompanyModuleBodyContentMax = 4000000;
+
+
+
+export const SaveCompanyModuleBody = zod.object({
+  "expectedRevision": zod.number().int().min(saveCompanyModuleBodyExpectedRevisionMin),
+  "content": zod.string().min(1).max(saveCompanyModuleBodyContentMax)
+})
+
+export const saveCompanyModuleResponseRevisionMin = 0;
+
+
+
+export const SaveCompanyModuleResponse = zod.object({
+  "revision": zod.number().int().min(saveCompanyModuleResponseRevisionMin),
+  "content": zod.string().nullable(),
+  "updatedAt": zod.string().nullable()
+})
+
+
 export const getCompanyLoomShedResponseRevisionMin = 0;
 
 

@@ -213,13 +213,20 @@ function leaseIsValid() {
 }
 
 async function loomShedRequest(method, data) {
+  return documentRequest('loom-shed', method, data);
+}
+async function companyModuleRequest(moduleId, method, data) {
+  if (!['matching', 'costing'].includes(moduleId)) return { error: 'Invalid company module.', status: 400 };
+  return documentRequest(`modules/${moduleId}`, method, data);
+}
+async function documentRequest(route, method, data) {
   if (!leaseIsValid() || !serviceUrl) return { error: 'Sign in to your main account again. Local machines remain safe.', status: 401 };
   if (!['GET', 'PUT'].includes(method) || (method === 'PUT' && (typeof data?.content !== 'string'
     || data.content.length > 4000000 || !Number.isSafeInteger(data.expectedRevision) || data.expectedRevision < 0))) {
     return { error: 'Invalid Loom Shed sync request.', status: 400 };
   }
   try {
-    const response = await fetch(`${serviceUrl}/api/desktop/loom-shed`, {
+    const response = await fetch(`${serviceUrl}/api/desktop/${route}`, {
       method, redirect: 'error', signal: AbortSignal.timeout(15000),
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${activeSession.token}` },
       ...(method === 'PUT' ? { body: JSON.stringify({ content: data.content, expectedRevision: data.expectedRevision }) } : {}),
@@ -232,4 +239,4 @@ async function loomShedRequest(method, data) {
   }
 }
 
-module.exports = { loginPage, publicState, restore, startLogin, stopPending, logout, windowPartition, leaseIsValid, loomShedRequest };
+module.exports = { loginPage, publicState, restore, startLogin, stopPending, logout, windowPartition, leaseIsValid, loomShedRequest, companyModuleRequest };

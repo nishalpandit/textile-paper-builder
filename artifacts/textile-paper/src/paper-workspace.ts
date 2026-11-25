@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { accountStorage as localStorage } from './account-storage';
+import { hydrationEvent } from './sync-hydration';
 import type { SavedSheet } from './sheet-types';
 import { synchronizeLoomPick } from './weft-calculations';
 import { applySharedWarp, captureSharedWarp, hasWarpEntries, warpInputs, type SharedWarp } from './shared-warp';
@@ -447,6 +448,16 @@ export function usePaperWorkspace(
   const [boot] = useState(() => loadWorkspace(readLegacy, createBlank, archiveStorageKey));
   const [workspace, setWorkspace] = useState<PaperWorkspace>(boot.workspace);
   const [storageError, setStorageError] = useState<string | null>(boot.error);
+  useEffect(() => {
+    const hydrate = (event: Event) => {
+      if ((event as CustomEvent).detail !== (archiveStorageKey.startsWith('loom-matching:') ? 'matching' : 'papers')) return;
+      const latest = loadWorkspace(readLegacy, createBlank, archiveStorageKey);
+      if (latest.blocked) { setStorageError(latest.error); return; }
+      setWorkspace(current => current.editing ? current : latest.workspace);
+    };
+    window.addEventListener(hydrationEvent, hydrate);
+    return () => window.removeEventListener(hydrationEvent, hydrate);
+  }, [archiveStorageKey, readLegacy, createBlank]);
 
   useEffect(() => {
     if (boot.blocked) return;

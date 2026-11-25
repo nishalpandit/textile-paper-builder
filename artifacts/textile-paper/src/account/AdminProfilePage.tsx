@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useUser } from "@clerk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getGetMainAccountQueryKey, getGetTeamIdentityQueryKey, type MainAccount, type TeamIdentity } from "@workspace/api-client-react";
 import { PencilLine } from "lucide-react";
 import AdminProfileForm from "./AdminProfileForm";
+import { setSyncDraftOpen } from "../sync-drafts";
 import { joinedBillingAddress, readAdminProfile, updatedAdminProfileMetadata, type ProfileDraft } from "./admin-profile-model";
 import { registrationCountry, registrationDisplayName, registrationState } from "./registration-model";
 import "./admin-profile.css";
@@ -39,13 +40,29 @@ export default function AdminProfilePage() {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [hasSaved, setHasSaved] = useState(false);
+  const editSnapshot = useRef("");
+  useEffect(() => {
+    setSyncDraftOpen("profile", editing);
+    return () => setSyncDraftOpen("profile", false);
+  }, [editing]);
+  useEffect(() => {
+    if (!user || editing) return;
+    const refresh = () => { if (navigator.onLine) void user.reload().catch(() => undefined); };
+    const timer = setInterval(refresh, 15000);
+    window.addEventListener("online", refresh);
+    return () => { clearInterval(timer); window.removeEventListener("online", refresh); };
+  }, [user, editing]);
   if (!isLoaded) return <div className="admin-settings-panel" role="status">Loading your profile…</div>;
   if (!user) return <div className="admin-settings-panel">Sign in to view your profile.</div>;
   const profile = readAdminProfile(user);
   const email = user.primaryEmailAddress?.emailAddress ?? "";
   async function save(draft: ProfileDraft) {
     if (!user) throw new Error("Sign in again to save your profile.");
-    const updated = await user.update({ unsafeMetadata: updatedAdminProfileMetadata(user.unsafeMetadata, draft) });
+    const latest = await user.reload();
+    if (editSnapshot.current && JSON.stringify(readAdminProfile(latest)) !== editSnapshot.current) {
+      throw new Error("Your profile changed on another computer. Your form is still here. Cancel and reopen the latest profile before saving.");
+    }
+    const updated = await latest.update({ unsafeMetadata: updatedAdminProfileMetadata(latest.unsafeMetadata, draft) });
     const name = registrationDisplayName(updated);
     queryClient.setQueryData<MainAccount>(getGetMainAccountQueryKey(), current =>
       current?.id === updated.id ? { ...current, name } : current);
@@ -57,6 +74,6 @@ export default function AdminProfilePage() {
   if (editing) return <AdminProfileForm initial={profile} email={email} onSave={save} onCancel={() => setEditing(false)} />;
   return <>
     {hasSaved && <p className="admin-profile-success" role="status" data-testid="status-profile-saved">Profile saved.</p>}
-    <AdminProfileCard profile={profile} email={email} joined={user.createdAt} onEdit={() => { setHasSaved(false); setEditing(true); }} />
+    <AdminProfileCard profile={profile} email={email} joined={user.createdAt} onEdit={() => { editSnapshot.current = JSON.stringify(profile); setHasSaved(false); setEditing(true); }} />
   </>;
 }

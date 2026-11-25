@@ -92,7 +92,7 @@ export default function DesignerSignIn({ yarnManager = false }: { yarnManager?: 
                 <LogIn size={16} aria-hidden /> {login.isPending ? 'Signing in...' : 'Sign in'}
               </button>
               <div className="acct-note"><ShieldCheck size={18} aria-hidden />
-                <span>Forgot your password? Ask your studio admin to reset it. {yarnManager ? 'You can manage your company Yarn Library only.' : 'You will see shared papers and attachments only; private yarn rates stay with the admin.'}</span></div>
+                <span>Forgot your password? Ask your studio admin to reset it. {yarnManager ? 'You can manage your company Yarn Library only.' : 'Your company yarn catalogue is available for your papers. Admin settings and other workspaces remain private.'}</span></div>
               <p className="reg-foot">Studio owner? <Link href="/sign-in" className="reg-link" data-testid="link-admin-sign-in">Admin log in</Link></p>
               <p className="reg-foot"><Link href={yarnManager ? "/designer-sign-in" : "/yarn-manager-sign-in"} className="reg-link">
                 {yarnManager ? 'Designer sign in' : 'Yarn Manager sign in'}

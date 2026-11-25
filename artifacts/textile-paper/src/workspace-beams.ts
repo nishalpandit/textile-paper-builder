@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { accountStorage as localStorage } from './account-storage';
+import { hydrationEvent } from './sync-hydration';
 import {
   addWorkspaceTab, parseWorkspaceTabs, readWorkspaceTabs, removeWorkspaceTab,
   renameWorkspaceTab, selectWorkspaceTab, setWorkspaceTabColor,
@@ -166,6 +167,23 @@ export function useWorkspaceBeams(options: { storage?: BeamStorage; tabIdPrefix?
   const stateRef = useRef(state);
   stateRef.current = state;
   const [storageError, setStorageError] = useState<string | null>(boot.error);
+  useEffect(() => {
+    const hydrate = (event: Event) => {
+      if ((event as CustomEvent).detail !== (tabIdPrefix ? 'matching' : 'papers')) return;
+      const latest = readWorkspaceBeams(storage);
+      if (latest.blocked) { setStorageError(latest.error); return; }
+      setState(current => ({
+        ...latest.state,
+        activeBeamId: latest.state.beams.some(beam => beam.id === current.activeBeamId) ? current.activeBeamId : latest.state.activeBeamId,
+        beams: latest.state.beams.map(beam => {
+          const previous = current.beams.find(old => old.id === beam.id);
+          return previous && beam.tabs.some(tab => tab.id === previous.activeTabId) ? { ...beam, activeTabId: previous.activeTabId } : beam;
+        }),
+      }));
+    };
+    window.addEventListener(hydrationEvent, hydrate);
+    return () => window.removeEventListener(hydrationEvent, hydrate);
+  }, [storage, tabIdPrefix]);
   useEffect(() => {
     if (!boot.blocked) setStorageError(saveWorkspaceBeams(state, storage));
   }, [state, boot.blocked, storage]);

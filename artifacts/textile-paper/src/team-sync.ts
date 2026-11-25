@@ -8,6 +8,7 @@ import type { SavedSheet } from "./sheet-types";
 import { setSharedYarnNames, teamHeaders, type TeamContext } from "./team-runtime";
 import { teamAssetUrl, uploadTeamBlob } from "./team-files";
 import { readSyncState, writeSyncState, type SyncState, type WorkspaceSnapshot } from "./team-sync-store";
+import { canonicalBeamNavigation } from "./sync-navigation";
 
 // Deliberately exclude yarn pricing, account settings, credentials and all
 // arbitrary localStorage keys. This is paper sharing, not computer-folder sync.
@@ -34,8 +35,10 @@ function canonicalSnapshot(snapshot: WorkspaceSnapshot): WorkspaceSnapshot {
     const archive = parsePaperArchive(value);
     if (archive.activeId && archive.documents.some(document => document.id === archive.activeId)) {
       delete values[key.replace("loom-paper-designs-v1", "loom-sheet-v2")];
+      values[key] = JSON.stringify({ ...archive, activeId: archive.documents[0]!.id });
     }
   }
+  if (values["loom-workspace-beams-v1"]) values["loom-workspace-beams-v1"] = canonicalBeamNavigation(values["loom-workspace-beams-v1"]);
   for (const [key, value] of Object.entries(values)) {
     if (!key.startsWith("loom-sheet-v2")) continue;
     const sheet = JSON.parse(value) as SavedSheet;
@@ -92,6 +95,8 @@ type Config = {
   onView: (view: SyncView) => void;
   onApply: (snapshot: WorkspaceSnapshot, stillCurrent: () => boolean) => void;
   getAdminYarnNames: () => string[] | null;
+  canApply?: () => boolean;
+  isCurrent?: () => boolean;
 };
 export class TeamSync {
   private state: SyncState = { enabled: false, revision: 0, fingerprint: "", recoveries: [] };
@@ -113,7 +118,11 @@ export class TeamSync {
     try {
       const saved = await readSyncState(this.key);
       if (this.stopped) return;
-      this.state = saved ?? { ...this.state, enabled: this.config.context.workspaceId !== "main" };
+      this.state = saved ?? this.state;
+      // Existing main accounts previously required a manual opt-in. Every
+      // authorized paper workspace now starts automatically, including old PCs.
+      this.state.enabled = true;
+      await this.persist();
       await this.run();
       if (!this.stopped) this.timer = setInterval(() => { void this.run(); }, 12000);
     } catch (error) { this.view(teamError(error)); }
@@ -133,10 +142,12 @@ export class TeamSync {
     await this.persist();
   }
   private async apply(snapshot: WorkspaceSnapshot, expectedFingerprint: string, preserve = false) {
+    if (this.config.canApply?.() === false) throw new Error("An online paper copy is ready. Close the paper editor to receive it; your draft is safe.");
     await this.protectLocal(preserve);
-    if (this.stopped) return false;
+    if (this.stopped || this.config.isCurrent?.() === false) return false;
     const current = await fingerprint(captureWorkspace());
     if (current !== expectedFingerprint) throw new Error("The local paper changed during sync. Try again. Both copies are safe.");
+    if (this.config.canApply?.() === false) throw new Error("Close the paper editor before receiving another copy. Your draft is safe.");
     this.config.onApply(snapshot, () => !this.stopped);
     return true;
   }
@@ -156,17 +167,20 @@ export class TeamSync {
     this.lastYarnNames = signature;
   }
   async run() {
-    if (this.busy || this.stopped || this.conflict) return;
+    if (this.busy || this.stopped || this.conflict || this.config.isCurrent?.() === false) return;
     this.busy = true;
     this.view("Checking sync…");
     try {
       await this.yarns();
-      if (this.stopped) return;
+      if (this.stopped || this.config.isCurrent?.() === false) return;
       if (!this.state.enabled) { this.view("Your papers are only on this computer. Enable sync to link them to this account."); return; }
       const local = captureWorkspace();
       const localFingerprint = await fingerprint(local);
       const head = await getTeamWorkspace(this.config.context.workspaceId, this.options);
-      if (this.stopped) return;
+      if (this.stopped || this.config.isCurrent?.() === false) return;
+      if (head.revision < this.state.revision) {
+        throw new Error("Online paper history is older than this PC last received. Local papers were kept. Use version history to review before replacing either copy.");
+      }
       if (head.revision !== this.state.revision) {
         const remote = await this.download(head);
         const remoteFingerprint = await fingerprint(remote);

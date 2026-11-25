@@ -78,6 +78,18 @@ assert.equal(model.validateSnapshot({ version: 1, values: { ...beforeHydration.v
 model.replaceWorkspace({ version: 1, values: {} });
 assert.equal(localStorage.getItem('loom-sheet-v2'), null, 'removed archives do not resurrect papers from a stale hydration cache');
 assert.ok(localStorage.getItem('loom-yarn-library-v1').includes('98765'));
+const twoDocuments = [...JSON.parse(savedArchive).documents, { ...JSON.parse(savedArchive).documents[0], id: 'paper-two' }];
+const selectedPaper = activeId => model.validateSnapshot({ version: 1, values: {
+  'loom-paper-designs-v1': JSON.stringify({ version: 1, documents: twoDocuments, activeId }),
+} });
+assert.deepEqual(selectedPaper('paper-one'), selectedPaper('paper-two'), 'Different paper selections are not competing document edits');
+const selectedBeam = activeBeamId => model.validateSnapshot({ version: 1, values: {
+  'loom-workspace-beams-v1': JSON.stringify({ version: 1, activeBeamId, beams: [
+    { id: 'beam-1', name: 'First', activeTabId: activeBeamId === 'beam-1' ? 'page-a' : 'page-b', tabs: [{ id: 'page-a', name: 'Page1', color: 'blue' }, { id: 'page-b', name: 'Page2', color: 'blue' }] },
+    { id: 'beam-2', name: 'Second', activeTabId: 'page-c', tabs: [{ id: 'page-c', name: 'Page3', color: 'blue' }] },
+  ] }),
+} });
+assert.deepEqual(selectedBeam('beam-1'), selectedBeam('beam-2'), 'Different beam/page selections cannot cause an idle sync loop');
 model.selectAccountWorkspace('test-owner', 'private');
 model.activateAccountWorkspace('test-owner');
 model.accountStorage.setItem('loom-paper-designs-v1', archive);
@@ -86,6 +98,12 @@ model.setSharedYarnNames(['Shared Silk', 'Shared Cotton']);
 const library = model.loadLibrary();
 assert.deepEqual(library.yarns.map(yarn => yarn.name), ['Shared Silk', 'Shared Cotton']);
 assert.ok(library.yarns.every(yarn => yarn.denier === null && yarn.rate === null && yarn.gstPercent === null && yarn.transportation === null));
+model.setCompanyYarns('test-owner', [{ id: 'company-silk', name: 'Shared Silk', denier: 75, rate: 120, gstPercent: 5, transportation: 2, filament: '36', tpm: '600' }]);
+assert.equal(model.loadLibrary().yarns[0].rate, 120, 'Authorized designers receive the complete company catalogue');
+assert.equal(model.loadLibrary().yarns[0].tpm, '600');
+model.setTeamContext({ id: 'other-designer', ownerId: 'other-owner', workspaceId: 'other-designer', role: 'designer', name: 'Other Designer' });
+assert.equal(model.loadLibrary().yarns.length, 0, 'A different company cannot receive the first company catalogue');
+model.setTeamContext({ id: 'test-designer', ownerId: 'test-owner', workspaceId: 'test-designer', role: 'designer', name: 'Test Designer' });
 assert.equal(library.storageError, null);
 assert.equal(model.applyLibraryYarn({ yarn: '', denier: '150' }, 'Shared Silk', library.yarns).denier, '150', 'shared names cannot clear the designer paper denier');
 assert.equal(model.accountStorage.getItem('loom-yarn-library-v1'), null, 'designer mode must not seed default pricing into shared library');
@@ -95,4 +113,4 @@ model.activateAccountWorkspace('other-owner');
 assert.deepEqual(model.captureWorkspace().values, {}, 'another account never inherits the first account papers');
 assert.equal(model.getAccountWorkspaceChoice('unselected-owner'), null);
 assert.throws(() => model.activateAccountWorkspace('unselected-owner'));
-console.log('PASS: paper-only snapshot whitelist, invalid-data protection, safe remote deletion, untouched private pricing/auth, designer names-only library, and isolated explicit account ownership.');
+console.log('PASS: paper-only snapshots, independent PC navigation, invalid-data protection, safe deletion, untouched unrelated pricing/auth, full read-only company catalogue, legacy names fallback, isolated ownership.');

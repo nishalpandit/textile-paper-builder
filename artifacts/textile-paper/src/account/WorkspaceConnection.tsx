@@ -1,6 +1,8 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { LoaderCircle } from "lucide-react";
 import { healthCheck } from "@workspace/api-client-react";
+import { useCompanySync } from "../company-sync/CompanySyncProvider";
+import { useYarnSync } from "../company-sync/YarnSyncProvider";
 import { Popover, PopoverContent, PopoverTrigger } from "../components/ui/popover";
 
 type Connection = "checking" | "online" | "offline";
@@ -58,7 +60,10 @@ export function WorkspaceConnectionButton({ connection, needsAttention, children
   children?: ReactNode;
 }) {
   const gradientId = useId();
-  const label = `${labels[connection]}${needsAttention ? " · Paper sync needs attention" : ""}`;
+  const modules = useCompanySync(), yarnSync = useYarnSync();
+  needsAttention = needsAttention || Object.values(modules).some(control => control && ["error", "conflict"].includes(control.view.status))
+    || !!(yarnSync?.view && ["error", "conflict"].includes(yarnSync.view.status));
+  const label = `${labels[connection]}${needsAttention ? " · Account sync needs attention" : ""}`;
   return <Popover>
     <PopoverTrigger asChild>
       <button type="button" className="workspace-connection-button" data-testid="workspace-connection"

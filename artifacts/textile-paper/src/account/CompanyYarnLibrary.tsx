@@ -16,6 +16,8 @@ import './company-yarn-library.css';
 import { setCompanyYarns } from '../team-runtime';
 import { initialCompanyYarnDraft } from '../default-yarns';
 import YarnStockControls from './YarnStockControls';
+import { useYarnSync } from '../company-sync/YarnSyncProvider';
+import SyncedCompanyYarnLibrary from './SyncedCompanyYarnLibrary';
 
 function errMsg(e: unknown, fallback: string) {
   const d = (e as { data?: { error?: unknown } } | null)?.data;
@@ -30,6 +32,10 @@ const toLibrary = (c: YarnCatalogue): LibraryYarn[] => c.yarns.map(y => ({
 type Props = { ownerId: string; onSaved?: (yarns: LibraryYarn[]) => void };
 
 export default function CompanyYarnLibrary({ ownerId, onSaved }: Props) {
+  const sync = useYarnSync();
+  return sync ? <SyncedCompanyYarnLibrary ownerId={ownerId} onSaved={onSaved} /> : <LegacyCompanyYarnLibrary ownerId={ownerId} onSaved={onSaved} />;
+}
+function LegacyCompanyYarnLibrary({ ownerId, onSaved }: Props) {
   const qc = useQueryClient();
   const headers = { 'X-Textile-Team': ownerId };
   const queryKey = [...getGetYarnCatalogueQueryKey(), ownerId] as const;

@@ -56,3 +56,16 @@ test alone did not exercise that state.
 **How to apply:** Reload or restore both empty and populated states; verify
 that doing nothing produces no repeated revisions and that typed, unarchived
 draft content survives.
+
+All existing and future accounts should automatically synchronize their
+authorized, implemented modules after their local workspace ownership is
+chosen. Do not turn this into an unrestricted company-wide employee snapshot.
+
+**Why:** The user said all created and future accounts need online sync for
+testing, and explicitly selected all implemented modules.
+
+**How to apply:** Retain company/role boundaries and offline-PC recovery.
+Account management, profile, stock history and company library must use their
+existing online records rather than independent duplicate databases. Do not
+invent subscriptions or Production permissions while their business model
+remains undecided.

@@ -82,6 +82,362 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+export const getGetDesktopCompanyModuleUrl = (moduleId: 'matching' | 'costing',) => {
+
+
+
+
+  return `/api/desktop/modules/${moduleId}`
+}
+
+export const getDesktopCompanyModule = async (moduleId: 'matching' | 'costing', options?: Parameters<typeof customFetch>[1]): Promise<LoomShedCloudCopy> => {
+
+  return customFetch<LoomShedCloudCopy>(getGetDesktopCompanyModuleUrl(moduleId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDesktopCompanyModuleQueryKey = (moduleId: 'matching' | 'costing',) => {
+    return [
+    `/api/desktop/modules/${moduleId}`
+    ] as const;
+    }
+
+
+export const getGetDesktopCompanyModuleQueryOptions = <TData = Awaited<ReturnType<typeof getDesktopCompanyModule>>, TError = ErrorType<void>>(moduleId: 'matching' | 'costing', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDesktopCompanyModule>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDesktopCompanyModuleQueryKey(moduleId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDesktopCompanyModule>>> = ({ signal }) => getDesktopCompanyModule(moduleId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: moduleId !== null && moduleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDesktopCompanyModule>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDesktopCompanyModuleQueryResult = NonNullable<Awaited<ReturnType<typeof getDesktopCompanyModule>>>
+export type GetDesktopCompanyModuleQueryError = ErrorType<void>
+
+
+export function useGetDesktopCompanyModule<TData = Awaited<ReturnType<typeof getDesktopCompanyModule>>, TError = ErrorType<void>>(
+ moduleId: 'matching' | 'costing', options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDesktopCompanyModule>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDesktopCompanyModule>>,
+          TError,
+          Awaited<ReturnType<typeof getDesktopCompanyModule>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDesktopCompanyModule<TData = Awaited<ReturnType<typeof getDesktopCompanyModule>>, TError = ErrorType<void>>(
+ moduleId: 'matching' | 'costing', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDesktopCompanyModule>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDesktopCompanyModule>>,
+          TError,
+          Awaited<ReturnType<typeof getDesktopCompanyModule>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDesktopCompanyModule<TData = Awaited<ReturnType<typeof getDesktopCompanyModule>>, TError = ErrorType<void>>(
+ moduleId: 'matching' | 'costing', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDesktopCompanyModule>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetDesktopCompanyModule<TData = Awaited<ReturnType<typeof getDesktopCompanyModule>>, TError = ErrorType<void>>(
+ moduleId: 'matching' | 'costing', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDesktopCompanyModule>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetDesktopCompanyModuleQueryOptions(moduleId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveDesktopCompanyModuleUrl = (moduleId: 'matching' | 'costing',) => {
+
+
+
+
+  return `/api/desktop/modules/${moduleId}`
+}
+
+export const saveDesktopCompanyModule = async (moduleId: 'matching' | 'costing',
+    loomShedCloudUpdate: LoomShedCloudUpdate, options?: Parameters<typeof customFetch>[1]): Promise<LoomShedCloudCopy> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<LoomShedCloudCopy>(getSaveDesktopCompanyModuleUrl(moduleId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(loomShedCloudUpdate)
+  }
+);}
+
+
+
+
+
+export const getSaveDesktopCompanyModuleMutationKey = () => ['saveDesktopCompanyModule'] as const;
+
+export const getSaveDesktopCompanyModuleMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveDesktopCompanyModule>>, TError,SaveDesktopCompanyModuleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveDesktopCompanyModule>>, TError,SaveDesktopCompanyModuleMutationVariables, TContext> => {
+
+const mutationKey = getSaveDesktopCompanyModuleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveDesktopCompanyModule>>, SaveDesktopCompanyModuleMutationVariables> = (props) => {
+          const {moduleId,data} = props ?? {};
+
+          return  saveDesktopCompanyModule(moduleId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveDesktopCompanyModuleMutationResult = NonNullable<Awaited<ReturnType<typeof saveDesktopCompanyModule>>>
+    export type SaveDesktopCompanyModuleMutationBody = BodyType<LoomShedCloudUpdate>
+    export type SaveDesktopCompanyModuleMutationError = ErrorType<void>
+    export type SaveDesktopCompanyModuleMutationVariables = {moduleId: 'matching' | 'costing';data: BodyType<LoomShedCloudUpdate>}
+
+    export const useSaveDesktopCompanyModule = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveDesktopCompanyModule>>, TError,SaveDesktopCompanyModuleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveDesktopCompanyModule>>,
+        TError,
+        SaveDesktopCompanyModuleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveDesktopCompanyModuleMutationOptions(options), queryClient);
+    }
+
+export const getGetCompanyModuleUrl = (moduleId: 'matching' | 'costing',) => {
+
+
+
+
+  return `/api/team/modules/${moduleId}`
+}
+
+export const getCompanyModule = async (moduleId: 'matching' | 'costing', options?: Parameters<typeof customFetch>[1]): Promise<LoomShedCloudCopy> => {
+
+  return customFetch<LoomShedCloudCopy>(getGetCompanyModuleUrl(moduleId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCompanyModuleQueryKey = (moduleId: 'matching' | 'costing',) => {
+    return [
+    `/api/team/modules/${moduleId}`
+    ] as const;
+    }
+
+
+export const getGetCompanyModuleQueryOptions = <TData = Awaited<ReturnType<typeof getCompanyModule>>, TError = ErrorType<void>>(moduleId: 'matching' | 'costing', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyModule>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCompanyModuleQueryKey(moduleId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCompanyModule>>> = ({ signal }) => getCompanyModule(moduleId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: moduleId !== null && moduleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCompanyModule>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCompanyModuleQueryResult = NonNullable<Awaited<ReturnType<typeof getCompanyModule>>>
+export type GetCompanyModuleQueryError = ErrorType<void>
+
+
+export function useGetCompanyModule<TData = Awaited<ReturnType<typeof getCompanyModule>>, TError = ErrorType<void>>(
+ moduleId: 'matching' | 'costing', options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyModule>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCompanyModule>>,
+          TError,
+          Awaited<ReturnType<typeof getCompanyModule>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCompanyModule<TData = Awaited<ReturnType<typeof getCompanyModule>>, TError = ErrorType<void>>(
+ moduleId: 'matching' | 'costing', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyModule>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCompanyModule>>,
+          TError,
+          Awaited<ReturnType<typeof getCompanyModule>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCompanyModule<TData = Awaited<ReturnType<typeof getCompanyModule>>, TError = ErrorType<void>>(
+ moduleId: 'matching' | 'costing', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyModule>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetCompanyModule<TData = Awaited<ReturnType<typeof getCompanyModule>>, TError = ErrorType<void>>(
+ moduleId: 'matching' | 'costing', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyModule>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCompanyModuleQueryOptions(moduleId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveCompanyModuleUrl = (moduleId: 'matching' | 'costing',) => {
+
+
+
+
+  return `/api/team/modules/${moduleId}`
+}
+
+export const saveCompanyModule = async (moduleId: 'matching' | 'costing',
+    loomShedCloudUpdate: LoomShedCloudUpdate, options?: Parameters<typeof customFetch>[1]): Promise<LoomShedCloudCopy> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<LoomShedCloudCopy>(getSaveCompanyModuleUrl(moduleId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(loomShedCloudUpdate)
+  }
+);}
+
+
+
+
+
+export const getSaveCompanyModuleMutationKey = () => ['saveCompanyModule'] as const;
+
+export const getSaveCompanyModuleMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveCompanyModule>>, TError,SaveCompanyModuleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveCompanyModule>>, TError,SaveCompanyModuleMutationVariables, TContext> => {
+
+const mutationKey = getSaveCompanyModuleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveCompanyModule>>, SaveCompanyModuleMutationVariables> = (props) => {
+          const {moduleId,data} = props ?? {};
+
+          return  saveCompanyModule(moduleId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveCompanyModuleMutationResult = NonNullable<Awaited<ReturnType<typeof saveCompanyModule>>>
+    export type SaveCompanyModuleMutationBody = BodyType<LoomShedCloudUpdate>
+    export type SaveCompanyModuleMutationError = ErrorType<void>
+    export type SaveCompanyModuleMutationVariables = {moduleId: 'matching' | 'costing';data: BodyType<LoomShedCloudUpdate>}
+
+    export const useSaveCompanyModule = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveCompanyModule>>, TError,SaveCompanyModuleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveCompanyModule>>,
+        TError,
+        SaveCompanyModuleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveCompanyModuleMutationOptions(options), queryClient);
+    }
+
 export const getGetCompanyLoomShedUrl = () => {
 
 
