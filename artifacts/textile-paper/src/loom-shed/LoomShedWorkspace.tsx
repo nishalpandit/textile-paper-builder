@@ -69,9 +69,13 @@ function bandFill(bands: Band[]): string | null {
 }
 function warpFill(m: WarpSource) { return bandFill(getLoomWarpBands(m)); }
 const warpShare = (percentage: number) => percentage < 0.1 ? '<0.1%' : `${Number(percentage.toFixed(1))}%`;
+const warpYarnLabel = (warp: LoomWarpColor) => {
+  const specification = [warp.denier, warp.filament, warp.tpm];
+  return `${specification.some(Boolean) ? `${specification.map(v => v?.trim() || '—').join('/')} — ` : ''}${warp.yarn || 'No beam yarn'}`;
+};
 function warpSummary(m: WarpSource) {
   const bands = getLoomWarpBands(m);
-  return bands.map((b) => `${b.yarn || 'no yarn'} ${b.color || 'no color'}${bands.length > 1 ? ` ${warpShare(b.percentage)}` : ''}`).join(', ');
+  return bands.map((b) => `${warpYarnLabel(b)} ${b.color || 'no color'}${bands.length > 1 ? ` ${warpShare(b.percentage)}` : ''}`).join(', ');
 }
 
 function Loom({ fill, facing = 'down' }: { fill: string | null; facing?: Facing }) {
@@ -130,9 +134,10 @@ function MachineForm({ row, machine, yarnNames, readOnly, onSave, onDelete, onCl
       return;
     }
     if (draft.status === 'stopped' && !draft.stopReason.trim()) { setError('Enter a stop reason for a stopped machine.'); return; }
-    const warpError = validateLoomWarpColors(colors);
+    const warpChanged = JSON.stringify(colors) !== JSON.stringify(getLoomWarpColors(machine));
+    const warpError = validateLoomWarpColors(colors, warpChanged);
     if (warpError) { setError(warpError); return; }
-    const legacySingle = machine.warpColors === undefined && colors.length === 1 && !colors[0].ends.trim();
+    const legacySingle = machine.warpColors === undefined && !warpChanged;
     const err = onSave(legacySingle
       ? { ...draft, number, beamYarn: colors[0].yarn, beamColor: colors[0].color }
       : { ...draft, number, warpColors: colors.map((c) => ({ ...c, yarn: c.yarn.trim(), ends: c.ends.trim() })) });
@@ -148,7 +153,7 @@ function MachineForm({ row, machine, yarnNames, readOnly, onSave, onDelete, onCl
             {bands.map((b) => (
               <span key={b.id} className="ls-legend-item">
                 <span className="ls-chip" style={{ background: HEX.test(b.color) ? b.color : 'transparent', borderStyle: HEX.test(b.color) ? undefined : 'dashed' }} />
-                <span><strong>{b.yarn || 'No yarn set'}</strong> · {b.color ? b.color.toUpperCase() : 'no color'} · {multi && !endsValid ? 'provisional' : warpShare(b.percentage)}{b.ends ? ` · ${b.ends} ends` : ''}</span>
+                <span><strong>{warpYarnLabel(b)}</strong> · {b.color ? b.color.toUpperCase() : 'no color'} · {multi && !endsValid ? 'provisional' : warpShare(b.percentage)}{b.ends ? ` · ${b.ends} ends` : ''}</span>
               </span>
             ))}
             <span className="ls-meta" data-testid="text-loom-warp-total">{totalEnds != null ? `Total ends: ${totalEnds}` : multi ? 'Total ends: fill Ends for every color' : 'Ends not entered'}</span>
@@ -163,12 +168,21 @@ function MachineForm({ row, machine, yarnNames, readOnly, onSave, onDelete, onCl
           </label>
           <fieldset className="ls-warp full">
             <legend>Warp colors on this beam</legend>
-            <span className="ls-meta">{multi ? 'Each color needs a yarn name and whole Ends; stripes follow the Ends share.' : 'One color fills the whole beam. Ends may stay blank.'}</span>
+            <span className="ls-meta">Denier, Filament, TPM and Yarn Name are required when adding or changing warp. {multi ? 'Each color needs whole Ends; stripes follow the Ends share.' : 'One color fills the whole beam. Ends may stay blank.'}</span>
             {colors.map((c, i) => (
               <div className="ls-warp-row" key={c.id}>
                 <span className="ls-warp-index">{i + 1}</span>
-                <label className="ls-field">Yarn
+                {([['denier', 'Denier'], ['filament', 'Filament'], ['tpm', 'TPM']] as const).map(([key, label]) => (
+                  <label className="ls-field" key={key}>{label} *
+                    <input value={c[key] ?? ''} disabled={readOnly} maxLength={100}
+                      aria-label={`Warp ${i + 1} ${label}`} aria-required="true"
+                      onChange={(e) => setColor(i, { [key]: e.target.value })}
+                      data-testid={`input-loom-warp-${key}-${i}`} />
+                  </label>
+                ))}
+                <label className="ls-field">Yarn Name *
                   <input value={c.yarn} list="ls-yarn-names" disabled={readOnly} onChange={(e) => setColor(i, { yarn: e.target.value })}
+                    aria-required="true"
                     data-testid={i === 0 ? 'input-loom-beamYarn' : `input-loom-warp-yarn-${i}`} />
                 </label>
                 <label className="ls-field">Color
@@ -240,7 +254,7 @@ function WarpLabel({ machine }: { machine: WarpSource }) {
       {bands.slice(0, 4).map((b) => (
         <span className="ls-yarn" key={b.id}>
           <span className="ls-chip" style={{ background: HEX.test(b.color) ? b.color : 'transparent', borderStyle: HEX.test(b.color) ? undefined : 'dashed' }} />
-          <span>{b.yarn || 'No beam yarn'}{multi ? ` ${warpShare(b.percentage)}` : ''}</span>
+          <span>{warpYarnLabel(b)}{multi ? ` ${warpShare(b.percentage)}` : ''}</span>
         </span>
       ))}
       {bands.length > 4 && <span className="ls-meta">+{bands.length - 4} more colors</span>}

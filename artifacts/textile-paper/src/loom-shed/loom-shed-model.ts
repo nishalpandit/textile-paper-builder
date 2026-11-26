@@ -4,7 +4,7 @@ export type LoomStatus = 'idle' | 'running' | 'stopped';
 export type LoomSide = 'A' | 'B';
 export type LoomOrientation = 'horizontal' | 'vertical';
 export type LoomStop = { id: string; reason: string; startedAt: string; endedAt: string | null };
-export type LoomWarpColor = { id: string; yarn: string; color: string; ends: string };
+export type LoomWarpColor = { id: string; yarn: string; color: string; ends: string; denier?: string; filament?: string; tpm?: string };
 export type LoomLine = { id: string; name: string; orientation: LoomOrientation };
 export type LoomMachine = {
   id: string; number: number; side: LoomSide; beamYarn: string; beamColor: string;
@@ -38,7 +38,7 @@ export function getLoomLineMachines(row: LoomRow, lineId: string): LoomMachine[]
   return row.machines.filter(machine => (machine.lineId ?? primary) === lineId);
 }
 
-export function validateLoomWarpColors(colors: unknown): string | null {
+export function validateLoomWarpColors(colors: unknown, requireDetails = false): string | null {
   if (!Array.isArray(colors) || colors.length < 1 || colors.length > 100) {
     return 'Keep between 1 and 100 warp colors on one beam.';
   }
@@ -49,8 +49,17 @@ export function validateLoomWarpColors(colors: unknown): string | null {
       return 'Each warp color needs a unique record.';
     }
     ids.add(color.id);
+    for (const [key, label] of [['denier', 'Denier'], ['filament', 'Filament'], ['tpm', 'TPM']] as const) {
+      const value = color[key];
+      if (value !== undefined && (typeof value !== 'string' || value.length > 100)) {
+        return `${label} for warp color ${i + 1} must be text with at most 100 characters.`;
+      }
+      if (requireDetails && (typeof value !== 'string' || !value.trim())) {
+        return `Enter ${label} for warp color ${i + 1}.`;
+      }
+    }
     if (typeof color.yarn !== 'string' || color.yarn.length > 1000
-      || (colors.length > 1 && !color.yarn.trim())) {
+      || ((requireDetails || colors.length > 1) && !color.yarn.trim())) {
       return `Enter a yarn name for warp color ${i + 1}.`;
     }
     if (typeof color.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color.color)) {

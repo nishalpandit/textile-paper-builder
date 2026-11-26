@@ -72,6 +72,15 @@ assert.equal(machine().beamColor, '#0033ff', 'Removing colors updates the legacy
 assert.equal(machine().updatedAt, checkpoint);
 assert.equal(m.saveLoomShed(state, storage), null);
 assert.deepEqual(m.readLoomShed(storage).state, state);
+const detailed = [{ ...colors[0], denier: '150', filament: '72', tpm: '0', ends: '' }];
+assert.equal(m.validateLoomWarpColors(detailed, true), null, 'Zero TPM is an explicit value, not missing');
+for (const field of ['denier', 'filament', 'tpm', 'yarn']) {
+  assert.equal(typeof m.validateLoomWarpColors([{ ...detailed[0], [field]: ' ' }], true), 'string', `${field} is required for new/edited warp`);
+}
+assert.equal(m.validateLoomWarpColors(colors), null, 'Existing warp without specifications remains readable');
+state = m.updateLoomMachine(state, rowId, machineId, { ...machine(), warpColors: detailed });
+assert.equal(m.saveLoomShed(state, storage), null);
+assert.deepEqual(m.readLoomShed(storage).state.rows[0].machines[0].warpColors, detailed, 'All warp specifications survive save/reopen');
 assert.equal(values.get('loom-paper-designs-v1'), 'Designer untouched');
 assert.equal(values.get('loom-matching-paper-numbers-v1'), 'Matching untouched');
 console.log('PASS: legacy single-color preservation, unknown legacy Ends, multi-color proportions, validation, color removal, unchanged machine history/checkpoints, save/reopen and unrelated storage isolation.');

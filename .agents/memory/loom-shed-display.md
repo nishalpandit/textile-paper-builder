@@ -25,6 +25,16 @@ are deferred; preserve entered values and show unknown values as unassigned.
 RPM is entered directly by the user on the machine card, not supplied by an
 order calculation or live machine connection.
 
+Adding or changing a beam's warp requires Denier, Filament, TPM and Yarn Name.
+Do not invalidate older saved beams that lack these specifications or require
+them just to update unrelated machine settings.
+
+**Why:** The user requires these four details for warp entry; existing local and
+synced machines must remain usable without invented yarn specifications.
+
+**How to apply:** Require complete specifications in edited warp entries, while
+accepting missing historical specifications when reading existing data.
+
 **Why:** After correcting the moved machine, the user provided a compact card
 reference and said it was an idea, with the final UI styling left to us.
 They will specify order-based calculation later.
