@@ -175,7 +175,7 @@ function MachineForm({ row, machine, yarns, readOnly, onSave, onDelete, onClose 
           <label className="ls-field full">Machine number
             <input value={machineNumber} inputMode="numeric" disabled={readOnly}
               onChange={(e) => setMachineNumber(e.target.value)} data-testid="input-loom-machine-number" />
-            <span className="ls-meta">Use a unique number across all rows. Only the displayed number changes; records stay with this machine.</span>
+            <span className="ls-meta">Use a unique number within this factory. Another factory can have the same machine number. Records stay with this machine.</span>
           </label>
           <fieldset className="ls-warp full">
             <legend>Warp colors on this beam</legend>
@@ -331,7 +331,7 @@ function MachineCell({ row, machine: m, index, onOpen, onHistory, onValue, readO
   );
 }
 
-/** Display-only view of one line inside a department; IDs for saving always come from the outer row. */
+/** Display-only view of one line inside a factory; IDs for saving always come from the outer row. */
 function lineView(row: LoomRow, line: LoomLine): LoomRow {
   return { ...row, name: line.name, orientation: line.orientation, machines: getLoomLineMachines(row, line.id) };
 }
@@ -469,14 +469,14 @@ export default function LoomShedWorkspace({ yarns = [] }: { yarns?: LibraryYarn[
       <div className="ls-head">
         <div>
           <h1 id="loom-shed-title">Loom Shed</h1>
-          <p>Arrange your machine rows and see each installed warp beam by its yarn color. All values are entered by hand; nothing here reads live machine data or links job cards automatically.</p>
+          <p>Arrange your factories and machine lines and see each installed warp beam by its yarn color. All values are entered by hand; nothing here reads live machine data or links job cards automatically.</p>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <span className={`ls-save${flash ? ' is-flash' : ''}`} role="status" data-testid="status-loom-save">
             <span className="ls-save-dot" />{blocked ? 'Read-only' : savedAt ? `Saved on this computer ${savedAt.toLocaleTimeString()}` : 'Saved on this computer'}
           </span>
           <LoomSyncControls />
-          {shed.rows.length > 0 && <button type="button" className="ls-btn ls-btn-primary" disabled={blocked} onClick={() => open({ kind: 'addRow' })} data-testid="button-add-loom-row"><Plus size={14} /> Add row</button>}
+          {shed.rows.length > 0 && <button type="button" className="ls-btn ls-btn-primary" disabled={blocked} onClick={() => open({ kind: 'addRow' })} data-testid="button-add-loom-row"><Plus size={14} /> Create Factory</button>}
         </div>
       </div>
 
@@ -484,13 +484,13 @@ export default function LoomShedWorkspace({ yarns = [] }: { yarns?: LibraryYarn[
       {blocked && <div className="ls-alert" role="alert">Saved loom shed data could not be read{loadError ? `: ${loadError}` : '.'} Nothing has been changed or overwritten. Editing is disabled until this is resolved.</div>}
       {!blocked && loadError && <div className="ls-alert" role="alert">{loadError}</div>}
       {formError && !dialog && <div className="ls-alert" role="alert">{formError}</div>}
-      {total > 0 && <p className="ls-note">{shed.rows.length} {shed.rows.length === 1 ? 'row' : 'rows'}, {total} {total === 1 ? 'machine' : 'machines'}. Click a machine to edit its beam, design and production entries.</p>}
+      {total > 0 && <p className="ls-note">{shed.rows.length} {shed.rows.length === 1 ? 'factory' : 'factories'}, {total} {total === 1 ? 'machine' : 'machines'}. Each factory has its own machine numbering. Click a machine to edit its beam, design and production entries.</p>}
 
       {shed.rows.length === 0 && !blocked && (
         <div className="ls-empty">
-          <h2>No machine rows yet</h2>
-          <p>Create your first row, like "Row A - Rapier", and choose how many looms stand in it. Machines are numbered automatically.</p>
-          <button type="button" className="ls-btn ls-btn-primary" onClick={() => open({ kind: 'addRow' })} data-testid="button-add-loom-row"><Plus size={14} /> Create first row</button>
+          <h2>No factories yet</h2>
+          <p>Create your first factory and choose its initial Side A and Side B machine counts. Machine numbering starts at M1 in each new factory.</p>
+          <button type="button" className="ls-btn ls-btn-primary" onClick={() => open({ kind: 'addRow' })} data-testid="button-add-loom-row"><Plus size={14} /> Create Factory</button>
         </div>
       )}
 
@@ -504,9 +504,9 @@ export default function LoomShedWorkspace({ yarns = [] }: { yarns?: LibraryYarn[
             <button type="button" className="ls-btn" disabled={blocked} onClick={() => open({ kind: 'layout', row })} data-testid={`button-loom-row-layout-${row.id}`}><LayoutGrid size={13} /> Layout</button>
             <button type="button" className="ls-btn" disabled={blocked} onClick={() => open({ kind: 'addMachines', row })} data-testid={`button-add-loom-machines-${row.id}`}><Plus size={13} /> Machines</button>
             <button type="button" className="ls-btn" disabled={blocked} onClick={() => open({ kind: 'addLine', row })} data-testid={`button-add-loom-line-${row.id}`}><Plus size={13} /> Add line</button>
-            <button type="button" className="ls-btn ls-btn-danger" disabled={blocked} onClick={() => open({ kind: 'deleteRow', row })} data-testid={`button-delete-loom-row-${row.id}`}><Trash2 size={13} /> Delete row</button>
+            <button type="button" className="ls-btn ls-btn-danger" disabled={blocked} onClick={() => open({ kind: 'deleteRow', row })} data-testid={`button-delete-loom-row-${row.id}`}><Trash2 size={13} /> Delete factory</button>
           </div>
-          <p className="ls-line-hint">+ Machines adds looms to an existing line. Add line places another facing line beside it in this department. Add row at the top creates a separate department.</p>
+          <p className="ls-line-hint">+ Machines adds looms to an existing line. Add line places another facing line in this factory and continues its machine numbering. Create Factory starts a separate factory at M1.</p>
           <div className="ls-lines">
             {getLoomLines(row).map((line, li) => {
               const view = lineView(row, line);
@@ -535,10 +535,10 @@ export default function LoomShedWorkspace({ yarns = [] }: { yarns?: LibraryYarn[
       ))}
 
       {dialog?.kind === 'addRow' && (
-        <Modal title="New machine row" sub="Machines receive the next free numbers across the shed." small onClose={close}>
-          <form onSubmit={(e) => { e.preventDefault(); const a = parseSide(count), b = parseSide(countB); if (!rowName.trim()) return setFormError('Enter a row name.'); if (a == null || b == null) return setFormError('Side A and Side B counts must be whole numbers from 0 to 200.'); if (a + b === 0) return setFormError('A row needs at least one machine on Side A or Side B.'); run((s) => addLoomRow(s, rowName.trim(), a, b, direction)); }} noValidate>
+        <Modal title="Create Factory" sub="Machine numbering starts at M1 in this new factory. Existing factories and their machines are unchanged." small onClose={close}>
+          <form onSubmit={(e) => { e.preventDefault(); const a = parseSide(count), b = parseSide(countB); if (!rowName.trim()) return setFormError('Enter a factory name.'); if (a == null || b == null) return setFormError('Side A and Side B counts must be whole numbers from 0 to 200.'); if (a + b === 0) return setFormError('A factory needs at least one machine on Side A or Side B.'); run((s) => addLoomRow(s, rowName.trim(), a, b, direction)); }} noValidate>
             <div className="ls-grid">
-              <label className="ls-field full">Row name<input value={rowName} onChange={(e) => setRowName(e.target.value)} data-testid="input-loom-row-name" /></label>
+              <label className="ls-field full">Factory name<input value={rowName} onChange={(e) => setRowName(e.target.value)} data-testid="input-loom-row-name" /></label>
               <label className="ls-field full">Direction
                 <select value={direction} onChange={(e) => setDirection(e.target.value as LoomOrientation)} data-testid="select-loom-row-direction">
                   <option value="horizontal">Horizontal (lines above and below the aisle)</option>
@@ -550,14 +550,14 @@ export default function LoomShedWorkspace({ yarns = [] }: { yarns?: LibraryYarn[
             </div>
             <p className="ls-dialog-sub" style={{ marginTop: 8 }}>Both lines face the aisle between them. One side may be 0.</p>
             {formError && <p className="ls-error" role="alert">{formError}</p>}
-            <div className="ls-actions"><button type="button" className="ls-btn" onClick={close}>Cancel</button><button type="submit" className="ls-btn ls-btn-primary" data-testid="button-save-loom-row">Create row</button></div>
+            <div className="ls-actions"><button type="button" className="ls-btn" onClick={close}>Cancel</button><button type="submit" className="ls-btn ls-btn-primary" data-testid="button-save-loom-row">Create Factory</button></div>
           </form>
         </Modal>
       )}
       {dialog?.kind === 'rename' && (
-        <Modal title="Rename row" small onClose={close}>
-          <form onSubmit={(e) => { e.preventDefault(); if (!rowName.trim()) return setFormError('Enter a row name.'); run((s) => renameLoomRow(s, dialog.row.id, rowName.trim())); }} noValidate>
-            <label className="ls-field">Row name<input value={rowName} onChange={(e) => setRowName(e.target.value)} data-testid="input-loom-row-rename" /></label>
+        <Modal title="Rename factory" small onClose={close}>
+          <form onSubmit={(e) => { e.preventDefault(); if (!rowName.trim()) return setFormError('Enter a factory name.'); run((s) => renameLoomRow(s, dialog.row.id, rowName.trim())); }} noValidate>
+            <label className="ls-field">Factory name<input value={rowName} onChange={(e) => setRowName(e.target.value)} data-testid="input-loom-row-rename" /></label>
             {formError && <p className="ls-error" role="alert">{formError}</p>}
             <div className="ls-actions"><button type="button" className="ls-btn" onClick={close}>Cancel</button><button type="submit" className="ls-btn ls-btn-primary" data-testid="button-save-loom-row-rename">Save name</button></div>
           </form>
@@ -597,7 +597,7 @@ export default function LoomShedWorkspace({ yarns = [] }: { yarns?: LibraryYarn[
         );
       })()}
       {dialog?.kind === 'addLine' && (
-        <Modal title={`Add line to ${dialog.row.name}`} sub="The new line stands beside the existing ones in this department, with its own aisle. Machines receive the next free numbers across the shed." small onClose={close}>
+        <Modal title={`Add line to ${dialog.row.name}`} sub="The new line stands beside the existing ones in this factory, with its own aisle. Machine numbering continues within this factory." small onClose={close}>
           <form onSubmit={(e) => { e.preventDefault(); const name = rowName.trim(); const a = parseSide(count), b = parseSide(countB); if (!name || name.length > 48) return setFormError('Enter a line name of 1 to 48 characters.'); if (getLoomLines(dialog.row).some((l) => l.name.trim().toLowerCase() === name.toLowerCase())) return setFormError('Another line in this row already uses that name.'); if (a == null || b == null) return setFormError('Side A and Side B counts must be whole numbers from 0 to 200.'); if (a + b === 0) return setFormError('A line needs at least one machine on Side A or Side B.'); run((s) => addLoomLine(s, dialog.row.id, name, a, b, direction)); }} noValidate>
             <div className="ls-grid">
               <label className="ls-field full">Line name<input value={rowName} maxLength={48} onChange={(e) => setRowName(e.target.value)} data-testid="input-loom-line-name" /></label>
@@ -617,9 +617,9 @@ export default function LoomShedWorkspace({ yarns = [] }: { yarns?: LibraryYarn[
       )}
       {dialog?.kind === 'deleteRow' && (
         <Modal title={`Delete ${dialog.row.name}?`} small onClose={close}>
-          <p className="ls-dialog-sub">This permanently removes the row and {dialog.row.machines.length === 0 ? 'no machines' : `machines ${dialog.row.machines.map((m) => `M${m.number}`).join(', ')}`} with all their beam and stop records.</p>
+          <p className="ls-dialog-sub">This permanently removes this factory and {dialog.row.machines.length === 0 ? 'no machines' : `machines ${dialog.row.machines.map((m) => `M${m.number}`).join(', ')}`} with all their beam and stop records.</p>
           {formError && <p className="ls-error" role="alert">{formError}</p>}
-          <div className="ls-actions"><button type="button" className="ls-btn" onClick={close}>Cancel</button><button type="button" className="ls-btn ls-btn-danger-solid" onClick={() => run((s) => removeLoomRow(s, dialog.row.id))} data-testid="button-confirm-delete-loom-row">Delete row</button></div>
+          <div className="ls-actions"><button type="button" className="ls-btn" onClick={close}>Cancel</button><button type="button" className="ls-btn ls-btn-danger-solid" onClick={() => run((s) => removeLoomRow(s, dialog.row.id))} data-testid="button-confirm-delete-loom-row">Delete factory</button></div>
         </Modal>
       )}
       {dialog?.kind === 'deleteMachine' && (

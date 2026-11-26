@@ -28,7 +28,7 @@ const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const fail = (message: string): never => { throw new Error(message); };
 
-// Existing top-level rows are departments. Old machines remain in their
+// Existing top-level rows represent factories. Old machines remain in their
 // original first line without rewriting their IDs, records or storage on read.
 export function getLoomLines(row: LoomRow): LoomLine[] {
   return row.lines ?? [{ id: row.id, name: 'Line 1', orientation: row.orientation }];
@@ -120,7 +120,6 @@ export function parseLoomShed(raw: string): LoomShedState {
   if (!record(state) || state.version !== 1 || !Array.isArray(state.rows) || state.rows.length > 100) fail('Invalid Loom Shed layout.');
   const checked = state as unknown as LoomShedState;
   const ids = new Set<string>();
-  const numbers = new Set<number>();
   const names = new Set<string>();
   const uniqueId = (id: unknown) => {
     if (typeof id !== 'string' || !id || ids.has(id)) fail('Loom Shed contains an invalid or repeated record.');
@@ -128,39 +127,40 @@ export function parseLoomShed(raw: string): LoomShedState {
   };
   let machineCount = 0;
   for (const row of checked.rows) {
+    const numbers = new Set<number>();
     if (!record(row) || typeof row.name !== 'string' || !row.name.trim() || row.name.length > 48
-      || !Array.isArray(row.machines) || names.has(row.name.trim().toLowerCase())) fail('Use a unique row name of 1–48 characters.');
+      || !Array.isArray(row.machines) || names.has(row.name.trim().toLowerCase())) fail('Use a unique factory name of 1–48 characters.');
     uniqueId(row.id);
     // Version-one rows previously contained just one line. Preserve its exact
     // order and records on Side A; the admin explicitly places machines on B.
     if (row.orientation === undefined) row.orientation = 'horizontal';
     if (row.orientation !== 'horizontal' && row.orientation !== 'vertical') fail('Choose Horizontal or Vertical for the row.');
     if (row.lines !== undefined) {
-      if (!Array.isArray(row.lines) || row.lines.length < 1 || row.lines.length > 100) fail('Keep between 1 and 100 lines in a department.');
+      if (!Array.isArray(row.lines) || row.lines.length < 1 || row.lines.length > 100) fail('Keep between 1 and 100 lines in a factory.');
       const lineIds = new Set<string>(), lineNames = new Set<string>();
       for (const line of row.lines) {
         if (!record(line) || typeof line.id !== 'string' || !line.id || lineIds.has(line.id)
           || typeof line.name !== 'string' || !line.name.trim() || line.name.length > 48
-          || lineNames.has(line.name.trim().toLowerCase())) fail('Use unique line names of 1–48 characters within each department.');
+          || lineNames.has(line.name.trim().toLowerCase())) fail('Use unique line names of 1–48 characters within each factory.');
         if (line.orientation !== 'horizontal' && line.orientation !== 'vertical') fail('Choose Horizontal or Vertical for each line.');
         lineIds.add(line.id);
         lineNames.add(line.name.trim().toLowerCase());
         if (line.id !== row.id) uniqueId(line.id);
       }
       if (row.lines[0].id !== row.id) fail('The original machine line identity must be preserved.');
-      if (row.lines[0].orientation !== row.orientation) fail('The first line direction must match the department layout.');
+      if (row.lines[0].orientation !== row.orientation) fail('The first line direction must match the factory layout.');
     }
     const lineIds = new Set(getLoomLines(row).map(line => line.id));
     names.add(row.name.trim().toLowerCase());
     machineCount += row.machines.length;
     for (const machine of row.machines) {
       if (!record(machine) || !Number.isSafeInteger(machine.number) || machine.number < 1 || machine.number > 1e9
-        || numbers.has(machine.number)) fail('Every machine needs a unique positive machine number.');
+        || numbers.has(machine.number)) fail('Every machine needs a unique positive machine number within its factory.');
       uniqueId(machine.id);
       if (machine.side === undefined) machine.side = 'A';
       if (machine.side !== 'A' && machine.side !== 'B') fail('Choose Side A or Side B for each machine.');
       if (machine.lineId !== undefined && (typeof machine.lineId !== 'string' || !lineIds.has(machine.lineId))) {
-        fail('Every machine must belong to an existing line in its own department.');
+        fail('Every machine must belong to an existing line in its own factory.');
       }
       numbers.add(machine.number);
       for (const field of textFields) {
@@ -238,10 +238,10 @@ function newMachine(number: number, side: LoomSide): LoomMachine {
     designNo: '', compatibleDesigns: '', rpm: '200', party: '', pendingMeters: '', picksPerInch: '',
     efficiency: '', hoursPerDay: '', status: 'idle', stopReason: '', updatedAt: new Date().toISOString(), stops: [] };
 }
-function nextMachines(state: LoomShedState, count: number, side: LoomSide = 'A') {
+function nextMachines(row: LoomRow, count: number, side: LoomSide = 'A') {
   countValid(count);
   if (side !== 'A' && side !== 'B') fail('Choose Side A or Side B.');
-  const highest = Math.max(0, ...state.rows.flatMap(row => row.machines.map(machine => machine.number)));
+  const highest = Math.max(0, ...row.machines.map(machine => machine.number));
   return Array.from({ length: count }, (_, index) => newMachine(highest + index + 1, side));
 }
 
@@ -251,7 +251,7 @@ export function addLoomRow(state: LoomShedState, name: string, countA: number, c
     if (!Number.isInteger(count) || count < 0 || count > 200) fail('Each side needs a whole number of machines from 0 to 200.');
   }
   if (countA + countB === 0) fail('Add at least one machine on Side A or Side B.');
-  const first = Math.max(0, ...state.rows.flatMap(row => row.machines.map(machine => machine.number))) + 1;
+  const first = 1;
   const machines = Array.from({ length: countA + countB }, (_, index) =>
     newMachine(first + index, index < countA ? 'A' : 'B'));
   return finish({ ...state, rows: [...state.rows, { id: crypto.randomUUID(), name: name.trim(), orientation, machines }] });
@@ -264,14 +264,14 @@ export function addLoomLine(state: LoomShedState, rowId: string, name: string, c
   orientation?: LoomOrientation): LoomShedState {
   const row = findRow(state, rowId);
   const lines = getLoomLines(row);
-  if (lines.length >= 100) fail('Keep at most 100 lines in a department.');
+  if (lines.length >= 100) fail('Keep at most 100 lines in a factory.');
   for (const count of [countA, countB]) {
     if (!Number.isInteger(count) || count < 0 || count > 200) fail('Each side needs a whole number of machines from 0 to 200.');
   }
   if (countA + countB === 0) fail('Add at least one machine on Side A or Side B.');
   const line: LoomLine = { id: crypto.randomUUID(), name: name.trim(),
     orientation: orientation === undefined ? row.orientation : orientation };
-  const first = Math.max(0, ...state.rows.flatMap(item => item.machines.map(machine => machine.number))) + 1;
+  const first = Math.max(0, ...row.machines.map(machine => machine.number)) + 1;
   const machines = Array.from({ length: countA + countB }, (_, index) => ({
     ...newMachine(first + index, index < countA ? 'A' : 'B'), lineId: line.id,
   }));
@@ -284,7 +284,7 @@ export function addLoomMachines(state: LoomShedState, rowId: string, count: numb
   const row = findRow(state, rowId);
   const target = lineId ?? getLoomLines(row)[0].id;
   if (!getLoomLines(row).some(line => line.id === target)) fail('This machine line no longer exists. Reopen Loom Shed.');
-  const machines = nextMachines(state, count, side).map(machine =>
+  const machines = nextMachines(row, count, side).map(machine =>
     row.lines === undefined && lineId === undefined ? machine : { ...machine, lineId: target });
   return finish({ ...state, rows: state.rows.map(row => row.id === rowId ? { ...row, machines: [...row.machines, ...machines] } : row) });
 }

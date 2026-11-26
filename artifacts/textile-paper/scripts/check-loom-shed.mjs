@@ -15,16 +15,16 @@ const rowA = state.rows[0].id, original = structuredClone(state);
 state = addLoomRow(state, 'Row B', 1);
 const rowB = state.rows[1].id;
 state = addLoomMachines(state, rowA, 1);
-assert.deepEqual(state.rows.flatMap(row => row.machines.map(machine => machine.number)), [1, 2, 4, 3]);
+assert.deepEqual(state.rows.flatMap(row => row.machines.map(machine => machine.number)), [1, 2, 3, 1]);
 assert.equal(original.rows[0].machines.length, 2, 'Transitions cannot mutate previous layout');
-assert.throws(() => addLoomRow(state, 'row a', 1), /unique row/);
+assert.throws(() => addLoomRow(state, 'row a', 1), /unique factory/);
 assert.throws(() => addLoomMachines(state, rowA, -1), /between 1 and 200/);
 assert.throws(() => addLoomMachines(state, rowA, 201), /between 1 and 200/);
 state = renameLoomRow(state, rowA, 'Main line');
 state = moveLoomRow(state, rowB, -1);
 assert.equal(state.rows[0].id, rowB);
 state = moveLoomMachine(state, rowA, state.rows[1].machines[0].id, 1);
-assert.deepEqual(state.rows[1].machines.map(machine => machine.number), [2, 1, 4]);
+assert.deepEqual(state.rows[1].machines.map(machine => machine.number), [2, 1, 3]);
 const machine = state.rows[1].machines[0], checkpoint = '2026-11-25T10:00:00.000Z';
 const configured = { ...machine, number: 20, beamColor: '#12abef', beamYarn: 'Cotton 40', beamLength: '2000',
   beamRemaining: '1500', designNo: 'DES-1', compatibleDesigns: 'DES-1, DES-2', rpm: '600', fabricWidth: '56.5', picksPerInch: '60',

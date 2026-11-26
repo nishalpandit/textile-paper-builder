@@ -48,8 +48,9 @@ assert.equal((html.match(/data-testid="button-loom-status-/g) ?? []).length, tot
 assert.equal((html.match(/data-testid="button-loom-history-/g) ?? []).length, total);
 assert.equal((html.match(/data-testid="loom-machine-/g) ?? []).length, total, 'Each machine renders in exactly one line');
 assert.equal((html.match(/data-testid="loom-line-/g) ?? []).length, 3, 'Two departments contain three internal machine lines');
-assert.equal((html.match(/data-testid="button-add-loom-row"/g) ?? []).length, 1, 'Original top-level Add row remains');
-assert.match(html, /Add row at the top creates a separate department/);
+assert.equal((html.match(/data-testid="button-add-loom-row"/g) ?? []).length, 1, 'Top-level factory creation control retains its stable identity');
+assert.match(html, /Create Factory starts a separate factory at M1/);
+assert.doesNotMatch(html, /> Add row</);
 assert.doesNotMatch(html, /Move machine|class="ls-move"/);
 assert.match(html, /data-orientation="horizontal"/);
 assert.match(html, /data-orientation="vertical"/);

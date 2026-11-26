@@ -3,13 +3,14 @@
 export function validateLoomContent(content: string) {
   const value = JSON.parse(content);
   if (!value || value.version !== 1 || !Array.isArray(value.rows) || value.rows.length > 100) throw new Error();
-  const ids = new Set<string>(), numbers = new Set<number>();
+  const ids = new Set<string>();
   let count = 0;
   const id = (key: unknown) => {
     if (typeof key !== "string" || !key || key.length > 200 || ids.has(key)) throw new Error();
     ids.add(key);
   };
   for (const row of value.rows) {
+    const numbers = new Set<number>();
     if (!row || typeof row.name !== "string" || row.name.length > 48 || !row.name.trim()
       || !Array.isArray(row.machines) || !["horizontal", "vertical"].includes(row.orientation)) throw new Error();
     id(row.id);

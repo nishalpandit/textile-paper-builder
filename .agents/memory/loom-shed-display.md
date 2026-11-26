@@ -44,18 +44,19 @@ They will specify order-based calculation later.
 **How to apply:** Keep this as a display arrangement until they provide that
 workflow; an unassigned length must not appear as a calculated zero.
 
-The existing top-level "Add row" option is suitable for creating another
-department. Leave that option unchanged; do not repurpose it to create another
-machine line within the same department.
+The top-level creation control is "Create Factory". Each new factory starts
+machine numbering at M1; numbers are unique within that factory, not across
+all factories. Existing machine numbers must not be reset or renumbered.
 
-**Why:** The user clarified, "O OPTION DIPART MENT 2 CREAT KARNE KE LIYE SAHI HAI USE NAHI CHEDENGE".
+**Why:** The user replaced the previous department terminology with factories
+and explicitly requested that each factory can start its machines from 1.
 
-**How to apply:** Distinguish departments from their internal machine rows/lines
-in future layout work without changing the existing top-level creation option.
-The user approved a separate Add line control inside a department. Additional
-facing lines belong beside the existing line in that department's empty space,
-not below it as another department. Each internal line keeps its own aisle,
-direction and Side A/Side B machines.
+**How to apply:** Keep the separate Add line control inside a factory.
+Additional lines continue that factory's numbering; they do not reset to M1.
+Facing lines belong beside the existing line in that factory's empty space,
+not below it as another factory. Each internal line keeps its own aisle,
+direction and Side A/Side B machines. Record identities remain distinct even
+when separate factories both contain M1.
 
 The business workflow tracks which designs can run on a machine, its warp beam
 yarn and meters, RPM, party production completion, and stoppage reasons. Machine
