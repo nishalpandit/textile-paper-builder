@@ -9,6 +9,7 @@ export type LoomLine = { id: string; name: string; orientation: LoomOrientation 
 export type LoomMachine = {
   id: string; number: number; side: LoomSide; beamYarn: string; beamColor: string;
   lineId?: string;
+  fabricWidth?: string;
   warpColors?: LoomWarpColor[];
   beamLength: string; beamRemaining: string; designNo: string; compatibleDesigns: string;
   rpm: string; party: string; pendingMeters: string; picksPerInch: string;
@@ -164,6 +165,10 @@ export function parseLoomShed(raw: string): LoomShedState {
       numbers.add(machine.number);
       for (const field of textFields) {
         if (typeof machine[field] !== 'string' || machine[field].length > 1000) fail('Machine details must be text of at most 1,000 characters.');
+      }
+      if (machine.fabricWidth !== undefined) {
+        if (typeof machine.fabricWidth !== 'string' || machine.fabricWidth.length > 1000) fail('Fabric Width must be text of at most 1,000 characters.');
+        checkNumber(machine.fabricWidth, 'Fabric Width');
       }
       if (typeof machine.beamColor !== 'string' || !/^#[0-9a-f]{6}$/i.test(machine.beamColor)) fail('Choose a valid beam color.');
       if (machine.warpColors !== undefined) {

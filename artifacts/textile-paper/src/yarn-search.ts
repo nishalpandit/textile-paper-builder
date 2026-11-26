@@ -1,7 +1,7 @@
 import type { LibraryYarn, YarnAttributes } from './yarn-library-store';
 
 const normalize = (text: string) => text.normalize('NFKC').toLocaleLowerCase().trim().replace(/\s+/g, ' ');
-const words = (text: string) => normalize(text).match(/[\p{L}\p{N}]+/gu) ?? [];
+const words = (text: string): string[] => normalize(text).match(/[\p{L}\p{N}]+/gu) ?? [];
 
 // Restricted Damerau-Levenshtein also catches swapped adjacent letters.
 export function spellingDistance(a: string, b: string): number {

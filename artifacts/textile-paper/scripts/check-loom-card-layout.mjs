@@ -19,7 +19,7 @@ state = m.addLoomRow(state, 'Vertical preview', 1, 1, 'vertical');
 for (const row of state.rows) {
   const machine = row.machines[1];
   state = m.updateLoomMachine(state, row.id, machine.id, {
-    ...machine, status: 'running', beamLength: '1000', beamRemaining: '750', rpm: '450', picksPerInch: '72', warpColors: [
+    ...machine, status: 'running', beamLength: '1000', beamRemaining: '750', rpm: '450', fabricWidth: '56.5', picksPerInch: '72', warpColors: [
       { id: 'red', yarn: 'Cotton Red', color: '#ef3340', ends: '500' },
       { id: 'gold', yarn: 'Cotton Gold', color: '#ffd100', ends: '300' },
       { id: 'blue', yarn: 'Cotton Blue', color: '#0057b8', ends: '200' },
@@ -61,6 +61,9 @@ assert.doesNotMatch(html, />Beam Yarn</, 'Do not show the redundant Beam Yarn he
 assert.equal((html.match(/>Warp \(m\)</g) ?? []).length, total);
 assert.equal((html.match(/>RPM</g) ?? []).length, total);
 assert.equal((html.match(/>D.A. Pick</g) ?? []).length, total);
+assert.equal((html.match(/data-testid="input-loom-card-width-/g) ?? []).length, total, 'Every card has a directly editable Fabric Width');
+assert.match(html, /aria-label="Fabric Width for machine 2"[^>]*value="56.5"\/><span>Fabric Width<\/span><\/label><span class="ls-machine-stat"[^>]*><strong>—<\/strong><span>D.A. Pick/,
+  'Fabric Width appears immediately above D.A. Pick without moving the machine');
 assert.equal((html.match(/data-testid="input-loom-card-rpm-/g) ?? []).length, total, 'Each card has a directly editable RPM input');
 assert.doesNotMatch(html, /<button[^>]*class="ls-machine"/, 'Editable inputs must not be nested inside a button');
 assert.match(html, /class="ls-machine-no">M2<\/span>[\s\S]*?Cotton Red 50%[\s\S]*?class="ls-machine-beam"[\s\S]*?<strong>750<\/strong>[\s\S]*?aria-label="RPM for machine 2"[^>]*value="450"/,

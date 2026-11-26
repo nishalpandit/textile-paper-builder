@@ -27,9 +27,14 @@ state = moveLoomMachine(state, rowA, state.rows[1].machines[0].id, 1);
 assert.deepEqual(state.rows[1].machines.map(machine => machine.number), [2, 1, 4]);
 const machine = state.rows[1].machines[0], checkpoint = '2026-11-25T10:00:00.000Z';
 const configured = { ...machine, number: 20, beamColor: '#12abef', beamYarn: 'Cotton 40', beamLength: '2000',
-  beamRemaining: '1500', designNo: 'DES-1', compatibleDesigns: 'DES-1, DES-2', rpm: '600', picksPerInch: '60',
+  beamRemaining: '1500', designNo: 'DES-1', compatibleDesigns: 'DES-1, DES-2', rpm: '600', fabricWidth: '56.5', picksPerInch: '60',
   efficiency: '100', hoursPerDay: '24', party: 'Test party', pendingMeters: '914.4', status: 'running' };
 state = updateLoomMachine(state, rowA, machine.id, configured, checkpoint);
+assert.equal(original.rows[0].machines[0].fabricWidth, undefined, 'Existing machines do not need a width migration');
+for (const fabricWidth of ['0', '-1', 'abc', 'Infinity', null]) {
+  assert.throws(() => updateLoomMachine(state, rowA, machine.id, { ...configured, fabricWidth }), /Fabric Width/);
+}
+assert.doesNotThrow(() => updateLoomMachine(state, rowA, machine.id, { ...configured, fabricWidth: '' }), 'Width can be cleared');
 const current = () => state.rows.find(row => row.id === rowA).machines.find(item => item.id === machine.id);
 assert.equal(current().beamColor, '#12abef');
 assert.equal(current().number, 20, 'The display number is editable without replacing the machine');

@@ -220,6 +220,7 @@ function MachineForm({ row, machine, yarns, readOnly, onSave, onDelete, onClose 
           {text('party', 'Party')}
           {text('compatibleDesigns', 'Compatible designs', { full: true })}
           {text('rpm', 'RPM', { numeric: true })}
+          {text('fabricWidth', 'Fabric Width', { numeric: true })}
           {text('picksPerInch', 'Picks per inch', { numeric: true })}
           {text('efficiency', 'Efficiency (%)', { numeric: true })}
           {text('hoursPerDay', 'Run hours per day', { numeric: true })}
@@ -274,10 +275,11 @@ function WarpLabel({ machine }: { machine: WarpSource }) {
   );
 }
 
-function MachineCell({ row, machine: m, index, onOpen, onHistory, onRpm, readOnly }: {
+type CardField = 'rpm' | 'fabricWidth';
+function MachineCell({ row, machine: m, index, onOpen, onHistory, onValue, readOnly }: {
   row: LoomRow; machine: LoomMachine; index: number;
   onOpen: () => void; onHistory: () => void;
-  onRpm: (rpm: string) => void; readOnly: boolean;
+  onValue: (field: CardField, value: string) => void; readOnly: boolean;
 }) {
   return (
     <div className="ls-cell">
@@ -297,9 +299,17 @@ function MachineCell({ row, machine: m, index, onOpen, onHistory, onRpm, readOnl
             <input className="ls-rpm-input" value={m.rpm} inputMode="decimal" placeholder="—"
               aria-label={`RPM for machine ${m.number}`} disabled={readOnly}
               data-testid={`input-loom-card-rpm-${m.id}`}
-              onChange={(e) => onRpm(e.target.value)}
+              onChange={(e) => onValue('rpm', e.target.value)}
               onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') e.currentTarget.blur(); }} />
             <span>RPM</span>
+          </label>
+          <label className="ls-machine-stat" title="Enter Fabric Width directly. Changes are saved automatically." onClick={(e) => e.stopPropagation()}>
+            <input className="ls-rpm-input" value={m.fabricWidth ?? ''} inputMode="decimal" placeholder="—"
+              aria-label={`Fabric Width for machine ${m.number}`} disabled={readOnly}
+              data-testid={`input-loom-card-width-${m.id}`}
+              onChange={(e) => onValue('fabricWidth', e.target.value)}
+              onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') e.currentTarget.blur(); }} />
+            <span>Fabric Width</span>
           </label>
           <span className="ls-machine-stat" title="D.A. Pick will be connected when the order workflow is defined.">
             <strong>—</strong>
@@ -326,7 +336,7 @@ function lineView(row: LoomRow, line: LoomLine): LoomRow {
   return { ...row, name: line.name, orientation: line.orientation, machines: getLoomLineMachines(row, line.id) };
 }
 
-function FacingBlock({ row, sideKey, onOpen, onHistory, onRpm, readOnly }: { row: LoomRow; sideKey: string; onOpen: (m: LoomMachine) => void; onHistory: (m: LoomMachine) => void; onRpm: (m: LoomMachine, rpm: string) => void; readOnly: boolean }) {
+function FacingBlock({ row, sideKey, onOpen, onHistory, onValue, readOnly }: { row: LoomRow; sideKey: string; onOpen: (m: LoomMachine) => void; onHistory: (m: LoomMachine) => void; onValue: (m: LoomMachine, field: CardField, value: string) => void; readOnly: boolean }) {
   const sides: Record<LoomSide, LoomMachine[]> = { A: row.machines.filter((m) => m.side === 'A'), B: row.machines.filter((m) => m.side === 'B') };
   const slots = Math.max(1, sides.A.length, sides.B.length);
   const vertical = row.orientation === 'vertical';
@@ -334,7 +344,7 @@ function FacingBlock({ row, sideKey, onOpen, onHistory, onRpm, readOnly }: { row
     <div className="ls-side" data-side={side} data-testid={`loom-side-${sideKey}-${side}`} role="group" aria-label={`${sideLabel(row.orientation, side)}, ${sides[side].length} ${sides[side].length === 1 ? 'machine' : 'machines'}, facing the aisle`}>
       <span className="ls-side-label">{sideLabel(row.orientation, side)} · {sides[side].length}</span>
       {sides[side].length === 0 && <p className="ls-meta ls-side-empty">No machines on this side</p>}
-      {sides[side].map((m, i) => <MachineCell key={m.id} row={row} machine={m} index={i} onOpen={() => onOpen(m)} onHistory={() => onHistory(m)} onRpm={(rpm) => onRpm(m, rpm)} readOnly={readOnly} />)}
+      {sides[side].map((m, i) => <MachineCell key={m.id} row={row} machine={m} index={i} onOpen={() => onOpen(m)} onHistory={() => onHistory(m)} onValue={(field, value) => onValue(m, field, value)} readOnly={readOnly} />)}
     </div>
   );
   return (
@@ -508,12 +518,12 @@ export default function LoomShedWorkspace({ yarns = [] }: { yarns?: LibraryYarn[
                     <button type="button" className="ls-btn" disabled={blocked} onClick={() => open({ kind: 'addMachines', row, lineId: line.id })} aria-label={`Add machines to ${line.name}`} data-testid={`button-add-loom-line-machines-${line.id}`}><Plus size={13} /> Machines</button>
                   </div>
                   <FacingBlock row={view} sideKey={li === 0 ? row.id : `${row.id}-${line.id}`} onOpen={(machine) => open({ kind: 'machine', row, machine })}
-                    readOnly={blocked} onRpm={(machine, rpm) => {
-                      if (rpm !== '' && (!/^\d+(\.\d*)?$/.test(rpm) || !Number.isFinite(Number(rpm)) || Number(rpm) <= 0)) {
-                        setFormError('RPM must be a positive number, or leave it blank.');
+                    readOnly={blocked} onValue={(machine, field, value) => {
+                      if (value !== '' && (!/^\d+(\.\d*)?$/.test(value) || !Number.isFinite(Number(value)) || Number(value) <= 0)) {
+                        setFormError(`${field === 'rpm' ? 'RPM' : 'Fabric Width'} must be a positive number, or leave it blank.`);
                         return;
                       }
-                      const error = commit((s) => updateLoomMachine(s, row.id, machine.id, { ...machine, rpm }));
+                      const error = commit((s) => updateLoomMachine(s, row.id, machine.id, { ...machine, [field]: value }));
                       setFormError(error);
                     }}
                     onHistory={(machine) => open({ kind: 'history', row, machine })} />
