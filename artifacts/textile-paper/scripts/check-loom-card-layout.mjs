@@ -47,10 +47,10 @@ assert.match(html, /Open status settings/);
 assert.match(html, /Machine history for machine/);
 assert.match(html, /Cotton Red 50%/);
 assert.equal((html.match(/class="ls-machine-beam"/g) ?? []).length, total);
-assert.equal((html.match(/>Beam Yarn</g) ?? []).length, total);
+assert.doesNotMatch(html, />Beam Yarn</, 'Do not show the redundant Beam Yarn heading');
 assert.equal((html.match(/>Beam Remaining</g) ?? []).length, total);
-assert.match(html, /class="ls-machine-top"[\s\S]*?class="ls-machine-no">M2<\/span>[\s\S]*?Beam Yarn[\s\S]*?Cotton Red 50%[\s\S]*?Beam Remaining[\s\S]*?<strong>750 m<\/strong>/,
-  'Yarn is beside the machine number, with remaining metres below the yarn');
+assert.match(html, /class="ls-machine-no">M2<\/span><\/span>[\s\S]*?class="ls-machine-beam"[\s\S]*?Cotton Red 50%[\s\S]*?Beam Remaining[\s\S]*?<strong>750 m<\/strong>/,
+  'The number-only header does not push the illustration down; yarn and metres have their own block');
 assert.match(html, /<strong>— m<\/strong>/, 'Unknown remaining length is a placeholder, not an invented zero');
 assert.doesNotMatch(html, /750 m left/, 'Remaining length is not duplicated below the illustration');
 const css = await readFile(`${root}src/loom-shed/loom-shed.css`, 'utf8');
@@ -58,6 +58,8 @@ assert.match(css, /\.ls-loom-wrap \{[^}]*grid-template-columns: minmax\(0, 1fr\)
   'Center the rotated 104px illustration in its actual 78px wrapper on both sides, not in an overflowing intrinsic grid track');
 assert.match(css, /data-side="A"\].*ls-loom-wrap \{ justify-self: end;/);
 assert.match(css, /data-side="B"\].*ls-loom-wrap \{ justify-self: start;/);
+assert.match(css, /data-side="A"\].*ls-machine-beam \{ grid-area: 2 \/ 1;/, 'A details use the space behind the aisle-aligned machine');
+assert.match(css, /data-side="B"\].*ls-machine-beam \{ grid-area: 2 \/ 2;/, 'B details mirror A without moving the illustration');
 assert.match(css, /\.ls-lines \{[^}]*display: flex;[^}]*overflow-x: auto;/, 'Machine lines share a side-by-side scroller inside their department');
 // A synthetic, read-only SSR fixture uses the real component and CSS for
 // inexpensive screenshots without accessing a signed-in user's records.
