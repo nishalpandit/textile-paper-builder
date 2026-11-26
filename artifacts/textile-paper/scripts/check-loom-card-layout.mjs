@@ -19,7 +19,7 @@ state = m.addLoomRow(state, 'Vertical preview', 1, 1, 'vertical');
 for (const row of state.rows) {
   const machine = row.machines[1];
   state = m.updateLoomMachine(state, row.id, machine.id, {
-    ...machine, status: 'running', warpColors: [
+    ...machine, status: 'running', beamLength: '1000', beamRemaining: '750', warpColors: [
       { id: 'red', yarn: 'Cotton Red', color: '#ef3340', ends: '500' },
       { id: 'gold', yarn: 'Cotton Gold', color: '#ffd100', ends: '300' },
       { id: 'blue', yarn: 'Cotton Blue', color: '#0057b8', ends: '200' },
@@ -46,6 +46,13 @@ assert.match(html, /data-orientation="vertical"/);
 assert.match(html, /Open status settings/);
 assert.match(html, /Machine history for machine/);
 assert.match(html, /Cotton Red 50%/);
+assert.equal((html.match(/class="ls-machine-beam"/g) ?? []).length, total);
+assert.equal((html.match(/>Beam Yarn</g) ?? []).length, total);
+assert.equal((html.match(/>Beam Remaining</g) ?? []).length, total);
+assert.match(html, /class="ls-machine-top"[\s\S]*?class="ls-machine-no">M2<\/span>[\s\S]*?Beam Yarn[\s\S]*?Cotton Red 50%[\s\S]*?Beam Remaining[\s\S]*?<strong>750 m<\/strong>/,
+  'Yarn is beside the machine number, with remaining metres below the yarn');
+assert.match(html, /<strong>— m<\/strong>/, 'Unknown remaining length is a placeholder, not an invented zero');
+assert.doesNotMatch(html, /750 m left/, 'Remaining length is not duplicated below the illustration');
 const css = await readFile(`${root}src/loom-shed/loom-shed.css`, 'utf8');
 assert.match(css, /\.ls-loom-wrap \{[^}]*grid-template-columns: minmax\(0, 1fr\)/,
   'Center the rotated 104px illustration in its actual 78px wrapper on both sides, not in an overflowing intrinsic grid track');

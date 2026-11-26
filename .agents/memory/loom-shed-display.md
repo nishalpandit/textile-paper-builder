@@ -15,8 +15,15 @@ Existing single-color beams have unknown Ends; do not invent a count when upgrad
 Inside each machine card, align the beam illustration toward the aisle on
 both Side A and Side B; the user explicitly corrected a one-sided alignment.
 The user wants status and Machine History buttons instead of machine reorder
-arrows. History contents and use of remaining empty card space are deferred
-until the user specifies them; do not invent those details.
+arrows. History contents are deferred until the user specifies them.
+Show beam yarn beside the machine number and remaining beam length below
+the yarn. Order-based calculation is deferred; for now only prepare the display,
+preserve existing entered values, and do not invent a remaining length.
+
+**Why:** The user wants to specify how the order-based calculation works later.
+
+**How to apply:** Keep this as a display arrangement until they provide that
+workflow; an unassigned length must not appear as a calculated zero.
 
 The existing top-level "Add row" option is suitable for creating another
 department. Leave that option unchanged; do not repurpose it to create another

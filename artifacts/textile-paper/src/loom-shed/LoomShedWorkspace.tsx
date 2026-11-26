@@ -258,10 +258,17 @@ function MachineCell({ row, machine: m, index, onOpen, onHistory }: {
         aria-label={`Machine ${m.number}, ${sideLabel(row.orientation, m.side)} position ${index + 1}, ${STATUS_LABEL[m.status]}, beam ${warpSummary(m)}. Open details`}>
         <span className="ls-machine-top">
           <span className="ls-machine-no">M{m.number}</span>
+          <span className="ls-machine-beam">
+            <span className="ls-beam-caption">Beam Yarn</span>
+            <WarpLabel machine={m} />
+            <span className="ls-beam-remaining" title="Order-based calculation will be added later.">
+              <span className="ls-beam-caption">Beam Remaining</span>
+              <strong>{m.beamRemaining.trim() ? `${m.beamRemaining} m` : '— m'}</strong>
+            </span>
+          </span>
         </span>
         <Loom fill={warpFill(m)} facing={facingFor(row.orientation, m.side)} />
-        <WarpLabel machine={m} />
-        <span className="ls-meta">{m.designNo ? `Design ${m.designNo}` : 'No design'}{m.beamRemaining ? ` · ${m.beamRemaining} m left` : ''}</span>
+        <span className="ls-meta">{m.designNo ? `Design ${m.designNo}` : 'No design'}</span>
         {m.status === 'stopped' && m.stopReason && <span className="ls-meta" style={{ color: '#a3322a' }}>{m.stopReason}</span>}
       </button>
       <div className="ls-machine-actions">
