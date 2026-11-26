@@ -27,6 +27,16 @@ for (const row of state.rows) {
   });
 }
 state = m.addLoomLine(state, state.rows[1].id, 'Line 2', 1, 1, 'vertical');
+for (const row of state.rows) {
+  for (const machine of row.machines.filter(machine => machine.status === 'idle')) {
+    assert.equal(machine.rpm, '200', 'New machines default to 200 RPM');
+    assert.equal(machine.beamLength, '500', 'New beams default to 500 metres');
+    assert.equal(machine.beamRemaining, '500', 'New beams start with 500 metres remaining');
+  }
+}
+// Existing/explicitly cleared values remain unknown rather than being defaulted on read.
+const cleared = state.rows[0].machines[0];
+state = m.updateLoomMachine(state, state.rows[0].id, cleared.id, { ...cleared, beamLength: '', beamRemaining: '', rpm: '' });
 const raw = JSON.stringify(state);
 globalThis.localStorage = {
   getItem: key => key === m.loomShedKey ? raw : null,

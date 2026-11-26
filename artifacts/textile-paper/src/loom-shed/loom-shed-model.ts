@@ -217,8 +217,8 @@ function countValid(count: number) {
   if (!Number.isInteger(count) || count < 1 || count > 200) fail('Add between 1 and 200 machines at a time.');
 }
 function newMachine(number: number, side: LoomSide): LoomMachine {
-  return { id: crypto.randomUUID(), number, side, beamYarn: '', beamColor: '#b5bdcc', beamLength: '', beamRemaining: '',
-    designNo: '', compatibleDesigns: '', rpm: '', party: '', pendingMeters: '', picksPerInch: '',
+  return { id: crypto.randomUUID(), number, side, beamYarn: '', beamColor: '#b5bdcc', beamLength: '500', beamRemaining: '500',
+    designNo: '', compatibleDesigns: '', rpm: '200', party: '', pendingMeters: '', picksPerInch: '',
     efficiency: '', hoursPerDay: '', status: 'idle', stopReason: '', updatedAt: new Date().toISOString(), stops: [] };
 }
 function nextMachines(state: LoomShedState, count: number, side: LoomSide = 'A') {
