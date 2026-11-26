@@ -10,6 +10,7 @@ export type LoomMachine = {
   id: string; number: number; side: LoomSide; beamYarn: string; beamColor: string;
   lineId?: string;
   fabricWidth?: string;
+  pannaCount?: 1 | 2 | 3;
   warpColors?: LoomWarpColor[];
   beamLength: string; beamRemaining: string; designNo: string; compatibleDesigns: string;
   rpm: string; party: string; pendingMeters: string; picksPerInch: string;
@@ -163,6 +164,9 @@ export function parseLoomShed(raw: string): LoomShedState {
         fail('Every machine must belong to an existing line in its own factory.');
       }
       numbers.add(machine.number);
+      if (machine.pannaCount !== undefined && ![1, 2, 3].includes(machine.pannaCount)) {
+        fail('Choose 1, 2 or 3 pannas for this machine.');
+      }
       for (const field of textFields) {
         if (typeof machine[field] !== 'string' || machine[field].length > 1000) fail('Machine details must be text of at most 1,000 characters.');
       }

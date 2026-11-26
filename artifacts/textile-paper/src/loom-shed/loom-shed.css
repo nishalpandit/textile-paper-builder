@@ -26,7 +26,7 @@
 .ls-row-name { margin: 0; font-size: 16px; font-weight: 700; margin-right: auto; }
 .ls-row-count { font-size: 12px; color: #5a6780; font-weight: 400; margin-left: 6px; }
 .ls-floor { padding: 14px 12px 16px; overflow-x: auto; background: linear-gradient(180deg, #f5f7fb, #e9edf5); perspective: 900px; }
-.ls-cell { display: grid; grid-template-rows: 1fr auto; gap: 4px; width: 156px; flex: 0 0 156px; }
+.ls-cell { display: grid; grid-template-rows: 1fr auto; gap: 4px; width: calc(156px + (var(--panna-count, 1) - 1) * 80px); flex: 0 0 calc(156px + (var(--panna-count, 1) - 1) * 80px); }
 .ls-machine { position: relative; display: grid; gap: 6px; width: 100%; padding: 8px 8px 9px; border: 1px solid #bfcadd; border-radius: 7px; background: #fff; text-align: left; color: var(--ls-ink); box-shadow: 0 3px 0 #d3dae7, 0 6px 12px rgba(32,52,91,.08); transition: transform .15s ease, box-shadow .15s ease; }
 .ls-machine:hover { transform: translateY(-2px); box-shadow: 0 5px 0 #c3ccdc, 0 9px 16px rgba(32,52,91,.12); }
 .ls-machine-top { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -56,6 +56,8 @@
 .ls-beam::before, .ls-beam::after { content: ''; position: absolute; top: -3px; width: 8px; height: 30px; border-radius: 4px; background: linear-gradient(90deg, #8b97ab, #d6dce6, #8b97ab); border: 1px solid #56637a; }
 .ls-beam::before { left: -4px; } .ls-beam::after { right: -4px; }
 .ls-beam.is-empty { background: repeating-linear-gradient(135deg, #e7ebf2 0 5px, #d4dae5 5px 10px); border-style: dashed; }
+.ls-panna-bank { position: absolute; inset: 0 8px; display: grid; grid-template-columns: repeat(var(--panna-count), minmax(0, 1fr)); gap: 10px; }
+.ls-panna-unit { position: relative; min-width: 0; }
 .ls-yarn { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 12px; }
 .ls-chip { flex: 0 0 auto; width: 13px; height: 13px; border-radius: 3px; border: 1px solid rgba(20,30,50,.4); background: var(--beam-fill, transparent); }
 .ls-yarn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -78,7 +80,7 @@
 .ls-color-row { display: flex; gap: 8px; align-items: center; }
 .ls-color-row input[type="color"] { width: 48px; padding: 2px; cursor: pointer; }
 .ls-preview { display: flex; align-items: center; gap: 12px; padding: 10px; margin-bottom: 12px; border: 1px solid #d5ddea; border-radius: 7px; background: #f2f5fa; }
-.ls-preview .ls-loom { width: 140px; flex: 0 0 auto; }
+.ls-preview .ls-loom { width: 100%; flex: 0 0 auto; }
 .ls-estimate { margin-top: 12px; padding: 10px 12px; border: 1px solid #d5ddea; border-radius: 6px; background: #f6f8fc; font-size: 12px; display: grid; gap: 3px; }
 .ls-estimate strong { font-size: 13px; }
 .ls-warn { color: #8a5a12; }
@@ -86,7 +88,7 @@
 .ls-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 .ls-error { color: #a3322a; font-size: 12px; }
 .ls-inline-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
-@media (max-width: 600px) { .ls-grid { grid-template-columns: 1fr; } .ls-cell { width: 132px; flex-basis: 132px; } .ls-preview { flex-wrap: wrap; } }
+@media (max-width: 600px) { .ls-grid { grid-template-columns: 1fr; } .ls-cell { width: calc(132px + (var(--panna-count, 1) - 1) * 80px); flex-basis: calc(132px + (var(--panna-count, 1) - 1) * 80px); } .ls-preview { flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { .ls-machine, .ls-btn { transition: none; } .ls-machine:hover { transform: none; } }
 
 /* Facing lines with aisle */
@@ -111,11 +113,11 @@
 .ls-loom-wrap { position: relative; height: 78px; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; }
 .ls-loom-wrap > .ls-loom { width: 100%; }
 .ls-loom-wrap[data-facing="up"] > .ls-loom { transform: rotate(180deg); transform-origin: center; }
-.ls-loom-wrap[data-facing="left"], .ls-loom-wrap[data-facing="right"] { height: 112px; }
-.ls-loom-wrap[data-facing="left"] > .ls-loom, .ls-loom-wrap[data-facing="right"] > .ls-loom { width: 104px; transform-origin: center; }
+.ls-loom-wrap[data-facing="left"], .ls-loom-wrap[data-facing="right"] { height: calc(112px + (var(--panna-count, 1) - 1) * 80px); }
+.ls-loom-wrap[data-facing="left"] > .ls-loom, .ls-loom-wrap[data-facing="right"] > .ls-loom { width: calc(104px + (var(--panna-count, 1) - 1) * 80px); transform-origin: center; }
 .ls-loom-wrap[data-facing="right"] > .ls-loom { transform: rotate(-90deg); }
 .ls-loom-wrap[data-facing="left"] > .ls-loom { transform: rotate(90deg); }
-.ls-preview .ls-loom-wrap { width: 140px; flex: 0 0 auto; }
+.ls-preview .ls-loom-wrap { width: calc(140px + (var(--panna-count, 1) - 1) * 80px); max-width: 100%; flex: 0 0 auto; }
 /* Keep the illustration by the aisle-facing edge, without changing the
    thread direction. Beam details use the empty space behind the illustration. */
 .ls-machine { align-content: start; }

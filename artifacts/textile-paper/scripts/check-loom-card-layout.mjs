@@ -19,12 +19,13 @@ state = m.addLoomRow(state, 'Vertical preview', 1, 1, 'vertical');
 for (const row of state.rows) {
   const machine = row.machines[1];
   state = m.updateLoomMachine(state, row.id, machine.id, {
-    ...machine, status: 'running', beamLength: '1000', beamRemaining: '750', rpm: '450', fabricWidth: '56.5', picksPerInch: '72', warpColors: [
+    ...machine, pannaCount: 3, status: 'running', beamLength: '1000', beamRemaining: '750', rpm: '450', fabricWidth: '56.5', picksPerInch: '72', warpColors: [
       { id: 'red', yarn: 'Cotton Red', color: '#ef3340', ends: '500' },
       { id: 'gold', yarn: 'Cotton Gold', color: '#ffd100', ends: '300' },
       { id: 'blue', yarn: 'Cotton Blue', color: '#0057b8', ends: '200' },
     ],
   });
+  state = m.updateLoomMachine(state, row.id, row.machines[0].id, { ...row.machines[0], pannaCount: 2 });
 }
 state = m.addLoomLine(state, state.rows[1].id, 'Line 2', 1, 1, 'vertical');
 for (const row of state.rows) {
@@ -44,6 +45,14 @@ globalThis.localStorage = {
 };
 const html = renderToStaticMarkup(createElement(m.Workspace, { yarnNames: [] }));
 const total = state.rows.reduce((sum, row) => sum + row.machines.length, 0);
+const beams = state.rows.reduce((sum, row) => sum + row.machines.reduce((n, machine) => n + (machine.pannaCount ?? 1), 0), 0);
+assert.equal((html.match(/class="ls-beam(?: is-empty)?"/g) ?? []).length, beams, 'Each machine draws exactly its selected number of beams');
+assert.equal((html.match(/class="ls-loom-side l"/g) ?? []).length, total, 'Several beams share one machine frame, not separate machine drawings');
+assert.match(html, /data-facing="up" data-pannas="2"/);
+assert.match(html, /data-facing="down" data-pannas="3"/);
+assert.match(html, /data-facing="left" data-pannas="2"/);
+assert.match(html, /data-facing="right" data-pannas="3"/);
+assert.match(html, /data-pannas="1"/, 'Machines without a stored count keep one beam');
 assert.equal((html.match(/data-testid="button-loom-status-/g) ?? []).length, total);
 assert.equal((html.match(/data-testid="button-loom-history-/g) ?? []).length, total);
 assert.equal((html.match(/data-testid="loom-machine-/g) ?? []).length, total, 'Each machine renders in exactly one line');

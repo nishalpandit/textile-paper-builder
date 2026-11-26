@@ -81,13 +81,21 @@ function warpSummary(m: WarpSource) {
   return bands.map((b) => `${warpYarnLabel(b)} ${b.color || 'no color'}${bands.length > 1 ? ` ${warpShare(b.percentage)}` : ''}`).join(', ');
 }
 
-function Loom({ fill, facing = 'down' }: { fill: string | null; facing?: Facing }) {
+function Loom({ fill, facing = 'down', pannaCount = 1 }: { fill: string | null; facing?: Facing; pannaCount?: 1 | 2 | 3 }) {
+  const beam = () => <>
+    {fill && <div className="ls-loom-threads" />}
+    <div className={`ls-beam${fill ? '' : ' is-empty'}`} />
+  </>;
   return (
-    <div className="ls-loom-wrap" data-facing={facing} aria-hidden="true">
+    <div className="ls-loom-wrap" data-facing={facing} data-pannas={pannaCount}
+      style={{ ['--panna-count' as string]: pannaCount }} aria-hidden="true">
     <div className="ls-loom" style={{ ['--beam-fill' as string]: fill ?? 'linear-gradient(#cfd6e2, #cfd6e2)' }}>
       <div className="ls-loom-side l" /><div className="ls-loom-side r" />
-      {fill && <div className="ls-loom-threads" />}
-      <div className={`ls-beam${fill ? '' : ' is-empty'}`} />
+      {pannaCount === 1 ? beam() : (
+        <div className="ls-panna-bank">
+          {Array.from({ length: pannaCount }, (_, index) => <div className="ls-panna-unit" key={index} data-panna={index + 1}>{beam()}</div>)}
+        </div>
+      )}
       <div className="ls-loom-bed" />
     </div>
     </div>
@@ -159,7 +167,7 @@ function MachineForm({ row, machine, yarns, readOnly, onSave, onDelete, onClose 
     <Modal title={`Machine ${machine.number}`} sub={`${row.name}. Manual entries only, not connected to live machine data.`} onClose={onClose}>
       <form onSubmit={submit} noValidate>
         <div className="ls-preview">
-          <Loom fill={bandFill(bands)} />
+          <Loom fill={bandFill(bands)} pannaCount={draft.pannaCount ?? 1} />
           <div className="ls-legend" data-testid="list-loom-warp-legend">
             {multi && !endsValid && <span className="ls-warn">Provisional preview: equal stripes until every Ends value is filled.</span>}
             {bands.map((b) => (
@@ -176,6 +184,16 @@ function MachineForm({ row, machine, yarns, readOnly, onSave, onDelete, onClose 
             <input value={machineNumber} inputMode="numeric" disabled={readOnly}
               onChange={(e) => setMachineNumber(e.target.value)} data-testid="input-loom-machine-number" />
             <span className="ls-meta">Use a unique number within this factory. Another factory can have the same machine number. Records stay with this machine.</span>
+          </label>
+          <label className="ls-field full">Panna / Beam count
+            <select value={draft.pannaCount ?? 1} disabled={readOnly}
+              onChange={(e) => set('pannaCount', Number(e.target.value) as 1 | 2 | 3)}
+              data-testid="select-loom-panna-count">
+              <option value="1">1 Panna — 1 beam</option>
+              <option value="2">2 Pannas — 2 beams</option>
+              <option value="3">3 Pannas — 3 beams</option>
+            </select>
+            <span className="ls-meta">One machine card expands to show all its beams. Fabric Width is the width of one panna; production calculations are unchanged.</span>
           </label>
           <fieldset className="ls-warp full">
             <legend>Warp colors on this beam</legend>
@@ -282,14 +300,14 @@ function MachineCell({ row, machine: m, index, onOpen, onHistory, onValue, readO
   onValue: (field: CardField, value: string) => void; readOnly: boolean;
 }) {
   return (
-    <div className="ls-cell">
+    <div className="ls-cell" data-pannas={m.pannaCount ?? 1} style={{ ['--panna-count' as string]: m.pannaCount ?? 1 }}>
       <div className="ls-machine" data-testid={`loom-machine-${m.id}`} onClick={onOpen}>
         <button type="button" className="ls-machine-top"
-          aria-label={`Machine ${m.number}, ${sideLabel(row.orientation, m.side)} position ${index + 1}, ${STATUS_LABEL[m.status]}, beam ${warpSummary(m)}. Open details`}>
+          aria-label={`Machine ${m.number}, ${m.pannaCount ?? 1} panna${(m.pannaCount ?? 1) > 1 ? 's' : ''}, ${sideLabel(row.orientation, m.side)} position ${index + 1}, ${STATUS_LABEL[m.status]}, beam ${warpSummary(m)}. Open details`}>
           <span className="ls-machine-no">M{m.number}</span>
           <WarpLabel machine={m} />
         </button>
-        <Loom fill={warpFill(m)} facing={facingFor(row.orientation, m.side)} />
+        <Loom fill={warpFill(m)} facing={facingFor(row.orientation, m.side)} pannaCount={m.pannaCount ?? 1} />
         <span className="ls-machine-beam">
           <span className="ls-machine-stat" title="Remaining warp in metres. Order-based calculation will be added later.">
             <strong>{m.beamRemaining.trim() || '—'}</strong>

@@ -32,6 +32,11 @@ in this context means inches per panna, not a machine number.
 
 **How to apply:** Distinguish panna count from individual fabric width; do not
 interpret 62 as the machine's identity or invent production rules from it.
+Show two or three beams within one machine drawing and enlarge that machine's
+card accordingly, rather than creating separate machine cards for its pannas.
+
+**Why:** The user wants to identify a multi-panna machine visually by its larger
+card and two or three visible beams.
 
 Warp suggestions must show Denier / Filament / TPM — Yarn Name from Yarn Library.
 Select the existing library yarn and copy its details; never require users to
