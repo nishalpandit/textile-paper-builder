@@ -56,7 +56,7 @@
 .ls-beam::before, .ls-beam::after { content: ''; position: absolute; top: -3px; width: 8px; height: 30px; border-radius: 4px; background: linear-gradient(90deg, #8b97ab, #d6dce6, #8b97ab); border: 1px solid #56637a; }
 .ls-beam::before { left: -4px; } .ls-beam::after { right: -4px; }
 .ls-beam.is-empty { background: repeating-linear-gradient(135deg, #e7ebf2 0 5px, #d4dae5 5px 10px); border-style: dashed; }
-.ls-panna-bank { position: absolute; inset: 0 8px; display: grid; grid-template-columns: repeat(var(--panna-count), minmax(0, 1fr)); gap: 10px; }
+.ls-panna-bank { position: absolute; inset: 0 8px; display: grid; grid-template-columns: repeat(var(--panna-count), minmax(0, 1fr)); gap: 3px; }
 .ls-panna-unit { position: relative; min-width: 0; }
 .ls-yarn { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 12px; }
 .ls-chip { flex: 0 0 auto; width: 13px; height: 13px; border-radius: 3px; border: 1px solid rgba(20,30,50,.4); background: var(--beam-fill, transparent); }
