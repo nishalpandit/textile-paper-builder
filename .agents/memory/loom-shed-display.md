@@ -25,6 +25,14 @@ are deferred; preserve entered values and show unknown values as unassigned.
 RPM is entered directly by the user on the machine card, not supplied by an
 order calculation or live machine connection.
 
+A machine can weave two or three pannas, each 62 inches wide. The user's "62"
+in this context means inches per panna, not a machine number.
+
+**Why:** The user explicitly clarified "62 इंच के 2–3 पने".
+
+**How to apply:** Distinguish panna count from individual fabric width; do not
+interpret 62 as the machine's identity or invent production rules from it.
+
 Warp suggestions must show Denier / Filament / TPM — Yarn Name from Yarn Library.
 Select the existing library yarn and copy its details; never require users to
 type those specifications again in Loom Shed.
