@@ -25,15 +25,17 @@ are deferred; preserve entered values and show unknown values as unassigned.
 RPM is entered directly by the user on the machine card, not supplied by an
 order calculation or live machine connection.
 
-Adding or changing a beam's warp requires Denier, Filament, TPM and Yarn Name.
+Warp suggestions must show Denier / Filament / TPM — Yarn Name from Yarn Library.
+Select the existing library yarn and copy its details; never require users to
+type those specifications again in Loom Shed.
 Do not invalidate older saved beams that lack these specifications or require
 them just to update unrelated machine settings.
 
-**Why:** The user requires these four details for warp entry; existing local and
-synced machines must remain usable without invented yarn specifications.
+**Why:** The user corrected the separate-entry approach: this information is
+already entered in Yarn Library and must appear in suggestions without re-entry.
 
-**How to apply:** Require complete specifications in edited warp entries, while
-accepting missing historical specifications when reading existing data.
+**How to apply:** Use library records, not name-only suggestions. Keep unknown
+library details unknown and preserve historical beam records.
 
 **Why:** After correcting the moved machine, the user provided a compact card
 reference and said it was an idea, with the final UI styling left to us.

@@ -4,7 +4,7 @@ export type LoomStatus = 'idle' | 'running' | 'stopped';
 export type LoomSide = 'A' | 'B';
 export type LoomOrientation = 'horizontal' | 'vertical';
 export type LoomStop = { id: string; reason: string; startedAt: string; endedAt: string | null };
-export type LoomWarpColor = { id: string; yarn: string; color: string; ends: string; denier?: string; filament?: string; tpm?: string };
+export type LoomWarpColor = { id: string; yarn: string; color: string; ends: string; libraryYarnId?: string; denier?: string; filament?: string; tpm?: string };
 export type LoomLine = { id: string; name: string; orientation: LoomOrientation };
 export type LoomMachine = {
   id: string; number: number; side: LoomSide; beamYarn: string; beamColor: string;
@@ -49,6 +49,9 @@ export function validateLoomWarpColors(colors: unknown, requireDetails = false):
       return 'Each warp color needs a unique record.';
     }
     ids.add(color.id);
+    if (color.libraryYarnId !== undefined && (typeof color.libraryYarnId !== 'string' || color.libraryYarnId.length > 200)) {
+      return `Choose a valid library yarn for warp color ${i + 1}.`;
+    }
     for (const [key, label] of [['denier', 'Denier'], ['filament', 'Filament'], ['tpm', 'TPM']] as const) {
       const value = color[key];
       if (value !== undefined && (typeof value !== 'string' || value.length > 100)) {

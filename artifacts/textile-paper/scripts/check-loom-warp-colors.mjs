@@ -4,8 +4,23 @@ const require = createRequire(import.meta.url);
 const { build } = createRequire(require.resolve('vite/package.json'))('esbuild');
 const root = new URL('../', import.meta.url).pathname;
 const outfile = `${root}.cache/loom-warp-colors.cjs`;
-await build({ entryPoints: [`${root}src/loom-shed/loom-shed-model.ts`], outfile, bundle: true, platform: 'node', format: 'cjs' });
+await build({ stdin: { contents: 'export * from "./src/loom-shed/loom-shed-model"; export * from "./src/loom-shed/loom-warp-library";', resolveDir: root, loader: 'ts' }, outfile, bundle: true, platform: 'node', format: 'cjs' });
 const m = require(outfile);
+const catalogue = [
+  { id: 'fine', name: 'Kota', denier: 150, filament: '72', tpm: '0', rate: null, gstPercent: null },
+  { id: 'twisted', name: 'Kota', denier: 300, filament: '144', tpm: '1200', rate: null, gstPercent: null },
+];
+assert.deepEqual(m.warpYarnSuggestions(catalogue).map(s => s.label),
+  ['150 / 72 / 0 — Kota', '300 / 144 / 1200 — Kota']);
+const existingWarp = { id: 'warp', yarn: 'Old', color: '#ff0000', ends: '750' };
+const selectedWarp = m.chooseWarpYarn(existingWarp, catalogue[1]);
+assert.deepEqual(selectedWarp, { ...existingWarp, yarn: 'Kota', libraryYarnId: 'twisted', denier: '300', filament: '144', tpm: '1200' },
+  'Selecting the exact catalogue entry copies all specifications without changing color or Ends');
+const duplicates = m.warpYarnSuggestions([catalogue[0], { ...catalogue[0], id: 'duplicate' }]);
+assert.equal(new Set(duplicates.map(s => s.label)).size, 2, 'Identical display names remain independently selectable');
+const incomplete = { ...catalogue[0], denier: null, filament: '', tpm: undefined };
+assert.equal(m.libraryWarpLabel(incomplete), '— / — / — — Kota', 'Missing catalogue details are not invented or requested again');
+assert.equal(m.chooseWarpYarn(existingWarp, incomplete).tpm, '');
 let state = m.addLoomRow(m.EMPTY_LOOM_SHED, 'Warp tests', 1, 1, 'vertical');
 const rowId = state.rows[0].id, machineId = state.rows[0].machines[0].id;
 const machine = () => state.rows[0].machines[0];
@@ -72,7 +87,7 @@ assert.equal(machine().beamColor, '#0033ff', 'Removing colors updates the legacy
 assert.equal(machine().updatedAt, checkpoint);
 assert.equal(m.saveLoomShed(state, storage), null);
 assert.deepEqual(m.readLoomShed(storage).state, state);
-const detailed = [{ ...colors[0], denier: '150', filament: '72', tpm: '0', ends: '' }];
+const detailed = [{ ...m.chooseWarpYarn(colors[0], catalogue[0]), ends: '' }];
 assert.equal(m.validateLoomWarpColors(detailed, true), null, 'Zero TPM is an explicit value, not missing');
 for (const field of ['denier', 'filament', 'tpm', 'yarn']) {
   assert.equal(typeof m.validateLoomWarpColors([{ ...detailed[0], [field]: ' ' }], true), 'string', `${field} is required for new/edited warp`);

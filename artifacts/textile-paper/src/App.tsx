@@ -921,7 +921,7 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
         </section>
       </PaperEditorViewport>
       {activeSection === 'loom-shed' && canAccessUserAdmin() && <WorkspaceZoomSurface className="loom-shed-surface no-print">
-        <LoomShedWorkspace yarnNames={yarnSuggestions.map(yarn => yarn.value)} />
+        <LoomShedWorkspace yarns={yarns} />
       </WorkspaceZoomSurface>}
       {activeSection === 'yarn' && <WorkspaceZoomSurface className="sales-section no-print">
         <h1>Yarn Library</h1>

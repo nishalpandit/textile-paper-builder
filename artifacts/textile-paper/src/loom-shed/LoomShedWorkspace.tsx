@@ -11,6 +11,8 @@ import {
 import './loom-shed.css';
 import LoomSyncControls, { LoomSyncConflict } from './LoomSyncControls';
 import { setLoomDraftOpen } from './loom-sync-context';
+import type { LibraryYarn } from '../yarn-library-store';
+import { chooseWarpYarn, warpYarnSuggestions } from './loom-warp-library';
 
 type Dialog =
   | { kind: 'addRow' }
@@ -96,14 +98,16 @@ function fmtHours(h: number) {
   return `${(h / 24).toFixed(1)} days (${h.toFixed(0)} h)`;
 }
 
-function MachineForm({ row, machine, yarnNames, readOnly, onSave, onDelete, onClose }: {
-  row: LoomRow; machine: LoomMachine; yarnNames: string[]; readOnly: boolean;
+function MachineForm({ row, machine, yarns, readOnly, onSave, onDelete, onClose }: {
+  row: LoomRow; machine: LoomMachine; yarns: LibraryYarn[]; readOnly: boolean;
   onSave: (draft: LoomMachine) => string | null; onDelete: () => void; onClose: () => void;
 }) {
   const [draft, setDraft] = useState<LoomMachine>(() => ({ ...machine, stops: [...machine.stops] }));
   const [machineNumber, setMachineNumber] = useState(String(machine.number));
   const [error, setError] = useState<string | null>(null);
   const [colors, setColors] = useState<LoomWarpColor[]>(() => getLoomWarpColors(machine).map((c) => ({ ...c })));
+  const suggestions = warpYarnSuggestions(yarns);
+  const [queries, setQueries] = useState<Record<string, string>>({});
   const setColor = (i: number, patch: Partial<LoomWarpColor>) => {
     setError(null);
     setColors((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)));
@@ -135,7 +139,14 @@ function MachineForm({ row, machine, yarnNames, readOnly, onSave, onDelete, onCl
     }
     if (draft.status === 'stopped' && !draft.stopReason.trim()) { setError('Enter a stop reason for a stopped machine.'); return; }
     const warpChanged = JSON.stringify(colors) !== JSON.stringify(getLoomWarpColors(machine));
-    const warpError = validateLoomWarpColors(colors, warpChanged);
+    const originals = getLoomWarpColors(machine);
+    const unselected = colors.findIndex(color => {
+      const original = originals.find(item => item.id === color.id);
+      return JSON.stringify(color) !== JSON.stringify(original)
+        && !yarns.some(yarn => yarn.id === color.libraryYarnId);
+    });
+    if (unselected >= 0) { setError(`Choose a yarn from Yarn Library suggestions for warp color ${unselected + 1}.`); return; }
+    const warpError = validateLoomWarpColors(colors);
     if (warpError) { setError(warpError); return; }
     const legacySingle = machine.warpColors === undefined && !warpChanged;
     const err = onSave(legacySingle
@@ -159,7 +170,7 @@ function MachineForm({ row, machine, yarnNames, readOnly, onSave, onDelete, onCl
             <span className="ls-meta" data-testid="text-loom-warp-total">{totalEnds != null ? `Total ends: ${totalEnds}` : multi ? 'Total ends: fill Ends for every color' : 'Ends not entered'}</span>
           </div>
         </div>
-        <datalist id="ls-yarn-names">{yarnNames.map((n) => <option key={n} value={n} />)}</datalist>
+        <datalist id="ls-yarn-names">{suggestions.map(({ label, yarn }) => <option key={yarn.id} value={label} />)}</datalist>
         <div className="ls-grid">
           <label className="ls-field full">Machine number
             <input value={machineNumber} inputMode="numeric" disabled={readOnly}
@@ -168,20 +179,21 @@ function MachineForm({ row, machine, yarnNames, readOnly, onSave, onDelete, onCl
           </label>
           <fieldset className="ls-warp full">
             <legend>Warp colors on this beam</legend>
-            <span className="ls-meta">Denier, Filament, TPM and Yarn Name are required when adding or changing warp. {multi ? 'Each color needs whole Ends; stripes follow the Ends share.' : 'One color fills the whole beam. Ends may stay blank.'}</span>
+            <span className="ls-meta">Choose a yarn from Yarn Library. Suggestions show Denier / Filament / TPM — Yarn Name; details are copied automatically. Missing library details appear as —. {multi ? 'Each color needs whole Ends; stripes follow the Ends share.' : 'One color fills the whole beam. Ends may stay blank.'}</span>
+            {yarns.length === 0 && <span className="ls-warn">No library yarns available. Add yarns in Yarn Library first.</span>}
             {colors.map((c, i) => (
               <div className="ls-warp-row" key={c.id}>
                 <span className="ls-warp-index">{i + 1}</span>
-                {([['denier', 'Denier'], ['filament', 'Filament'], ['tpm', 'TPM']] as const).map(([key, label]) => (
-                  <label className="ls-field" key={key}>{label} *
-                    <input value={c[key] ?? ''} disabled={readOnly} maxLength={100}
-                      aria-label={`Warp ${i + 1} ${label}`} aria-required="true"
-                      onChange={(e) => setColor(i, { [key]: e.target.value })}
-                      data-testid={`input-loom-warp-${key}-${i}`} />
-                  </label>
-                ))}
-                <label className="ls-field">Yarn Name *
-                  <input value={c.yarn} list="ls-yarn-names" disabled={readOnly} onChange={(e) => setColor(i, { yarn: e.target.value })}
+                <label className="ls-field">Library Yarn *
+                  <input value={queries[c.id] ?? (suggestions.find(s => s.yarn.id === c.libraryYarnId)?.label ?? (c.yarn ? warpYarnLabel(c) : ''))}
+                    list="ls-yarn-names" disabled={readOnly} placeholder="Search Denier / Filament / TPM — Yarn Name"
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setQueries(q => ({ ...q, [c.id]: value }));
+                      const selected = suggestions.find(s => s.label === value);
+                      setColor(i, selected ? chooseWarpYarn(c, selected.yarn)
+                        : { yarn: value, libraryYarnId: undefined, denier: undefined, filament: undefined, tpm: undefined });
+                    }}
                     aria-required="true"
                     data-testid={i === 0 ? 'input-loom-beamYarn' : `input-loom-warp-yarn-${i}`} />
                 </label>
@@ -369,7 +381,7 @@ function LayoutForm({ row, onSave, onClose }: { row: LoomRow; onSave: (o: LoomOr
   );
 }
 
-export default function LoomShedWorkspace({ yarnNames }: { yarnNames: string[] }) {
+export default function LoomShedWorkspace({ yarns = [] }: { yarns?: LibraryYarn[] }) {
   const [initial] = useState(() => readLoomShed());
   const [shed, setShed] = useState<LoomShedState>(initial.state);
   const blocked = initial.blocked;
@@ -614,7 +626,7 @@ export default function LoomShedWorkspace({ yarnNames }: { yarnNames: string[] }
         </Modal>
       )}
       {dialog?.kind === 'machine' && (
-        <MachineForm row={dialog.row} machine={dialog.machine} yarnNames={yarnNames} readOnly={blocked} onClose={close}
+        <MachineForm row={dialog.row} machine={dialog.machine} yarns={yarns} readOnly={blocked} onClose={close}
           onDelete={() => setDialog({ kind: 'deleteMachine', row: dialog.row, machine: dialog.machine })}
           onSave={(draft) => { const err = commit((s) => updateLoomMachine(s, dialog.row.id, dialog.machine.id, draft)); if (!err) close(); return err; }} />
       )}
