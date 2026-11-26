@@ -51,7 +51,9 @@ assert.doesNotMatch(html, />Beam Yarn</, 'Do not show the redundant Beam Yarn he
 assert.equal((html.match(/>Warp \(m\)</g) ?? []).length, total);
 assert.equal((html.match(/>RPM</g) ?? []).length, total);
 assert.equal((html.match(/>D.A. Pick</g) ?? []).length, total);
-assert.match(html, /class="ls-machine-no">M2<\/span>[\s\S]*?Cotton Red 50%[\s\S]*?class="ls-machine-beam"[\s\S]*?<strong>750<\/strong>[\s\S]*?<strong>450<\/strong>/,
+assert.equal((html.match(/data-testid="input-loom-card-rpm-/g) ?? []).length, total, 'Each card has a directly editable RPM input');
+assert.doesNotMatch(html, /<button[^>]*class="ls-machine"/, 'Editable inputs must not be nested inside a button');
+assert.match(html, /class="ls-machine-no">M2<\/span>[\s\S]*?Cotton Red 50%[\s\S]*?class="ls-machine-beam"[\s\S]*?<strong>750<\/strong>[\s\S]*?aria-label="RPM for machine 2"[^>]*value="450"/,
   'Yarn shares the number header; remaining warp and entered RPM are beside the illustration');
 assert.match(html, /<strong>—<\/strong><span>D.A. Pick<\/span>/, 'D.A. Pick remains unassigned: do not assume it means picks per inch');
 assert.match(html, /<strong>—<\/strong><span>Warp \(m\)<\/span>/, 'Unknown remaining length is a placeholder, not an invented zero');

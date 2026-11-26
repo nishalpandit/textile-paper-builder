@@ -248,28 +248,33 @@ function WarpLabel({ machine }: { machine: WarpSource }) {
   );
 }
 
-function MachineCell({ row, machine: m, index, onOpen, onHistory }: {
+function MachineCell({ row, machine: m, index, onOpen, onHistory, onRpm, readOnly }: {
   row: LoomRow; machine: LoomMachine; index: number;
   onOpen: () => void; onHistory: () => void;
+  onRpm: (rpm: string) => void; readOnly: boolean;
 }) {
   return (
     <div className="ls-cell">
-      <button type="button" className="ls-machine" data-testid={`loom-machine-${m.id}`} onClick={onOpen}
-        aria-label={`Machine ${m.number}, ${sideLabel(row.orientation, m.side)} position ${index + 1}, ${STATUS_LABEL[m.status]}, beam ${warpSummary(m)}. Open details`}>
-        <span className="ls-machine-top">
+      <div className="ls-machine" data-testid={`loom-machine-${m.id}`} onClick={onOpen}>
+        <button type="button" className="ls-machine-top"
+          aria-label={`Machine ${m.number}, ${sideLabel(row.orientation, m.side)} position ${index + 1}, ${STATUS_LABEL[m.status]}, beam ${warpSummary(m)}. Open details`}>
           <span className="ls-machine-no">M{m.number}</span>
           <WarpLabel machine={m} />
-        </span>
+        </button>
         <Loom fill={warpFill(m)} facing={facingFor(row.orientation, m.side)} />
         <span className="ls-machine-beam">
           <span className="ls-machine-stat" title="Remaining warp in metres. Order-based calculation will be added later.">
             <strong>{m.beamRemaining.trim() || '—'}</strong>
             <span>Warp (m)</span>
           </span>
-          <span className="ls-machine-stat" title="Machine RPM entered in machine details.">
-            <strong>{m.rpm.trim() || '—'}</strong>
+          <label className="ls-machine-stat" title="Enter RPM directly. Changes are saved automatically." onClick={(e) => e.stopPropagation()}>
+            <input className="ls-rpm-input" value={m.rpm} inputMode="decimal" placeholder="—"
+              aria-label={`RPM for machine ${m.number}`} disabled={readOnly}
+              data-testid={`input-loom-card-rpm-${m.id}`}
+              onChange={(e) => onRpm(e.target.value)}
+              onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') e.currentTarget.blur(); }} />
             <span>RPM</span>
-          </span>
+          </label>
           <span className="ls-machine-stat" title="D.A. Pick will be connected when the order workflow is defined.">
             <strong>—</strong>
             <span>D.A. Pick</span>
@@ -277,7 +282,7 @@ function MachineCell({ row, machine: m, index, onOpen, onHistory }: {
         </span>
         <span className="ls-meta">{m.designNo ? `Design ${m.designNo}` : 'No design'}</span>
         {m.status === 'stopped' && m.stopReason && <span className="ls-meta" style={{ color: '#a3322a' }}>{m.stopReason}</span>}
-      </button>
+      </div>
       <div className="ls-machine-actions">
         <button type="button" className={`ls-btn ls-machine-status ls-status-${m.status}`} onClick={onOpen}
           aria-label={`Machine ${m.number}: ${STATUS_LABEL[m.status]}. Open status settings`}
@@ -295,7 +300,7 @@ function lineView(row: LoomRow, line: LoomLine): LoomRow {
   return { ...row, name: line.name, orientation: line.orientation, machines: getLoomLineMachines(row, line.id) };
 }
 
-function FacingBlock({ row, sideKey, onOpen, onHistory }: { row: LoomRow; sideKey: string; onOpen: (m: LoomMachine) => void; onHistory: (m: LoomMachine) => void }) {
+function FacingBlock({ row, sideKey, onOpen, onHistory, onRpm, readOnly }: { row: LoomRow; sideKey: string; onOpen: (m: LoomMachine) => void; onHistory: (m: LoomMachine) => void; onRpm: (m: LoomMachine, rpm: string) => void; readOnly: boolean }) {
   const sides: Record<LoomSide, LoomMachine[]> = { A: row.machines.filter((m) => m.side === 'A'), B: row.machines.filter((m) => m.side === 'B') };
   const slots = Math.max(1, sides.A.length, sides.B.length);
   const vertical = row.orientation === 'vertical';
@@ -303,7 +308,7 @@ function FacingBlock({ row, sideKey, onOpen, onHistory }: { row: LoomRow; sideKe
     <div className="ls-side" data-side={side} data-testid={`loom-side-${sideKey}-${side}`} role="group" aria-label={`${sideLabel(row.orientation, side)}, ${sides[side].length} ${sides[side].length === 1 ? 'machine' : 'machines'}, facing the aisle`}>
       <span className="ls-side-label">{sideLabel(row.orientation, side)} · {sides[side].length}</span>
       {sides[side].length === 0 && <p className="ls-meta ls-side-empty">No machines on this side</p>}
-      {sides[side].map((m, i) => <MachineCell key={m.id} row={row} machine={m} index={i} onOpen={() => onOpen(m)} onHistory={() => onHistory(m)} />)}
+      {sides[side].map((m, i) => <MachineCell key={m.id} row={row} machine={m} index={i} onOpen={() => onOpen(m)} onHistory={() => onHistory(m)} onRpm={(rpm) => onRpm(m, rpm)} readOnly={readOnly} />)}
     </div>
   );
   return (
@@ -477,6 +482,14 @@ export default function LoomShedWorkspace({ yarnNames }: { yarnNames: string[] }
                     <button type="button" className="ls-btn" disabled={blocked} onClick={() => open({ kind: 'addMachines', row, lineId: line.id })} aria-label={`Add machines to ${line.name}`} data-testid={`button-add-loom-line-machines-${line.id}`}><Plus size={13} /> Machines</button>
                   </div>
                   <FacingBlock row={view} sideKey={li === 0 ? row.id : `${row.id}-${line.id}`} onOpen={(machine) => open({ kind: 'machine', row, machine })}
+                    readOnly={blocked} onRpm={(machine, rpm) => {
+                      if (rpm !== '' && (!/^\d+(\.\d*)?$/.test(rpm) || !Number.isFinite(Number(rpm)) || Number(rpm) <= 0)) {
+                        setFormError('RPM must be a positive number, or leave it blank.');
+                        return;
+                      }
+                      const error = commit((s) => updateLoomMachine(s, row.id, machine.id, { ...machine, rpm }));
+                      setFormError(error);
+                    }}
                     onHistory={(machine) => open({ kind: 'history', row, machine })} />
                 </section>
               );

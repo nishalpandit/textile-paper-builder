@@ -22,6 +22,8 @@ metres, RPM and D.A. Pick. Do not show the redundant "Beam Yarn" heading.
 Keep the illustration aligned toward the aisle and mirror the detail area on
 the opposing side. Order-based calculation and the meaning/source of D.A. Pick
 are deferred; preserve entered values and show unknown values as unassigned.
+RPM is entered directly by the user on the machine card, not supplied by an
+order calculation or live machine connection.
 
 **Why:** After correcting the moved machine, the user provided a compact card
 reference and said it was an idea, with the final UI styling left to us.

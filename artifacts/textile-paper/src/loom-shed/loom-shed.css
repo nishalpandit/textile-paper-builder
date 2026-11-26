@@ -29,7 +29,7 @@
 .ls-cell { display: grid; grid-template-rows: 1fr auto; gap: 4px; width: 156px; flex: 0 0 156px; }
 .ls-machine { position: relative; display: grid; gap: 6px; width: 100%; padding: 8px 8px 9px; border: 1px solid #bfcadd; border-radius: 7px; background: #fff; text-align: left; color: var(--ls-ink); box-shadow: 0 3px 0 #d3dae7, 0 6px 12px rgba(32,52,91,.08); transition: transform .15s ease, box-shadow .15s ease; }
 .ls-machine:hover { transform: translateY(-2px); box-shadow: 0 5px 0 #c3ccdc, 0 9px 16px rgba(32,52,91,.12); }
-.ls-machine-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ls-machine-top { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .ls-machine-no { flex-shrink: 0; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ls-machine-top .ls-warp-label { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; overflow: hidden; }
 .ls-machine-top .ls-yarn { flex: 0 1 auto; min-width: 0; gap: 3px; font-size: 10px; }
@@ -37,6 +37,8 @@
 .ls-machine-beam { display: grid; align-content: start; min-width: 0; gap: 7px; padding-top: 5px; }
 .ls-machine-stat { display: grid; grid-template-columns: minmax(25px, .9fr) minmax(0, 1fr); gap: 4px; align-items: center; min-width: 0; }
 .ls-machine-stat strong { display: block; padding: 3px 2px; border: 1px solid #d8dfea; border-radius: 3px; background: #edf1f7; color: #243858; text-align: center; font-size: 10px; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ls-rpm-input { width: 100%; min-width: 0; padding: 3px 2px; border: 1px solid #9aafcd; border-radius: 3px; background: #fff; color: #243858; text-align: center; font-weight: 700; font-size: 10px; line-height: 1.2; font-family: inherit; font-variant-numeric: tabular-nums; }
+.ls-rpm-input:focus-visible { outline: 2px solid #3b65b5; outline-offset: 1px; }
 .ls-machine-stat > span { font-size: 9px; line-height: 1.2; color: #5a6780; }
 .ls-status { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border-radius: 3px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; border: 1px solid; }
 .ls-status-running { color: #23664a; border-color: #9fcfb6; background: #ebf6f0; }
