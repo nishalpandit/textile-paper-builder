@@ -13,6 +13,7 @@ import LoomSyncControls, { LoomSyncConflict } from './LoomSyncControls';
 import { setLoomDraftOpen } from './loom-sync-context';
 import type { LibraryYarn } from '../yarn-library-store';
 import { chooseWarpYarn, warpYarnSuggestions } from './loom-warp-library';
+import YarnInput from '../YarnInput';
 
 type Dialog =
   | { kind: 'addRow' }
@@ -170,7 +171,6 @@ function MachineForm({ row, machine, yarns, readOnly, onSave, onDelete, onClose 
             <span className="ls-meta" data-testid="text-loom-warp-total">{totalEnds != null ? `Total ends: ${totalEnds}` : multi ? 'Total ends: fill Ends for every color' : 'Ends not entered'}</span>
           </div>
         </div>
-        <datalist id="ls-yarn-names">{suggestions.map(({ label, yarn }) => <option key={yarn.id} value={label} />)}</datalist>
         <div className="ls-grid">
           <label className="ls-field full">Machine number
             <input value={machineNumber} inputMode="numeric" disabled={readOnly}
@@ -185,17 +185,17 @@ function MachineForm({ row, machine, yarns, readOnly, onSave, onDelete, onClose 
               <div className="ls-warp-row" key={c.id}>
                 <span className="ls-warp-index">{i + 1}</span>
                 <label className="ls-field">Library Yarn *
-                  <input value={queries[c.id] ?? (suggestions.find(s => s.yarn.id === c.libraryYarnId)?.label ?? (c.yarn ? warpYarnLabel(c) : ''))}
-                    list="ls-yarn-names" disabled={readOnly} placeholder="Search Denier / Filament / TPM — Yarn Name"
-                    onChange={(e) => {
-                      const value = e.target.value;
+                  <YarnInput plain libraryOnly label={`Warp ${i + 1} library yarn`}
+                    value={queries[c.id] ?? (suggestions.find(s => s.yarn.id === c.libraryYarnId)?.label ?? (c.yarn ? warpYarnLabel(c) : ''))}
+                    suggestions={suggestions.map(s => ({ ...s.yarn, value: s.label }))}
+                    disabled={readOnly}
+                    onChange={(value) => {
                       setQueries(q => ({ ...q, [c.id]: value }));
                       const selected = suggestions.find(s => s.label === value);
                       setColor(i, selected ? chooseWarpYarn(c, selected.yarn)
                         : { yarn: value, libraryYarnId: undefined, denier: undefined, filament: undefined, tpm: undefined });
                     }}
-                    aria-required="true"
-                    data-testid={i === 0 ? 'input-loom-beamYarn' : `input-loom-warp-yarn-${i}`} />
+                    testId={i === 0 ? 'input-loom-beamYarn' : `input-loom-warp-yarn-${i}`} />
                 </label>
                 <label className="ls-field">Color
                   <span className="ls-color-row">

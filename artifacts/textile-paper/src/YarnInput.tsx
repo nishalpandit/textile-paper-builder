@@ -2,15 +2,20 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { createPortal } from 'react-dom';
 import type { getYarnSuggestions } from './yarn-library-store';
 import './yarn-input.css';
+import { rankYarns } from './yarn-search';
 
 type Suggestion = ReturnType<typeof getYarnSuggestions>[number];
 
-export default function YarnInput({ label, value, suggestions, onChange, onKeyDown }: {
+export default function YarnInput({ label, value, suggestions, onChange, onKeyDown = () => {}, plain = false, disabled = false, testId, libraryOnly = false }: {
   label: string;
   value: string;
   suggestions: Suggestion[];
   onChange: (value: string) => void;
-  onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
+  onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
+  plain?: boolean;
+  disabled?: boolean;
+  testId?: string;
+  libraryOnly?: boolean;
 }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -18,11 +23,8 @@ export default function YarnInput({ label, value, suggestions, onChange, onKeyDo
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [position, setPosition] = useState({ left: 0, top: 0, width: 280, height: 300 });
-  const matches = useMemo(() => {
-    const words = value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    return suggestions.filter(yarn => words.every(word =>
-      `${yarn.name} ${yarn.denier ?? ''}`.toLowerCase().includes(word)));
-  }, [suggestions, value]);
+  const ranked = useMemo(() => rankYarns(suggestions, value), [suggestions, value]);
+  const matches = ranked.map(item => item.yarn);
 
   useEffect(() => {
     if (!open) return;
@@ -68,13 +70,13 @@ export default function YarnInput({ label, value, suggestions, onChange, onKeyDo
     setActive(-1);
   }
 
-  return <span className="paper-field yarn-picker-field">
-    <span className="paper-field-value" aria-hidden="true" title={value}>{value || '\u00a0'}</span>
-    <input ref={input} className="paper-input text-left" value={value}
+  return <span className={plain ? 'yarn-picker-field yarn-picker-plain' : 'paper-field yarn-picker-field'}>
+    {!plain && <span className="paper-field-value" aria-hidden="true" title={value}>{value || '\u00a0'}</span>}
+    <input ref={input} className={plain ? 'yarn-picker-input' : 'paper-input text-left'} value={value} disabled={disabled}
       aria-label={label} role="combobox" aria-autocomplete="list" aria-expanded={open}
       aria-controls={open ? id : undefined}
       aria-activedescendant={open && active >= 0 ? `${id}-${active}` : undefined}
-      data-testid={`input-${label.toLowerCase().replace(/\W+/g, '-')}`}
+      data-testid={testId ?? `input-${label.toLowerCase().replace(/\W+/g, '-')}`}
       title={value} autoComplete="off"
       onFocus={() => { setOpen(true); setActive(-1); }}
       onClick={() => setOpen(true)}
@@ -103,15 +105,15 @@ export default function YarnInput({ label, value, suggestions, onChange, onKeyDo
       <div ref={popup} className="yarn-picker-popup no-print" style={{
         left: position.left, top: position.top, width: position.width, maxHeight: position.height,
       }}>
-        <div className="yarn-picker-heading" aria-hidden="true"><span>Denier</span><span>Yarn Name</span></div>
+        <div className="yarn-picker-heading" aria-hidden="true"><span>D / F / TPM</span><span>Yarn Name</span></div>
         <div role="listbox" id={id} aria-label="Yarn Library suggestions" className="yarn-picker-options">
           {matches.map((yarn, index) => <div key={yarn.id} id={`${id}-${index}`} role="option"
             aria-selected={active === index} data-option-index={index} className="yarn-picker-option"
             onPointerDown={event => event.preventDefault()}
             onClick={() => choose(yarn)}>
-            <span>{yarn.denier ?? '—'}</span><span>{yarn.name}</span>
+            <span>{yarn.denier ?? '—'} / {yarn.filament || '—'} / {yarn.tpm || '—'}</span><span>{yarn.name}{ranked[index].approximate && <small className="yarn-picker-approximate">Similar spelling — select to use</small>}</span>
           </div>)}
-          {!matches.length && <div className="yarn-picker-empty">No matching yarns. You can enter a name manually.</div>}
+          {!matches.length && <div className="yarn-picker-empty">{libraryOnly ? 'No matching yarns. Check the spelling or add the yarn in Yarn Library.' : 'No matching yarns. Check the spelling or enter a name manually.'}</div>}
         </div>
       </div>, document.body)}
   </span>;

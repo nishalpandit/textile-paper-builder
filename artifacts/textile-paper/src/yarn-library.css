@@ -18,6 +18,9 @@
 .yarn-library-input:focus { border-color: #4338ca; box-shadow: 0 0 0 3px rgba(67,56,202,.13); }
 .yarn-library-input[aria-invalid="true"] { border-color: #c2413a; }
 .yarn-library-field-error { color: #b0362e; font-size: 13px; margin: 0; }
+.yarn-spelling-warning { display: grid; gap: 8px; padding: 12px; margin: 8px 0; border: 1px solid #dbbd7c; border-radius: 6px; background: #fff9eb; color: #70501b; font-size: 13px; }
+.yarn-spelling-warning > .yarn-library-btn { white-space: normal; text-align: left; justify-content: flex-start; }
+.yarn-spelling-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .yarn-library-btn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 13px; border: 1px solid #c4cce6; border-radius: 4px; background: #fff; color: #2b3a73; font: 600 14px Cambria, Georgia, serif; white-space: nowrap; }
 .yarn-library-btn:hover:not(:disabled) { background: #eef2ff; }
 .yarn-library-btn:focus-visible { outline: 2px solid #27afe7; outline-offset: 2px; }

@@ -20,4 +20,7 @@
 .yarn-picker-option:nth-child(even) { background: #f5f7fc; }
 .yarn-picker-option:hover, .yarn-picker-option[aria-selected="true"] { background: #e3f3ff; color: #163b70; }
 .yarn-picker-empty { padding: 12px; font-size: 13px; color: #647086; }
+.yarn-picker-plain { display: block; min-width: 0; width: 100%; }
+.yarn-picker-plain input { width: 100%; min-width: 0; }
+.yarn-picker-approximate { display: block; color: #785013; font-size: 11px; margin-top: 2px; }
 @media print { .yarn-picker-popup { display: none !important; } }

@@ -1,12 +1,14 @@
 import { useContext, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { setSyncDraftOpen } from './sync-drafts';
 import { Check, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
-import { formatYarnName, formatYarnNameInput, parseDenier, parseYarnPricing, parseTransportation, totalYarnRate, validateYarnAttributes, normalizeYarnAttributes, type LibraryYarn, type YarnDetails, type YarnAttributes } from './yarn-library-store';
+import { formatYarnName, formatYarnNameInput, parseDenier, parseYarnPricing, parseTransportation, totalYarnRate, validateYarnName, validateYarnAttributes, normalizeYarnAttributes, type LibraryYarn, type YarnDetails, type YarnAttributes } from './yarn-library-store';
 import './yarn-library.css';
 import YarnDeleteDialog from './YarnDeleteDialog';
 import YarnResetDialog from './YarnResetDialog';
 import { AdminSettingsContext } from './admin-settings-context';
 import type { YarnInventoryTools } from './yarn-inventory';
+import { rankYarns, similarLibraryYarns } from './yarn-search';
+import { libraryWarpLabel } from './loom-shed/loom-warp-library';
 
 type Yarn = LibraryYarn;
 type Props = {
@@ -48,14 +50,26 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
   const [pendingDelete, setPendingDelete] = useState<Yarn | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const deleteTrigger = useRef<HTMLButtonElement | null>(null);
+  const [similarWarning, setSimilarWarning] = useState<{ kind: 'add' | 'edit'; key: string; yarns: Yarn[] } | null>(null);
+  const warningKey = (kind: 'add' | 'edit') => JSON.stringify([
+    kind, kind === 'add' ? [name, denier, attrs] : [editId, editName, editDenier, editAttrs],
+    yarns.map(yarn => [yarn.id, yarn.name, yarn.denier, yarn.filament, yarn.tpm]),
+  ]);
+  const confirmSimilar = (kind: 'add' | 'edit', value: string, denierValue: number | null, attributes: YarnAttributes, approved: boolean) => {
+    const found = similarLibraryYarns(yarns, value, denierValue, attributes, kind === 'edit' ? editId ?? undefined : undefined);
+    const key = warningKey(kind);
+    if (found.length && !(approved && similarWarning?.kind === kind && similarWarning.key === key)) {
+      setSimilarWarning({ kind, key, yarns: found });
+      return false;
+    }
+    return true;
+  };
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return q ? yarns.filter((y) => [y.name, y.filament, y.tpm, y.color, y.shadeNo, y.lotNo].some(v => v?.toLowerCase().includes(q))) : yarns;
-  }, [yarns, query]);
+  const searchResults = useMemo(() => rankYarns(yarns, query), [yarns, query]);
+  const filtered = searchResults.map(item => item.yarn);
 
-  const submitAdd = (event: FormEvent) => {
-    event.preventDefault();
+  const submitAdd = (event?: FormEvent, approved = false) => {
+    event?.preventDefault();
     const value = name.trim();
     if (!value) { setAddError('Enter a yarn name.'); return; }
     const denierValue = parseDenier(denier, true);
@@ -64,6 +78,9 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
     if (typeof pricing === 'string') { setAddError(pricing); return; }
     const attrError = validateYarnAttributes(attrs);
     if (attrError) { setAddError(attrError); return; }
+    const nameError = validateYarnName(yarns, value, denierValue);
+    if (nameError) { setAddError(nameError); return; }
+    if (!confirmSimilar('add', value, denierValue, attrs, approved)) return;
     const err = onAdd(value, { ...pricing, ...normalizeYarnAttributes(attrs) }, denierValue);
     if (err) { setAddError(err); return; }
     setName('');
@@ -73,9 +90,11 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
     setTransportation('');
     setAttrs(blankAttrs);
     setAddError(null);
+    setSimilarWarning(null);
   };
 
   const startEdit = (y: Yarn) => {
+    setSimilarWarning(null);
     setEditId(y.id); setEditName(y.name);
     setEditDenier(y.denier === null ? '' : String(y.denier));
     setEditRate(y.rate === null ? '' : String(y.rate));
@@ -85,7 +104,7 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
     setEditError(null);
   };
   const cancelEdit = () => { setEditId(null); setEditError(null); setEditAttrs(blankAttrs); };
-  const saveEdit = () => {
+  const saveEdit = (approved = false) => {
     if (!editId) return;
     const value = editName.trim();
     if (!value) { setEditError('Enter a yarn name.'); return; }
@@ -99,9 +118,13 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
     if (typeof pricing === 'string') { setEditError(pricing); return; }
     const attrError = validateYarnAttributes(editAttrs);
     if (attrError) { setEditError(attrError); return; }
+    const nameError = validateYarnName(yarns, value, denierValue, editId);
+    if (nameError) { setEditError(nameError); return; }
+    if (!confirmSimilar('edit', value, denierValue, editAttrs, approved)) return;
     const err = onUpdate(editId, value, { ...pricing, ...normalizeYarnAttributes(editAttrs) }, denierValue);
     if (err) { setEditError(err); return; }
     cancelEdit();
+    setSimilarWarning(null);
   };
   const editKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') { e.preventDefault(); saveEdit(); }
@@ -118,6 +141,23 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
     if (editId === pendingDelete.id) cancelEdit();
     setPendingDelete(null);
   };
+  const renderSimilarWarning = (kind: 'add' | 'edit') => similarWarning?.kind === kind && similarWarning.key === warningKey(kind) && (
+    <div className="yarn-spelling-warning" role="alert" data-testid={`yarn-similar-${kind}`}>
+      <strong>A similar yarn already exists. Please check before saving.</strong>
+      <span>Denier, Filament and TPM have been compared. No name has been changed.</span>
+      {similarWarning.yarns.map(yarn => <button key={yarn.id} type="button" className="yarn-library-btn"
+        onClick={() => { setQuery(yarn.name); startEdit(yarn); }}>
+        View existing: {libraryWarpLabel(yarn)}
+      </button>)}
+      <div className="yarn-spelling-actions">
+        <button type="button" className="yarn-library-btn" onClick={() => setSimilarWarning(null)}>Keep editing</button>
+        <button type="button" className="yarn-library-btn" data-testid={`yarn-confirm-similar-${kind}`}
+          onClick={() => kind === 'add' ? submitAdd(undefined, true) : saveEdit(true)}>
+          {kind === 'add' ? 'Create as a different yarn' : 'Save this name anyway'}
+        </button>
+      </div>
+    </div>
+  );
 
   return (
     <section className="yarn-library" aria-label="Yarn Library" data-testid="yarn-library">
@@ -201,6 +241,7 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
           <Plus size={15} aria-hidden="true" /> Add yarn
         </button>
       </form>
+      {renderSimilarWarning('add')}
 
       <div className="yarn-library-toolbar">
       <div className="yarn-library-search">
@@ -216,6 +257,7 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
         />
       </div>
       {query.trim() && yarns.length > 0 && <span className="yarn-library-match" data-testid="text-yarn-matches">{filtered.length} of {yarns.length} shown</span>}
+      {searchResults.some(item => item.approximate) && <span className="yarn-library-match">Includes similar spellings</span>}
       </div>
 
       <div className="yarn-library-table-wrap" tabIndex={0} role="region" aria-label="Yarn table">
@@ -227,7 +269,7 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
         ) : filtered.length === 0 ? (
           <div className="yarn-library-empty" data-testid="yarn-no-results">
             <strong>No matches</strong>
-            No yarn name, filament, TPM, color, shade no. or lot no. contains "{query.trim()}".
+            No yarn matches "{query.trim()}", including similar spellings.
           </div>
         ) : (
           <table className="yarn-library-table" aria-label="Yarn names and prices">
@@ -279,6 +321,7 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
                           data-testid={`input-yarn-edit-${y.id}`}
                         />
                         {editError && <p className="yarn-library-field-error" role="alert">{editError}</p>}
+                        {renderSimilarWarning('edit')}
                       </>
                     ) : (
                       <span data-testid={`text-yarn-name-${y.id}`}>{formatYarnName(y.name)}</span>
@@ -315,7 +358,7 @@ function YarnLibrary({ yarns, onAdd, onUpdate, onDelete, onReset, storageError, 
                     <div className="yarn-library-actions">
                       {editId === y.id ? (
                         <>
-                          <button type="button" className="yarn-library-btn yarn-library-btn-primary" onClick={saveEdit} disabled={!editName.trim()} aria-label={`Save ${y.name}`} data-testid={`button-yarn-save-${y.id}`}><Check size={14} aria-hidden="true" /> Save</button>
+                          <button type="button" className="yarn-library-btn yarn-library-btn-primary" onClick={() => saveEdit()} disabled={!editName.trim()} aria-label={`Save ${y.name}`} data-testid={`button-yarn-save-${y.id}`}><Check size={14} aria-hidden="true" /> Save</button>
                           <button type="button" className="yarn-library-btn" onClick={cancelEdit} aria-label={`Cancel editing ${y.name}`} data-testid={`button-yarn-cancel-${y.id}`}><X size={14} aria-hidden="true" /> Cancel</button>
                         </>
                       ) : (
