@@ -16,14 +16,16 @@ Inside each machine card, align the beam illustration toward the aisle on
 both Side A and Side B; the user explicitly corrected a one-sided alignment.
 The user wants status and Machine History buttons instead of machine reorder
 arrows. History contents are deferred until the user specifies them.
-Put yarn and remaining length in the empty card space behind the machine
-illustration, without moving the illustration or expanding its number header.
-Do not show the redundant "Beam Yarn" heading. Keep remaining length below
-the yarn. Order-based calculation is deferred; for now only prepare the display,
-preserve existing entered values, and do not invent a remaining length.
+Use the user's compact reference: machine number, yarn color chip and yarn name
+in one top line; small value boxes beside the illustration for available warp
+metres, RPM and D.A. Pick. Do not show the redundant "Beam Yarn" heading.
+Keep the illustration aligned toward the aisle and mirror the detail area on
+the opposing side. Order-based calculation and the meaning/source of D.A. Pick
+are deferred; preserve entered values and show unknown values as unassigned.
 
-**Why:** The user corrected the moved machine position: details belong in the
-empty space behind it. They will specify order-based calculation later.
+**Why:** After correcting the moved machine, the user provided a compact card
+reference and said it was an idea, with the final UI styling left to us.
+They will specify order-based calculation later.
 
 **How to apply:** Keep this as a display arrangement until they provide that
 workflow; an unassigned length must not appear as a calculated zero.

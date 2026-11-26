@@ -236,7 +236,7 @@ function WarpLabel({ machine }: { machine: WarpSource }) {
   const bands = getLoomWarpBands(machine);
   const multi = bands.length > 1;
   return (
-    <span className="ls-warp-label">
+    <span className="ls-warp-label" title={warpSummary(machine)}>
       {bands.slice(0, 4).map((b) => (
         <span className="ls-yarn" key={b.id}>
           <span className="ls-chip" style={{ background: HEX.test(b.color) ? b.color : 'transparent', borderStyle: HEX.test(b.color) ? undefined : 'dashed' }} />
@@ -258,13 +258,21 @@ function MachineCell({ row, machine: m, index, onOpen, onHistory }: {
         aria-label={`Machine ${m.number}, ${sideLabel(row.orientation, m.side)} position ${index + 1}, ${STATUS_LABEL[m.status]}, beam ${warpSummary(m)}. Open details`}>
         <span className="ls-machine-top">
           <span className="ls-machine-no">M{m.number}</span>
+          <WarpLabel machine={m} />
         </span>
         <Loom fill={warpFill(m)} facing={facingFor(row.orientation, m.side)} />
         <span className="ls-machine-beam">
-          <WarpLabel machine={m} />
-          <span className="ls-beam-remaining" title="Order-based calculation will be added later.">
-            <span className="ls-beam-caption">Beam Remaining</span>
-            <strong>{m.beamRemaining.trim() ? `${m.beamRemaining} m` : '— m'}</strong>
+          <span className="ls-machine-stat" title="Remaining warp in metres. Order-based calculation will be added later.">
+            <strong>{m.beamRemaining.trim() || '—'}</strong>
+            <span>Warp (m)</span>
+          </span>
+          <span className="ls-machine-stat" title="Machine RPM entered in machine details.">
+            <strong>{m.rpm.trim() || '—'}</strong>
+            <span>RPM</span>
+          </span>
+          <span className="ls-machine-stat" title="D.A. Pick will be connected when the order workflow is defined.">
+            <strong>—</strong>
+            <span>D.A. Pick</span>
           </span>
         </span>
         <span className="ls-meta">{m.designNo ? `Design ${m.designNo}` : 'No design'}</span>
