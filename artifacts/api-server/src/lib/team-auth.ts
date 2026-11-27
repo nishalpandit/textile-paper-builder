@@ -11,7 +11,10 @@ import { claimDesignerWorkspace, liveDesigner } from "./designer-lifecycle";
 
 const derive = promisify(scrypt);
 export const sessionCookie = "textile_designer_session";
-export const sessionLifetime = 7 * 86400_000;
+// Staff accounts use a persistent desktop cookie. Active sessions renew before
+// they expire; an explicit logout or admin revocation still ends them at once.
+export const sessionLifetime = 365 * 86400_000;
+const sessionRenewalWindow = 30 * 86400_000;
 export const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 
 export async function hashDesignerPassword(password: string, salt = randomBytes(16).toString("hex")) {
@@ -45,7 +48,7 @@ export function assertTeamOrigin(req: Request, res: Response) {
     return false;
   }
 }
-export async function teamIdentity(req: Request): Promise<TeamIdentity | null> {
+export async function teamIdentity(req: Request, res: Response): Promise<TeamIdentity | null> {
   const auth = getAuth(req);
   if (auth.userId && auth.sessionId) {
     const account = await accountForSession(auth.userId, auth.sessionId);
@@ -60,17 +63,31 @@ export async function teamIdentity(req: Request): Promise<TeamIdentity | null> {
   }
   const token = readDesignerToken(req);
   if (!token) return null;
-  const [row] = await db.select({ designer: designers }).from(designerSessions)
+  const now = new Date();
+  const [row] = await db.select({ designer: designers, expiresAt: designerSessions.expiresAt }).from(designerSessions)
     .innerJoin(designers, eq(designerSessions.designerId, designers.id))
-    .where(and(eq(designerSessions.tokenHash, digest(token)), gt(designerSessions.expiresAt, new Date()), eq(designers.disabled, false)));
-  if (row) return { id: row.designer.id, ownerId: row.designer.ownerId, workspaceId: row.designer.id, name: row.designer.name, role: "designer" };
-  const [manager] = await db.select({ manager: yarnManagers }).from(yarnManagerSessions)
+    .where(and(eq(designerSessions.tokenHash, digest(token)), gt(designerSessions.expiresAt, now), eq(designers.disabled, false)));
+  if (row) {
+    if (row.expiresAt.getTime() - now.getTime() < sessionRenewalWindow) {
+      await db.update(designerSessions).set({ expiresAt: new Date(Date.now() + sessionLifetime) })
+        .where(eq(designerSessions.tokenHash, digest(token)));
+      setDesignerCookie(req, res, token);
+    }
+    return { id: row.designer.id, ownerId: row.designer.ownerId, workspaceId: row.designer.id, name: row.designer.name, role: "designer" };
+  }
+  const [manager] = await db.select({ manager: yarnManagers, expiresAt: yarnManagerSessions.expiresAt }).from(yarnManagerSessions)
     .innerJoin(yarnManagers, eq(yarnManagerSessions.managerId, yarnManagers.id))
-    .where(and(eq(yarnManagerSessions.tokenHash, digest(token)), gt(yarnManagerSessions.expiresAt, new Date()), eq(yarnManagers.disabled, false), eq(yarnManagers.deleted, false)));
-  return manager ? { id: manager.manager.id, ownerId: manager.manager.ownerId, workspaceId: manager.manager.role === "matching_manager" ? "matching" : manager.manager.role === "loom_manager" ? "loom-shed" : "yarn-library", name: manager.manager.name, role: manager.manager.role } : null;
+    .where(and(eq(yarnManagerSessions.tokenHash, digest(token)), gt(yarnManagerSessions.expiresAt, now), eq(yarnManagers.disabled, false), eq(yarnManagers.deleted, false)));
+  if (!manager) return null;
+  if (manager.expiresAt.getTime() - now.getTime() < sessionRenewalWindow) {
+    await db.update(yarnManagerSessions).set({ expiresAt: new Date(Date.now() + sessionLifetime) })
+      .where(eq(yarnManagerSessions.tokenHash, digest(token)));
+    setDesignerCookie(req, res, token);
+  }
+  return { id: manager.manager.id, ownerId: manager.manager.ownerId, workspaceId: manager.manager.role === "matching_manager" ? "matching" : manager.manager.role === "loom_manager" ? "loom-shed" : "yarn-library", name: manager.manager.name, role: manager.manager.role };
 }
 export async function requireTeam(req: Request, res: Response, admin = false) {
-  const identity = await teamIdentity(req);
+  const identity = await teamIdentity(req, res);
   if (!identity) { res.status(401).json({ error: "Sign in to your account again." }); return null; }
   if (req.get("X-Textile-Team") && req.get("X-Textile-Team") !== identity.ownerId) {
     res.status(409).json({ error: "The active account changed. Reopen the correct team page." }); return null;

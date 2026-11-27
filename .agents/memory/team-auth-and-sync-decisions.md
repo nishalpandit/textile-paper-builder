@@ -17,6 +17,16 @@ working.
 their assigned designers. Provider account-profile metadata must not grant
 team permissions.
 
+Keep Designer and other staff logins persistent across app closes until they
+sign out; do not apply this change to the Admin's existing login behavior.
+
+**Why:** The user asked that installed-software users remain signed in until
+they explicitly log out, while explicitly excluding Admin accounts.
+
+**How to apply:** Use persistent, renewing sessions only for Designer and
+staff roles. Preserve explicit logout, account disable/password-reset
+revocation, and the existing Admin authentication flow.
+
 Treat the installed Windows app and website as one shared workspace: save each
 change locally immediately, show authorized users' online edits live, queue
 offline edits locally, and safely send/merge them when connectivity returns.
