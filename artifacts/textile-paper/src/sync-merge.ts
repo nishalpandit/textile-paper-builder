@@ -27,6 +27,12 @@ function mergeValue(base: unknown, local: unknown, remote: unknown, path: string
   if (equal(local, remote)) return { value: local, conflicts: [] };
   if (equal(local, base)) return { value: remote, conflicts: [] };
   if (equal(remote, base)) return { value: local, conflicts: [] };
+  // Document modification time is metadata, not a competing cell edit.
+  if (/\/documents\/@[^/]+\/updatedAt$/.test(path)
+    && typeof local === "string" && typeof remote === "string"
+    && Number.isFinite(Date.parse(local)) && Number.isFinite(Date.parse(remote))) {
+    return { value: Date.parse(local) >= Date.parse(remote) ? local : remote, conflicts: [] };
+  }
 
   if (object(base) && object(local) && object(remote)) {
     const result: Record<string, unknown> = {};

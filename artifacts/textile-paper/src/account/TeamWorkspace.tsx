@@ -110,12 +110,17 @@ function ConnectedWorkspace({ context, storageId, getYarnNames, connection, work
     live.onmessage = () => { if (!disposed) void sync.run(); };
     let pending: ReturnType<typeof setTimeout> | undefined;
     const reconnect = () => { void sync.run(); };
+    const resumeAfterInput = () => {
+      clearTimeout(pending);
+      pending = setTimeout(reconnect, 250);
+    };
     const paperSaved = (event: Event) => {
       const detail = (event as CustomEvent<{ key: string; scope: string }>).detail;
       if (!detail || detail.scope !== bound.scope || !sharedPaperKey.test(detail.key)) return;
       clearTimeout(pending); pending = setTimeout(reconnect, 1000);
     };
     window.addEventListener("online", reconnect);
+    window.addEventListener("focusout", resumeAfterInput);
     window.addEventListener("textile-workspace-saved", paperSaved);
     const cacheNames = () => {
       // This cache contains names only; it never receives administrator prices.
@@ -131,6 +136,7 @@ function ConnectedWorkspace({ context, storageId, getYarnNames, connection, work
       live.close();
       clearTimeout(pending);
       window.removeEventListener("online", reconnect);
+      window.removeEventListener("focusout", resumeAfterInput);
       window.removeEventListener("textile-workspace-saved", paperSaved);
       window.removeEventListener("team-yarns-updated", cacheNames);
       if (getTeamContext() === context) setTeamContext(null);
@@ -142,7 +148,7 @@ function ConnectedWorkspace({ context, storageId, getYarnNames, connection, work
     setActionError("");
     try { await action(); } catch (error) { setActionError(teamError(error)); }
   };
-  const status = <WorkspaceConnectionButton connection={connection} needsAttention={view.conflict || !!actionError}>
+  const status = <WorkspaceConnectionButton connection={connection} needsAttention={view.conflict || view.failed || !!actionError}>
     <section className="team-sync-details" aria-label="Account sync">
       <strong>{workspaceName}</strong>
       {onReturn && <div><button type="button" onClick={onReturn}>Back to my workspace</button></div>}

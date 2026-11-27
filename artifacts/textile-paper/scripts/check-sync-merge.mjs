@@ -55,6 +55,24 @@ const sameCell = mergeWorkspaceSnapshots(
 assert.equal(sameCell.snapshot, undefined);
 assert.deepEqual(sameCell.conflicts, ['paper/sheet/width']);
 
+const timedPaper = (time, width, height) => snapshot({ documents: [{
+  id: 'paper-1', updatedAt: time, sheet: { width, height },
+}] });
+const timedMerge = mergeWorkspaceSnapshots(
+  timedPaper('2026-11-27T10:00:00Z', '20', '10'),
+  timedPaper('2026-11-27T10:00:01Z', '22', '10'),
+  timedPaper('2026-11-27T10:00:02Z', '20', '12'),
+);
+assert.deepEqual(timedMerge.conflicts, [], 'Modification timestamps must not turn independent cell edits into a conflict');
+assert.deepEqual(JSON.parse(timedMerge.snapshot.values.paper).documents[0], {
+  id: 'paper-1', updatedAt: '2026-11-27T10:00:02Z', sheet: { width: '22', height: '12' },
+});
+assert.ok(mergeWorkspaceSnapshots(
+  timedPaper('2026-11-27T10:00:00Z', '20', '10'),
+  timedPaper('2026-11-27T10:00:01Z', '22', '10'),
+  timedPaper('2026-11-27T10:00:02Z', '24', '10'),
+).conflicts.some(path => path.endsWith('/sheet/width')), 'Same-cell changes still conflict');
+
 const rowDeleteEdit = mergeWorkspaceSnapshots(
   snapshot({ rows: [{ id: 'row-1', yarn: 'A' }] }),
   snapshot({ rows: [] }),

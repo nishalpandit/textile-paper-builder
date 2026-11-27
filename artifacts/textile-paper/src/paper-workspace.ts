@@ -453,7 +453,13 @@ export function usePaperWorkspace(
       if ((event as CustomEvent).detail !== (archiveStorageKey.startsWith('loom-matching:') ? 'matching' : 'papers')) return;
       const latest = loadWorkspace(readLegacy, createBlank, archiveStorageKey);
       if (latest.blocked) { setStorageError(latest.error); return; }
-      setWorkspace(current => current.editing ? current : latest.workspace);
+      setWorkspace(current => {
+        if (!current.editing || archiveStorageKey.startsWith('loom-matching:')) return current.editing ? current : latest.workspace;
+        const active = latest.workspace.documents.find(document => document.id === current.activeId);
+        // Keep this computer's paper selection while receiving the merged
+        // document; the sync controller protects edits made during download.
+        return active ? { ...latest.workspace, activeId: active.id, sheet: active.sheet, editing: true } : latest.workspace;
+      });
     };
     window.addEventListener(hydrationEvent, hydrate);
     return () => window.removeEventListener(hydrationEvent, hydrate);

@@ -75,6 +75,19 @@ test alone did not exercise that state.
 that doing nothing produces no repeated revisions and that typed, unarchived
 draft content survives.
 
+An open, autosaved Designer paper is not an unsaved modal draft. Receiving
+merged updates must preserve this computer's selected paper and edit view,
+rather than requiring the user to close the paper. Temporarily protect active
+typing and unsaved dialogs, not the entire lifetime of the editor.
+
+**Why:** Blocking all incoming updates while a paper was open prevented the
+Designer/Admin experience from behaving like a shared spreadsheet.
+
+**How to apply:** Verify two sessions with the same paper open, including blur
+after typing. Merge independent content cells; document modification timestamps
+are metadata and must not create false conflicts between independent edits.
+Continue to preserve both copies for actual same-cell conflicts.
+
 All existing and future accounts should automatically synchronize their
 authorized, implemented modules after their local workspace ownership is
 chosen. Do not turn this into an unrestricted company-wide employee snapshot.

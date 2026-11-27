@@ -90,7 +90,7 @@ export function teamError(error: unknown) {
   if (api?.status === 401) return "Your session expired or access was revoked. Local changes are safe. Sign in again.";
   return api?.data?.error || (error instanceof Error ? error.message : "Could not sync. Check your internet connection.");
 }
-export type SyncView = { enabled: boolean; message: string; busy: boolean; conflict: boolean; revision: number; recoveries: number };
+export type SyncView = { enabled: boolean; message: string; busy: boolean; conflict: boolean; failed?: boolean; revision: number; recoveries: number };
 type Config = {
   context: TeamContext;
   onView: (view: SyncView) => void;
@@ -103,16 +103,23 @@ export class TeamSync {
   private state: SyncState = { enabled: false, revision: 0, fingerprint: "", recoveries: [] };
   private stopped = false;
   private busy = false;
+  private rerun = false;
+  private failed = false;
   private conflict: { head: CloudWorkspace; snapshot: WorkspaceSnapshot } | null = null;
   private abort = new AbortController();
   private timer?: ReturnType<typeof setInterval>;
   private lastYarnNames: string | null = null;
   private get key() { return `${this.config.context.ownerId}:${this.config.context.workspaceId}`; }
-  private get options() { return { signal: this.abort.signal, headers: teamHeaders(this.config.context) }; }
+  private get options() {
+    return {
+      signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(15000)]),
+      headers: teamHeaders(this.config.context),
+    };
+  }
   constructor(private config: Config) {}
   private view(message: string) {
     this.lastMessage = message;
-    if (!this.stopped) this.config.onView({ enabled: this.state.enabled, message, busy: this.busy, conflict: !!this.conflict, revision: this.state.revision, recoveries: this.state.recoveries.length });
+    if (!this.stopped) this.config.onView({ enabled: this.state.enabled, message, busy: this.busy, conflict: !!this.conflict, failed: this.failed, revision: this.state.revision, recoveries: this.state.recoveries.length });
   }
   private async persist() { if (!this.stopped) await writeSyncState(this.key, this.state); }
   async start() {
@@ -128,12 +135,13 @@ export class TeamSync {
       await this.persist();
       await this.run();
       if (!this.stopped) this.timer = setInterval(() => { void this.run(); }, 12000);
-    } catch (error) { this.view(teamError(error)); }
+    } catch (error) { this.failed = true; this.view(teamError(error)); }
   }
   stop() { this.stopped = true; this.abort.abort(); if (this.timer) clearInterval(this.timer); }
   async enable() { this.state.enabled = true; await this.persist(); await this.run(); }
   private async download(head: CloudWorkspace) {
     if (!head.assetId) return { version: 1 as const, values: {} };
+    this.view(`Opening online paper version ${head.revision}…`);
     const response = await fetch(teamAssetUrl(this.config.context, head.assetId), this.options);
     if (!response.ok) throw new Error("Could not open the online paper. No local papers were changed.");
     return validateSnapshot(await response.json());
@@ -145,12 +153,12 @@ export class TeamSync {
     await this.persist();
   }
   private async apply(snapshot: WorkspaceSnapshot, expectedFingerprint: string, preserve = false) {
-    if (this.config.canApply?.() === false) throw new Error("An online paper copy is ready. Close the paper editor to receive it; your draft is safe.");
+    if (this.config.canApply?.() === false) throw new Error("An online paper update is ready. Finish typing and close any open dialog to receive it. Your local work is safe.");
     await this.protectLocal(preserve);
     if (this.stopped || this.config.isCurrent?.() === false) return false;
     const current = await fingerprint(captureWorkspace());
     if (current !== expectedFingerprint) throw new Error("The local paper changed during sync. Try again. Both copies are safe.");
-    if (this.config.canApply?.() === false) throw new Error("Close the paper editor before receiving another copy. Your draft is safe.");
+    if (this.config.canApply?.() === false) throw new Error("Finish typing and close any open dialog to receive the paper update. Your local work is safe.");
     this.config.onApply(snapshot, () => !this.stopped);
     return true;
   }
@@ -170,12 +178,12 @@ export class TeamSync {
     this.lastYarnNames = signature;
   }
   async run() {
-    if (this.busy || this.stopped || this.conflict || this.config.isCurrent?.() === false) return;
+    if (this.stopped || this.conflict || this.config.isCurrent?.() === false) return;
+    if (this.busy) { this.rerun = true; return; }
     this.busy = true;
+    this.failed = false;
     this.view("Checking sync…");
     try {
-      await this.yarns();
-      if (this.stopped || this.config.isCurrent?.() === false) return;
       if (!this.state.enabled) { this.view("Your papers are only on this computer. Enable sync to link them to this account."); return; }
       const local = captureWorkspace();
       const localFingerprint = await fingerprint(local);
@@ -240,15 +248,32 @@ export class TeamSync {
         this.state.baseSnapshot = await this.download(head);
         await this.persist();
       }
+      // Company yarn names must not delay the first paper download or prevent
+      // paper delivery when the separate catalogue request is unavailable.
+      try { await this.yarns(); }
+      catch (error) {
+        if (this.stopped) return;
+        this.failed = true;
+        this.view(`Papers synced · Version ${this.state.revision}. Yarn names could not refresh: ${teamError(error)}`);
+        return;
+      }
       this.view(`Papers synced · Version ${this.state.revision} · Attachments shared online`);
     } catch (error) {
       if (this.stopped) return;
+      this.failed = true;
       this.view((error as { status?: number })?.status === 409 ? "The online copy changed. Sync again to review both copies." : teamError(error));
-    } finally { this.busy = false; if (!this.stopped) this.config.onView(this.lastView()); }
+    } finally {
+      this.busy = false;
+      if (!this.stopped) this.config.onView(this.lastView());
+      if (this.rerun && !this.stopped) {
+        this.rerun = false;
+        queueMicrotask(() => { void this.run(); });
+      }
+    }
   }
   private lastMessage = "";
   private lastView(): SyncView {
-    return { enabled: this.state.enabled, message: this.lastMessage, busy: false, conflict: !!this.conflict, revision: this.state.revision, recoveries: this.state.recoveries.length };
+    return { enabled: this.state.enabled, message: this.lastMessage, busy: false, conflict: !!this.conflict, failed: this.failed, revision: this.state.revision, recoveries: this.state.recoveries.length };
   }
   async resolve(choice: "server" | "local") {
     if (!this.conflict || this.busy) return;

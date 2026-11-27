@@ -351,7 +351,9 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
   const { sheet, setSheet, documents, sharedWarp, sharedHeading, activeId, editing, startDesign, openDesign, copyDesign, selectWeft, deleteDesign, backToPapers, applyWarp, resetWarp, applyTitle, resetTitle, applyWeft, resetWeft, recordFileOwner, storageError: workspaceStorageError } = usePaperWorkspace(readTabSaved, createBlankSheet, tabKeys.archive, tabKeys.legacySheet, isMatching ? nextMatchingPaperNumber : undefined);
   useEffect(() => {
     const moduleId = isMatching ? 'matching' : 'papers';
-    setSyncDraftOpen(moduleId, editing);
+    // Designer paper edits are persisted on every change, not unsaved dialogs.
+    // Blocking the entire module here prevented live updates in an open paper.
+    setSyncDraftOpen(moduleId, isMatching && editing);
     return () => setSyncDraftOpen(moduleId, false);
   }, [editing, isMatching]);
   const salesCosting = useSalesCosting(beams, tabId, documents, {
