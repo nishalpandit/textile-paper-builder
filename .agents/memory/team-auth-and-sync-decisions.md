@@ -21,11 +21,16 @@ Keep Designer and other staff logins persistent across app closes until they
 sign out; do not apply this change to the Admin's existing login behavior.
 
 **Why:** The user asked that installed-software users remain signed in until
-they explicitly log out, while explicitly excluding Admin accounts.
+they explicitly log out, while explicitly excluding Admin accounts. They
+repeated this after staff still saw credential forms when reopening the app.
 
 **How to apply:** Use persistent, renewing sessions only for Designer and
 staff roles. Preserve explicit logout, account disable/password-reset
 revocation, and the existing Admin authentication flow.
+Remembering a cookie alone is insufficient: staff entering through any sign-in
+page must have that session revalidated and open their workspace directly,
+without retyping credentials. Do not restore online access from a cached
+identity after the server rejects the session.
 
 Treat the installed Windows app and website as one shared workspace: save each
 change locally immediately, show authorized users' online edits live, queue

@@ -15,6 +15,7 @@ import LegalPage from './LegalPage';
 import { useRegistration } from './useRegistration';
 import { registrationDisplayName } from './registration-model';
 import DesignerSignIn from './DesignerSignIn';
+import StaffSessionResume from './StaffSessionResume';
 import WorkspaceSignInChoices from './WorkspaceSignInChoices';
 import { accountRoleLabels } from './workspace-roles';
 import { clearOfflineTeamIdentity, readOfflineTeamIdentity, saveOfflineTeamIdentity } from './offline-identity';
@@ -185,13 +186,16 @@ function HomeRedirect() {
 }
 
 function SignInPage() {
+  const [location] = useLocation();
   return (
+    <StaffSessionResume enabled={location === "/sign-in"}>
     <Shell scrollable>
       <div className="acct-fade" style={{ width: '100%', maxWidth: 400 }}>
         <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} forceRedirectUrl={postAuthUrl()} />
         <WorkspaceSignInChoices selected="admin" />
       </div>
     </Shell>
+    </StaffSessionResume>
   );
 }
 
@@ -562,10 +566,10 @@ function ClerkProviderWithRoutes({ children, queryClient }: { children: ReactNod
         <Switch>
           <Route path="/" component={HomeRedirect} />
           <Route path="/sign-in/*?" component={SignInPage} />
-          <Route path="/designer-sign-in"><DesignerSignIn /></Route>
-          <Route path="/yarn-manager-sign-in"><DesignerSignIn yarnManager /></Route>
-          <Route path="/matching-sign-in"><DesignerSignIn staffRole="matching_manager" /></Route>
-          <Route path="/loom-sign-in"><DesignerSignIn staffRole="loom_manager" /></Route>
+          <Route path="/designer-sign-in"><StaffSessionResume><DesignerSignIn /></StaffSessionResume></Route>
+          <Route path="/yarn-manager-sign-in"><StaffSessionResume><DesignerSignIn yarnManager /></StaffSessionResume></Route>
+          <Route path="/matching-sign-in"><StaffSessionResume><DesignerSignIn staffRole="matching_manager" /></StaffSessionResume></Route>
+          <Route path="/loom-sign-in"><StaffSessionResume><DesignerSignIn staffRole="loom_manager" /></StaffSessionResume></Route>
           <Route path="/terms">
             <Shell scrollable><LegalPage kind="terms" onContinue={() => {
               setHasViewedTerms(true);
