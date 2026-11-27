@@ -186,3 +186,14 @@ both sides.
 feature, separate from the earlier identity-only registration work. Preserve
 existing local work; do not treat every admin as a global administrator or share
 data between unrelated admins.
+
+An admin-created Designer ID and password must open that exact designer's
+workspace directly at sign-in. The owning admin opens the same workspace from
+that designer's User Admin card; do not merge it into the admin's main papers.
+
+**Why:** The user clarified that Admin creates each Designer's credentials in
+User Admin and that the Designer should connect to that account's workspace
+when opening the software.
+
+**How to apply:** Keep the designer ID linked to its owning admin and workspace.
+Use the User Admin workspace-opening action to view that designer's papers.
