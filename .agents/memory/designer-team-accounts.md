@@ -187,13 +187,20 @@ feature, separate from the earlier identity-only registration work. Preserve
 existing local work; do not treat every admin as a global administrator or share
 data between unrelated admins.
 
-An admin-created Designer ID and password must open that exact designer's
-workspace directly at sign-in. The owning admin opens the same workspace from
-that designer's User Admin card; do not merge it into the admin's main papers.
+The company owner must see all authorized staff work directly on the admin's
+normal Designer, Yarn Library, Matching Center and Loom Shed pages. Do not
+require the owner to open individual Designer workspaces to see company papers.
+Staff credentials created in User Admin Settings link staff work to that owner.
+The owner can log into the same account from another online computer and see
+the same company work. The installed app supports working offline, then
+automatically sending changes when connectivity returns.
 
-**Why:** The user clarified that Admin creates each Designer's credentials in
-User Admin and that the Designer should connect to that account's workspace
-when opening the software.
+**Why:** The user explicitly corrected the separate-workspace explanation:
+the admin is the owner and must not have to look in different places to see
+staff work. This supersedes the earlier interpretation that each Designer's
+papers should remain absent from the admin's main Designer page.
 
-**How to apply:** Keep the designer ID linked to its owning admin and workspace.
-Use the User Admin workspace-opening action to view that designer's papers.
+**How to apply:** Present company work in its ordinary module pages; preserve
+creator attribution, staff permissions and company isolation behind that view.
+Retain existing personal and staff records when adapting synchronization, and
+never interpret this rule as permission to overwrite or delete existing papers.
