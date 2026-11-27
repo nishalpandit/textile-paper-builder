@@ -28,3 +28,6 @@ packages = ["wineWowPackages.stable", "nsis"]
 [userenv.shared]
 GOOGLE_CLOUD_PROJECT = "replit-object-storage"
 DESKTOP_ACCOUNT_URL = "https://textile-paper-builder-hostinger-migration-is-work.replit.app"
+
+[objectStorage]
+defaultBucketID = "replit-objstore-b7c23f5f-cff0-414b-bf38-d57fa5b1618b"
