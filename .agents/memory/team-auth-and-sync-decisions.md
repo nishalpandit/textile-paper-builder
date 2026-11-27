@@ -17,14 +17,22 @@ working.
 their assigned designers. Provider account-profile metadata must not grant
 team permissions.
 
-Two-way paper synchronization must retain recoverable copies on conflicts,
-rather than silently selecting the latest writer.
+Treat the installed Windows app and website as one shared workspace: save each
+change locally immediately, show authorized users' online edits live, queue
+offline edits locally, and safely send/merge them when connectivity returns.
+Merge independent edits automatically; preserve both versions and make
+same-item conflicts explicit rather than silently overwriting either person's
+work. This applies only to modules and records the user's role may access.
 
-**Why:** The user wants both the admin and designer to edit the same work; either
-side can have changes that have not yet reached the other computer.
+**Why:** The user explicitly described multiple users working in the same
+Excel-like file at the same time, seeing online changes right away, continuing
+to work without internet, and sharing queued work when a connection returns.
 
-**How to apply:** Keep explicit conflict handling and version recovery when
-changing synchronization, including account switches and interrupted uploads.
+**How to apply:** Do not call a manual whole-document snapshot or login-only
+wrapper Excel-like live/offline collaboration. Keep a durable local outbox,
+automatic reconnect, per-record/cell change delivery, revision recovery,
+idempotent retries, and explicit conflicts for concurrent edits to the same
+item. Preserve authorized account/workspace boundaries.
 
 Company Loom Shed synchronization is separate from designer-paper sharing.
 Keep it company-private and administrator-authorized; extending online sync
