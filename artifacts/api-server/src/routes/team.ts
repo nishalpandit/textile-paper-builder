@@ -64,7 +64,7 @@ router.post("/team/designer-login", async (req, res): Promise<void> => {
   });
   if (!created) { res.status(401).json({ error: "The account changed. Sign in again." }); return; }
   setDesignerCookie(req, res, token);
-  res.json(GetTeamIdentityResponse.parse({ id: designer.id, ownerId: designer.ownerId, workspaceId: designer.id, name: designer.name, role: "designer" }));
+  res.json(GetTeamIdentityResponse.parse({ id: designer.id, ownerId: designer.ownerId, workspaceId: "main", name: designer.name, role: "designer" }));
 });
 router.post("/team/designer-logout", async (req, res): Promise<void> => {
   const token = readDesignerToken(req);

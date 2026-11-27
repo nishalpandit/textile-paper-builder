@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   useListTeamDesigners, useCreateTeamDesigner, useUpdateTeamDesigner,
-  useDeleteTeamDesigner, useOpenTeamDesignerWorkspace,
+  useDeleteTeamDesigner,
   getListTeamDesignersQueryKey, type DesignerDirectory, type DesignerWorkLocation, type TeamDesigner,
 } from '@workspace/api-client-react';
-import { Ellipsis, Eye, EyeOff, FolderOpen, KeyRound, RotateCcw, UserPlus } from 'lucide-react';
+import { Ellipsis, Eye, EyeOff, KeyRound, RotateCcw, UserPlus } from 'lucide-react';
 import './account.css';
 import './registration.css';
 import './team-settings.css';
@@ -22,9 +22,9 @@ function errMsg(e: unknown, fallback: string) {
   return d && typeof d.error === 'string' && d.error ? d.error : fallback;
 }
 
-type Props = { ownerId: string; onOpenWorkspace: (id: string, name: string) => void };
+type Props = { ownerId: string };
 
-export default function TeamSettings({ ownerId, onOpenWorkspace }: Props) {
+export default function TeamSettings({ ownerId }: Props) {
   const queryKey = designersKey(ownerId);
   const designers = useListTeamDesigners({ request: { headers: { 'X-Textile-Team': ownerId } }, query: { queryKey, refetchOnMount: 'always', refetchInterval: 15000 } });
   const [formOpen, setFormOpen] = useState(false);
@@ -61,7 +61,7 @@ export default function TeamSettings({ ownerId, onOpenWorkspace }: Props) {
           </div>
         ) : rows.length === 0 ? <p className="ts-empty" data-testid="text-no-designers">No designers yet.</p> :
           <ul className="ts-designer-grid" aria-label="Designers, newest first">
-            {rows.map(d => <DesignerCard key={d.id} d={d} ownerId={ownerId} onOpen={onOpenWorkspace}
+            {rows.map(d => <DesignerCard key={d.id} d={d} ownerId={ownerId}
               onDeleted={() => {
                 setNotice(`Designer account deleted: ${d.name} (${d.loginId}).`);
                 createTrigger.current?.focus();
@@ -158,8 +158,8 @@ export function DesignerCreateForm({ ownerId, nextNumber, numberUnavailable, onC
   </form>;
 }
 
-function DesignerCard({ d, ownerId, onOpen, onDeleted }: {
-  d: TeamDesigner; ownerId: string; onOpen: (id: string, name: string) => void; onDeleted: () => void;
+function DesignerCard({ d, ownerId, onDeleted }: {
+  d: TeamDesigner; ownerId: string; onDeleted: () => void;
 }) {
   const qc = useQueryClient();
   const queryKey = designersKey(ownerId);
@@ -179,8 +179,7 @@ function DesignerCard({ d, ownerId, onOpen, onDeleted }: {
     }));
     void qc.invalidateQueries({ queryKey });
   } } });
-  const openWorkspace = useOpenTeamDesignerWorkspace({ request });
-  const busy = update.isPending || remove.isPending || openWorkspace.isPending;
+  const busy = update.isPending || remove.isPending;
   type Mode = 'name' | 'password' | 'access' | 'more' | 'delete';
   const [mode, setMode] = useState<Mode | null>(null);
   const [name, setName] = useState(d.name);
@@ -241,13 +240,7 @@ function DesignerCard({ d, ownerId, onOpen, onDeleted }: {
       </div>
     </section>}
     {mode === 'more' && <div className="ts-panel ts-actions" id={extraId}>
-      <button type="button" className="acct-btn acct-btn-ghost" disabled={busy} onClick={() => {
-        setErr(null);
-        openWorkspace.mutate({ designerId: d.id }, {
-          onSuccess: () => onOpen(d.id, d.name),
-          onError: e => setErr(errMsg(e, 'Could not open this workspace. Check your connection and try again.')),
-        });
-      }} data-testid={`button-open-workspace-${d.id}`}><FolderOpen size={15} aria-hidden /> {openWorkspace.isPending ? 'Opening…' : 'Open workspace'}</button>
+      <p className="reg-hint">This designer works directly on your company's shared Designer page.</p>
       <button type="button" className="acct-btn acct-btn-ghost" disabled={busy} onClick={() => open('password')} data-testid={`button-reset-password-${d.id}`}><KeyRound size={15} aria-hidden /> Reset password</button>
     </div>}
     {mode === 'name' && (

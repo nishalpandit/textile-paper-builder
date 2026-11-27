@@ -73,7 +73,9 @@ the form closed by default, and one separate compact card per designer,
 newest first. Put the designer's name in the card heading and their designer
 number in the square badge, rather than a generic heading or initial.
 Keep rows for PC No., Name, PC Name and Login ID, with Pause/Resume and
-Edit visible. Keep workspace and password reset behind the three dots.
+Edit visible. Keep password reset behind the three dots. Do not offer a
+separate employee-workspace switch: the owner's normal Designer page already
+contains the company's Designer work.
 
 **Why:** The user expects many designers and asked to remove the other
 material so the list is easy to scan. They clarified that each designer

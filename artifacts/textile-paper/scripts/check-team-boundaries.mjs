@@ -93,7 +93,8 @@ assert.deepEqual(selectedBeam('beam-1'), selectedBeam('beam-2'), 'Different beam
 model.selectAccountWorkspace('test-owner', 'private');
 model.activateAccountWorkspace('test-owner');
 model.accountStorage.setItem('loom-paper-designs-v1', archive);
-model.setTeamContext({ id: 'test-designer', ownerId: 'test-owner', workspaceId: 'test-designer', role: 'designer', name: 'Test Designer' });
+model.setTeamContext({ id: 'test-designer', ownerId: 'test-owner', workspaceId: 'main', role: 'designer', name: 'Test Designer' });
+assert.equal(model.isDesignerWorkspace(), true, 'A shared company paper ID must not grant a designer admin permissions.');
 model.setSharedYarnNames(['Shared Silk', 'Shared Cotton']);
 const library = model.loadLibrary();
 assert.deepEqual(library.yarns.map(yarn => yarn.name), ['Shared Silk', 'Shared Cotton']);
@@ -101,9 +102,9 @@ assert.ok(library.yarns.every(yarn => yarn.denier === null && yarn.rate === null
 model.setCompanyYarns('test-owner', [{ id: 'company-silk', name: 'Shared Silk', denier: 75, rate: 120, gstPercent: 5, transportation: 2, filament: '36', tpm: '600' }]);
 assert.equal(model.loadLibrary().yarns[0].rate, 120, 'Authorized designers receive the complete company catalogue');
 assert.equal(model.loadLibrary().yarns[0].tpm, '600');
-model.setTeamContext({ id: 'other-designer', ownerId: 'other-owner', workspaceId: 'other-designer', role: 'designer', name: 'Other Designer' });
+model.setTeamContext({ id: 'other-designer', ownerId: 'other-owner', workspaceId: 'main', role: 'designer', name: 'Other Designer' });
 assert.equal(model.loadLibrary().yarns.length, 0, 'A different company cannot receive the first company catalogue');
-model.setTeamContext({ id: 'test-designer', ownerId: 'test-owner', workspaceId: 'test-designer', role: 'designer', name: 'Test Designer' });
+model.setTeamContext({ id: 'test-designer', ownerId: 'test-owner', workspaceId: 'main', role: 'designer', name: 'Test Designer' });
 assert.equal(library.storageError, null);
 assert.equal(model.applyLibraryYarn({ yarn: '', denier: '150' }, 'Shared Silk', library.yarns).denier, '150', 'shared names cannot clear the designer paper denier');
 assert.equal(model.accountStorage.getItem('loom-yarn-library-v1'), null, 'designer mode must not seed default pricing into shared library');

@@ -165,7 +165,7 @@ export class TeamSync {
   private async yarns() {
     const names = await getTeamYarnNames(this.options);
     if (this.stopped) return;
-    if (this.config.context.workspaceId !== "main") setSharedYarnNames(names);
+    if (this.config.context.role === "designer") setSharedYarnNames(names);
     if (this.config.context.role !== "admin") return;
     const local = this.config.getAdminYarnNames();
     if (!local) return;

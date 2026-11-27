@@ -159,7 +159,7 @@ export const SaveDesktopLoomShedResponse = zod.object({
 export const GetTeamIdentityResponse = zod.object({
   "id": zod.string(),
   "ownerId": zod.string(),
-  "workspaceId": zod.string(),
+  "workspaceId": zod.string().describe('Company work area. Admin and Designer both use main for the shared company Designer page; manager roles use their assigned module. The authenticated ownerId always determines company isolation.'),
   "name": zod.string(),
   "role": zod.enum(['admin', 'designer', 'yarn_manager', 'matching_manager', 'loom_manager'])
 })
@@ -180,7 +180,7 @@ export const LoginDesignerBody = zod.object({
 export const LoginDesignerResponse = zod.object({
   "id": zod.string(),
   "ownerId": zod.string(),
-  "workspaceId": zod.string(),
+  "workspaceId": zod.string().describe('Company work area. Admin and Designer both use main for the shared company Designer page; manager roles use their assigned module. The authenticated ownerId always determines company isolation.'),
   "name": zod.string(),
   "role": zod.enum(['admin', 'designer', 'yarn_manager', 'matching_manager', 'loom_manager'])
 })
@@ -406,7 +406,7 @@ export const LoginYarnManagerBody = zod.object({
 export const LoginYarnManagerResponse = zod.object({
   "id": zod.string(),
   "ownerId": zod.string(),
-  "workspaceId": zod.string(),
+  "workspaceId": zod.string().describe('Company work area. Admin and Designer both use main for the shared company Designer page; manager roles use their assigned module. The authenticated ownerId always determines company isolation.'),
   "name": zod.string(),
   "role": zod.enum(['admin', 'designer', 'yarn_manager', 'matching_manager', 'loom_manager'])
 })

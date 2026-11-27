@@ -26,7 +26,8 @@ export default function TeamWorkspace({ identity }: { identity: TeamIdentity }) 
   return <YarnSyncProvider identity={identity}><TeamWorkspaceContent identity={identity} /></YarnSyncProvider>;
 }
 function TeamWorkspaceContent({ identity }: { identity: TeamIdentity }) {
-  const [selected, setSelected] = useState({ id: identity.workspaceId, name: identity.role === "admin" ? "My workspace" : identity.name });
+  const [context] = useState<TeamIdentity>(() => ({ ...identity, workspaceId: "main" }));
+  const workspaceName = "Company Designer workspace";
   const connection = useWorkspaceConnection();
   const getYarnNames = () => {
     const raw = readAccountWorkspaceValue(identity.ownerId, "loom-yarn-library-v1");
@@ -35,19 +36,17 @@ function TeamWorkspaceContent({ identity }: { identity: TeamIdentity }) {
     if (!Array.isArray(value) || value.some(item => !item || typeof item.name !== "string")) throw new Error("Could not read the admin yarn library. Shared names were not changed.");
     return [...new Set(value.map((item: { name: string }) => item.name.trim()).filter(Boolean))];
   };
-  const context = { ...identity, workspaceId: selected.id };
   return <AdminSettingsContext.Provider value={identity.role === "admin" ? {
     renderProfile: () => <AdminProfilePage />,
-    renderDesignerPage: () => <TeamSettings ownerId={identity.ownerId} onOpenWorkspace={(id, name) => setSelected({ id, name })} />,
+    renderDesignerPage: () => <TeamSettings ownerId={identity.ownerId} />,
     renderYarnManagerPage: () => <YarnManagerSettings ownerId={identity.ownerId} />,
     renderMatchingManagerPage: () => <YarnManagerSettings key="matching" ownerId={identity.ownerId} role="matching_manager" />,
     renderLoomManagerPage: () => <YarnManagerSettings key="loom" ownerId={identity.ownerId} role="loom_manager" />,
-    renderBackup: () => <DailyBackupPage workspaceName={selected.name} />,
-    renderYarnSharing: () => selected.id === "main" ? <TeamYarnSharing ownerId={identity.ownerId} getYarnNames={getYarnNames} /> : null,
+    renderBackup: () => <DailyBackupPage workspaceName={workspaceName} />,
+    renderYarnSharing: () => <TeamYarnSharing ownerId={identity.ownerId} getYarnNames={getYarnNames} />,
   } : null}><div className="team-workbench">
-    <WorkspaceChoice key={`${identity.ownerId}:${selected.id}`} context={context} getYarnNames={getYarnNames}
-      connection={connection} workspaceName={selected.name}
-      onReturn={identity.role === "admin" && selected.id !== "main" ? () => setSelected({ id: "main", name: "My workspace" }) : undefined} />
+    <WorkspaceChoice key={identity.ownerId} context={context} getYarnNames={getYarnNames}
+      connection={connection} workspaceName={workspaceName} />
   </div></AdminSettingsContext.Provider>;
 }
 type WorkspaceProps = {

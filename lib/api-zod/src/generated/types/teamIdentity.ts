@@ -10,6 +10,7 @@ import type { TeamIdentityRole } from './teamIdentityRole';
 export interface TeamIdentity {
   id: string;
   ownerId: string;
+  /** Company work area. Admin and Designer both use main for the shared company Designer page; manager roles use their assigned module. The authenticated ownerId always determines company isolation. */
   workspaceId: string;
   name: string;
   role: TeamIdentityRole;

@@ -10,7 +10,7 @@ function valid(value: Partial<OfflineTeamIdentity>): value is OfflineTeamIdentit
     || typeof value.workspaceId !== "string" || !value.workspaceId
     || typeof value.name !== "string" || !value.name) return false;
   if (value.role === "admin") return value.id === value.ownerId && value.workspaceId === "main";
-  if (value.role === "designer") return value.workspaceId === value.id;
+  if (value.role === "designer") return value.workspaceId === "main";
   const expectedWorkspace = value.role === "matching_manager" ? "matching"
     : value.role === "loom_manager" ? "loom-shed" : "yarn-library";
   return value.workspaceId === expectedWorkspace;

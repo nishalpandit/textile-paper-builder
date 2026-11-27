@@ -32,7 +32,7 @@ await build({
         setTeamContext(null);
         return result;
       }
-      const renderDesignerPage = () => <TeamSettings ownerId="test-owner" onOpenWorkspace={noop} />;
+      const renderDesignerPage = () => <TeamSettings ownerId="test-owner" />;
       export function renderAdminSettings() {
         return renderToStaticMarkup(<AdminSettingsContext.Provider value={{
           renderDesignerPage, renderYarnManagerPage: noop, renderProfile: noop, renderBackup: noop, renderYarnSharing: noop,
@@ -66,7 +66,7 @@ await build({
   define: { 'import.meta.env': JSON.stringify({ BASE_URL: '/' }) },
 });
 const views = require(outfile);
-const designerNavigation = views.renderRoleNavigation('designer', 'test-designer');
+const designerNavigation = views.renderRoleNavigation('designer', 'main');
 assert.equal(designerNavigation.allowed, false);
 assert.match(designerNavigation.html, /aria-current="page"[^>]*data-testid="nav-designer"/);
 assert.doesNotMatch(designerNavigation.html, /nav-sales|User Admin/);
@@ -83,8 +83,8 @@ for (const [role, workspace] of [['admin', 'main'], ['admin', 'test-designer'], 
   assert.match(navigation.html, /nav-designer.*nav-yarn-library.*nav-sales/);
 }
 const appSource = readFileSync(path.join(root, 'src/App.tsx'), 'utf8');
-assert.equal((appSource.match(/const activeSection = canAccessUserAdmin\(\) \? requestedSection : 'designer'/g) ?? []).length, 2);
-assert.match(appSource, /setActiveSection\(canAccessUserAdmin\(\) \? section : 'designer'\)/);
+assert.equal((appSource.match(/const activeSection = canAccessUserAdmin\(\) \? requestedSection : assignedWorkspaceSection\(\)/g) ?? []).length, 2);
+assert.match(appSource, /setActiveSection\(canAccessUserAdmin\(\) \? section : assignedWorkspaceSection\(\)\)/);
 const settings = views.renderAdminSettings();
 assert.match(settings, /User Admin · Settings/);
 assert.equal((settings.match(/data-testid="admin-settings-bar"/g) ?? []).length, 1);

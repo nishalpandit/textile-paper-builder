@@ -594,7 +594,7 @@ components:
       properties:
         id: { type: string }
         ownerId: { type: string }
-        workspaceId: { type: string }
+        workspaceId: { type: string, description: "Company work area. Admin and Designer both use main for the shared company Designer page; manager roles use their assigned module. The authenticated ownerId always determines company isolation." }
         name: { type: string }
         role: { type: string, enum: [admin, designer, yarn_manager, matching_manager, loom_manager] }
     StaffWorkspaceRole:

@@ -89,13 +89,18 @@ are metadata and must not create false conflicts between independent edits.
 Continue to preserve both copies for actual same-cell conflicts.
 
 All existing and future accounts should automatically synchronize their
-authorized, implemented modules after their local workspace ownership is
-chosen. Do not turn this into an unrestricted company-wide employee snapshot.
+authorized, implemented company modules. Admin and Designers share the ordinary
+company Designer page; separate employee workspaces must not be a required
+navigation step. Do not turn this into an unrestricted employee snapshot.
 
 **Why:** The user said all created and future accounts need online sync for
 testing, and explicitly selected all implemented modules.
 
 **How to apply:** Retain company/role boundaries and offline-PC recovery.
+Determine read/write permissions from the authenticated role, not from whether
+the paper workspace is called main: Designers also use the shared main papers
+without becoming Admins. Reject obsolete employee-private paper endpoints
+rather than silently uploading their snapshots into the shared document.
 Account management, profile, stock history and company library must use their
 existing online records rather than independent duplicate databases. Do not
 invent subscriptions or Production permissions while their business model

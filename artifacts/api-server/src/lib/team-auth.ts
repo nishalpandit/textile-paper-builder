@@ -7,7 +7,6 @@ import { db, teams, designers, designerSessions, teamLoginLimits, yarnManagers, 
 import type { TeamIdentity } from "@workspace/api-zod";
 import { accountForSession } from "../routes/account";
 import { getClerkProxyHost } from "../middlewares/clerkProxyMiddleware";
-import { claimDesignerWorkspace, liveDesigner } from "./designer-lifecycle";
 
 const derive = promisify(scrypt);
 export const sessionCookie = "textile_designer_session";
@@ -73,7 +72,7 @@ export async function teamIdentity(req: Request, res: Response): Promise<TeamIde
         .where(eq(designerSessions.tokenHash, digest(token)));
       setDesignerCookie(req, res, token);
     }
-    return { id: row.designer.id, ownerId: row.designer.ownerId, workspaceId: row.designer.id, name: row.designer.name, role: "designer" };
+    return { id: row.designer.id, ownerId: row.designer.ownerId, workspaceId: "main", name: row.designer.name, role: "designer" };
   }
   const [manager] = await db.select({ manager: yarnManagers, expiresAt: yarnManagerSessions.expiresAt }).from(yarnManagerSessions)
     .innerJoin(yarnManagers, eq(yarnManagerSessions.managerId, yarnManagers.id))
@@ -103,17 +102,12 @@ export async function requireTeamWorkspace(req: Request, res: Response) {
     res.status(409).json({ error: "The active account changed. Reopen the correct workspace." }); return null;
   }
   const id = req.params.workspaceId;
-  if (typeof id !== "string" || !/^(main|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/.test(id)) {
-    res.status(404).json({ error: "Workspace not found." }); return null;
-  }
-  if (identity.role === "designer" && id !== identity.workspaceId) {
-    res.status(404).json({ error: "Workspace not found." }); return null;
-  }
-  if (identity.role === "admin" && id !== "main") {
-    const member = ["GET", "HEAD"].includes(req.method)
-      ? (await db.select({ id: designers.id }).from(designers).where(and(eq(designers.id, id), eq(designers.ownerId, identity.ownerId), liveDesigner)))[0]
-      : await claimDesignerWorkspace(identity.ownerId, id);
-    if (!member) { res.status(404).json({ error: "Workspace not found." }); return null; }
+  // The authenticated owner determines company isolation. All its designers
+  // work in the same paper document; a staff ID is never a storage tenant.
+  // Reject obsolete private-workspace clients rather than accepting their
+  // stale private snapshots into the shared company document.
+  if (id !== "main") {
+    res.status(404).json({ error: "Open the updated app to use your company's shared Designer page." }); return null;
   }
   return { ...identity, workspaceId: id, key: `${identity.ownerId}:${id}` };
 }

@@ -25,7 +25,7 @@ export function canAccessWorkspaceSection(section: string) {
   return canAccessUserAdmin() || section === assignedWorkspaceSection();
 }
 export function teamHeaders(context: TeamContext) { return { "X-Textile-Team": context.ownerId }; }
-export function isDesignerWorkspace() { return !!current && current.workspaceId !== "main"; }
+export function isDesignerWorkspace() { return current?.role === "designer"; }
 export function getSharedYarnNames() { return names; }
 export function setSharedYarnNames(value: string[], notify = true) {
   names = value;
