@@ -1,0 +1,72 @@
+.app-update-notice {
+  position: fixed;
+  z-index: 10000;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(440px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border: 1px solid #c8d7f4;
+  border-left: 4px solid #4054d8;
+  border-radius: 12px;
+  background: #fff;
+  color: #202747;
+  box-shadow: 0 12px 38px rgb(20 32 77 / 20%);
+  font: 14px/1.4 system-ui, sans-serif;
+}
+
+.app-update-notice__mark {
+  display: grid;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e9edff;
+  color: #3649c4;
+  font-weight: 800;
+}
+
+.app-update-notice__copy {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
+
+.app-update-notice__copy strong {
+  font-size: 14px;
+}
+
+.app-update-notice__copy span {
+  color: #5b637a;
+  font-size: 12px;
+}
+
+.app-update-notice button {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 7px;
+  background: #4054d8;
+  color: white;
+  padding: 8px 11px;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.app-update-notice button:focus-visible {
+  outline: 3px solid #101b55;
+  outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+  .app-update-notice {
+    right: 10px;
+    left: 10px;
+    width: auto;
+    gap: 9px;
+    padding: 12px;
+  }
+}

@@ -21,6 +21,7 @@ if (Number.isNaN(port) || port <= 0) {
 }
 
 const basePath = process.env.BASE_PATH ?? (desktopBuild ? '/' : undefined);
+const appBuildId = new Date().toISOString();
 
 if (!basePath) {
   throw new Error(
@@ -30,6 +31,9 @@ if (!basePath) {
 
 export default defineConfig({
   base: desktopBuild ? './' : basePath,
+  define: {
+    'import.meta.env.VITE_APP_BUILD_ID': JSON.stringify(appBuildId),
+  },
   plugins: [
     react(),
     tailwindcss({ optimize: false }),
