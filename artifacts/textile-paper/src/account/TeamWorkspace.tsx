@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import type { CloudWorkspace, TeamIdentity } from "@workspace/api-client-react";
-import { activateAccountWorkspace, accountStorage, bindAccountStorage, canClaimLegacyWorkspace, getAccountWorkspaceChoice, readAccountWorkspaceValue, selectAccountWorkspace } from "../account-storage";
+import { activateAccountWorkspace, accountStorage, bindAccountStorage, canClaimLegacyWorkspace, getAccountWorkspaceChoice, prepareAccountWorkspaceChoice, readAccountWorkspaceValue, selectAccountWorkspace } from "../account-storage";
 import { getSharedYarnNames, getTeamContext, setSharedYarnNames, setTeamContext, setCompanyYarns } from "../team-runtime";
 import { captureWorkspace, replaceWorkspace, sharedPaperKey, TeamSync, teamError, type SyncView } from "../team-sync";
 import TeamSettings from "./TeamSettings";
@@ -64,8 +64,7 @@ function WorkspaceChoice({ context, getYarnNames, connection, workspaceName, onR
   const storageId = context.workspaceId === "main" ? context.ownerId : `team-workspace:${context.ownerId}:${context.workspaceId}`;
   const [choice, setChoice] = useState(() => {
     try {
-      if (context.workspaceId !== "main" && !getAccountWorkspaceChoice(storageId)) selectAccountWorkspace(storageId, "private");
-      return { selected: getAccountWorkspaceChoice(storageId), error: "" };
+      return { selected: prepareAccountWorkspaceChoice(storageId), error: "" };
     } catch (error) { return { selected: null, error: teamError(error) }; }
   });
   if (!choice.error && choice.selected) return <ConnectedWorkspace context={context} storageId={storageId} getYarnNames={getYarnNames} connection={connection} workspaceName={workspaceName} onReturn={onReturn} />;

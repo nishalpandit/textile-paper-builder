@@ -28,9 +28,22 @@ export function canClaimLegacyWorkspace() {
   const saved = choices();
   if (saved.legacyOwner) return false;
   for (let i = 0; i < nativeStorage().length; i++) {
-    if (nativeStorage().key(i)?.startsWith("loom-")) return true;
+    const key = nativeStorage().key(i);
+    if (key?.startsWith("loom-") || key?.startsWith("textile-paper-")) return true;
   }
   return false;
+}
+
+export function prepareAccountWorkspaceChoice(userId: string) {
+  const existing = getAccountWorkspaceChoice(userId);
+  if (existing) return existing;
+  // An empty browser has no local work to claim. Initialize its private
+  // account-scoped storage so login can open and hydrate the online workspace.
+  if (!canClaimLegacyWorkspace()) {
+    selectAccountWorkspace(userId, "private");
+    return "private" as const;
+  }
+  return null;
 }
 
 export function selectAccountWorkspace(userId: string, mode: "legacy" | "private") {
