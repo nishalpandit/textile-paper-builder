@@ -8,7 +8,8 @@ OutFile "${OUTPUT_FILE}"
 InstallDir "$LOCALAPPDATA\Programs\Textile Paper Builder Online"
 InstallDirRegKey HKCU "Software\TextilePaperBuilderOnline" "InstallDir"
 RequestExecutionLevel user
-SetCompressor zlib
+SetCompressor /SOLID lzma
+SetCompressorDictSize 32
 VIProductVersion "${APP_VERSION}.0"
 VIAddVersionKey "ProductName" "Textile Paper Builder Online"
 VIAddVersionKey "FileDescription" "Textile Paper Builder Online Setup (Windows 10/11 x64)"

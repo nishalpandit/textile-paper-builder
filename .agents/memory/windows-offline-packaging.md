@@ -35,3 +35,15 @@ On this Linux host, the Nix Wine package's default `wine` launcher is a 32-bit E
 **Why:** Normal cross-packaging failed first due to missing Wine and then because this host cannot execute the 32-bit launcher. Installing Wine alone did not solve it.
 
 **How to apply:** Keep cross-builds free of Windows-executable execution, and never equate a Linux-generated installer with a tested Windows installation.
+
+Deliver installers through durable storage and verify the full downloaded bytes
+against the release checksum. A development preview link is not a permanent
+release link, and an HTTP 200 from a website can be its HTML fallback, not an EXE.
+
+**Why:** The earlier installer delivery used a preview download and the matching
+published path returned HTML instead of the installer. Repackaging alone also
+does not repair missing paper synchronization or provide offline-first behavior.
+
+**How to apply:** Check MIME type, byte count and checksum before sharing.
+Label expiring download links and state separately which Windows, offline and
+multi-PC flows were actually exercised.

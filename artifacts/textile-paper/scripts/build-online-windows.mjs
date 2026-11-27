@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const output = path.resolve(root, '../../generated-artifacts/windows-online');
 const staging = path.join(output, 'app');
 const sourcePackage = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
-const version = '1.1.1';
+const version = '1.1.2';
 // Obtain the value from verified deployment metadata and configure it through
 // project settings. Never ship a development preview or invent a live address.
 const url = new URL(process.env.DESKTOP_ACCOUNT_URL || '');
