@@ -16,6 +16,17 @@ claim account portability means paper sync, cloud backup or data recovery.
 Do not silently assign existing papers to whichever account signs in first;
 existing installations contain valuable user work.
 
+For web login, never block on a local-workspace selection page. Open a new
+account-scoped workspace directly, and leave unowned legacy browser papers
+untouched instead of attaching or uploading them. Keep any installer-specific
+local-workspace choice separate from the website flow.
+
+**Why:** The user explicitly said this page must not appear on the website and
+that workspace separation should be their choice for the installed software.
+
+**How to apply:** Default web login to the account's online workspace. Do not
+delete, migrate, or sync old local keys unless the user explicitly requests it.
+
 Registration must go from Get Started to Terms & Conditions, then Continue
 to the Create your account form. Collect full name, email, phone, company /
 designer, optional GST number, billing address, city, state, pincode and country.

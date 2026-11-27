@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import type { CloudWorkspace, TeamIdentity } from "@workspace/api-client-react";
-import { activateAccountWorkspace, accountStorage, bindAccountStorage, canClaimLegacyWorkspace, getAccountWorkspaceChoice, prepareAccountWorkspaceChoice, readAccountWorkspaceValue, selectAccountWorkspace } from "../account-storage";
+import { activateAccountWorkspace, accountStorage, bindAccountStorage, prepareAccountWorkspaceChoice, readAccountWorkspaceValue } from "../account-storage";
 import { getSharedYarnNames, getTeamContext, setSharedYarnNames, setTeamContext, setCompanyYarns } from "../team-runtime";
 import { captureWorkspace, replaceWorkspace, sharedPaperKey, TeamSync, teamError, type SyncView } from "../team-sync";
 import TeamSettings from "./TeamSettings";
@@ -62,25 +62,14 @@ function StatusDock({ children }: { children: ReactNode }) {
 }
 function WorkspaceChoice({ context, getYarnNames, connection, workspaceName, onReturn }: WorkspaceProps) {
   const storageId = context.workspaceId === "main" ? context.ownerId : `team-workspace:${context.ownerId}:${context.workspaceId}`;
-  const [choice, setChoice] = useState(() => {
+  const [bootError] = useState(() => {
     try {
-      return { selected: prepareAccountWorkspaceChoice(storageId), error: "" };
-    } catch (error) { return { selected: null, error: teamError(error) }; }
+      prepareAccountWorkspaceChoice(storageId);
+      return "";
+    } catch (error) { return teamError(error); }
   });
-  if (!choice.error && choice.selected) return <ConnectedWorkspace context={context} storageId={storageId} getYarnNames={getYarnNames} connection={connection} workspaceName={workspaceName} onReturn={onReturn} />;
-  const choose = (mode: "legacy" | "private") => {
-    try { selectAccountWorkspace(storageId, mode); setChoice({ selected: mode, error: "" }); }
-    catch (error) { setChoice({ selected: null, error: teamError(error) }); }
-  };
-  return <>{choice.error ? <div className="team-empty" role="alert">{choice.error}<p>Your existing papers were not changed.</p></div> : <section className="team-empty">
-    <h1>Open your work on this computer</h1>
-    <p>Choose which local workspace belongs to this account. Online sync will then start automatically. Existing work is never linked to another account without your choice.</p>
-    {canClaimLegacyWorkspace() && <button onClick={() => choose("legacy")}>Link my existing papers to this account</button>}
-    <button onClick={() => choose("private")}>Create a separate workspace</button>
-    <p>Neither option deletes your existing papers.</p>
-  </section>}<StatusDock><WorkspaceConnectionButton connection={connection}>
-    {onReturn && <button type="button" onClick={onReturn}>Back to my workspace</button>}
-  </WorkspaceConnectionButton></StatusDock></>;
+  if (bootError) return <div className="team-empty" role="alert">{bootError}<p>Your existing papers were not changed.</p></div>;
+  return <ConnectedWorkspace context={context} storageId={storageId} getYarnNames={getYarnNames} connection={connection} workspaceName={workspaceName} onReturn={onReturn} />;
 }
 function ConnectedWorkspace({ context, storageId, getYarnNames, connection, workspaceName, onReturn }: WorkspaceProps & { storageId: string }) {
   const [boot] = useState(() => {

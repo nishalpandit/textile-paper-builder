@@ -37,13 +37,10 @@ export function canClaimLegacyWorkspace() {
 export function prepareAccountWorkspaceChoice(userId: string) {
   const existing = getAccountWorkspaceChoice(userId);
   if (existing) return existing;
-  // An empty browser has no local work to claim. Initialize its private
-  // account-scoped storage so login can open and hydrate the online workspace.
-  if (!canClaimLegacyWorkspace()) {
-    selectAccountWorkspace(userId, "private");
-    return "private" as const;
-  }
-  return null;
+  // Web login always opens an account-scoped workspace. Any older unowned
+  // browser papers remain untouched in legacy storage and are never uploaded.
+  selectAccountWorkspace(userId, "private");
+  return "private" as const;
 }
 
 export function selectAccountWorkspace(userId: string, mode: "legacy" | "private") {

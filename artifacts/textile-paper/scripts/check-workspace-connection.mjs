@@ -31,11 +31,12 @@ for (const [connection, label] of [['checking', 'Checking connection'], ['online
   assert.doesNotMatch(html, /Enable workspace sync/, 'Sync controls are not shown until the icon is opened');
 }
 const conflict = renderToStaticMarkup(createElement(WorkspaceConnectionButton, { connection: 'online', needsAttention: true }));
-assert.match(conflict, /Online · Paper sync needs attention/);
+assert.match(conflict, /Online · Account sync needs attention/);
 const app = readFileSync(path.join(root, 'src/App.tsx'), 'utf8');
 assert.match(app, /data-testid="workspace-zoom-dock">\s*<WorkspaceDockStatus/);
 const workspace = readFileSync(path.join(root, 'src/account/TeamWorkspace.tsx'), 'utf8');
 assert.doesNotMatch(workspace, /team-toolbar|team-sync-strip/);
+assert.doesNotMatch(workspace, /Open your work on this computer|Create a separate workspace/, 'website logins must not show a workspace-selection page');
 for (const action of ['Enable workspace sync', 'Version history', 'Local recovery copies', 'Back to my workspace']) {
   assert.ok(workspace.includes(action), `${action} remains available`);
 }
