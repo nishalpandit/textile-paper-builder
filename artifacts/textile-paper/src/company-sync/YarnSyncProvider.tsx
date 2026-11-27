@@ -50,7 +50,7 @@ export default function YarnSyncProvider({ identity, children }: { identity: Tea
       const catalogue = await getYarnCatalogue(options());
       return { revision: catalogue.revision, content: catalogue.revision ? canonical(JSON.stringify(catalogue.yarns)) : null, updatedAt: null };
     };
-    const engine = identity.role === "designer" ? null : new OfflineDocumentSyncEngine({
+    const engine = identity.role !== "admin" && identity.role !== "yarn_manager" ? null : new OfflineDocumentSyncEngine({
       document: { key: "yarn-library", empty: "[]", label: "Yarn Library", canonical, count: raw => parseYarnLibrary(raw).length },
       storage, store: loomSyncStore(`yarn-library:${identity.ownerId}:${identity.id}`),
       get,
@@ -120,7 +120,7 @@ export default function YarnSyncProvider({ identity, children }: { identity: Tea
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [identity.id, identity.ownerId, identity.role]);
   const change = (next: LibraryYarn[]) => {
-    if (!alive.current || identity.role === "designer") return "Only the company admin or Yarn Manager can change this library.";
+    if (!alive.current || (identity.role !== "admin" && identity.role !== "yarn_manager")) return "Only the company admin or Yarn Manager can change this library.";
     try {
       const raw = canonical(JSON.stringify(next));
       localStorage.setItem(storageKey, raw);

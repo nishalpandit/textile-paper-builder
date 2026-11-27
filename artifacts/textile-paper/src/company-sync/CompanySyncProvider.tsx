@@ -21,6 +21,7 @@ export default function CompanySyncProvider({ ownerId, children, onApply }: { ow
     const engines = new Map<CompanyModule, OfflineDocumentSyncEngine>();
     const timers = new Map<CompanyModule, ReturnType<typeof setTimeout>>();
     for (const moduleId of ["matching", "costing"] as const) {
+      if (context && context.role !== "admin" && !(context.role === "matching_manager" && moduleId === "matching")) continue;
       const request = async (method: "GET" | "PUT", content?: string, expectedRevision?: number) => {
         if (!navigator.onLine) throw Object.assign(new Error("Offline. Changes stay on this PC until you reconnect."), { status: 0 });
         if (window.textileAccount) {

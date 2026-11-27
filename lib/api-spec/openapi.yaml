@@ -218,6 +218,8 @@ paths:
   /team/yarn-managers:
     get:
       operationId: listYarnManagers
+      parameters:
+        - { in: query, name: role, schema: { $ref: "#/components/schemas/StaffWorkspaceRole" } }
       responses:
         "200":
           description: This company's yarn managers
@@ -230,7 +232,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/DesignerInput" }
+            schema: { $ref: "#/components/schemas/StaffAccountInput" }
       responses:
         "201":
           description: Yarn manager created
@@ -265,7 +267,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/DesignerCredentials" }
+            schema: { $ref: "#/components/schemas/StaffCredentials" }
       responses:
         "200":
           description: Yarn manager signed in
@@ -594,13 +596,29 @@ components:
         ownerId: { type: string }
         workspaceId: { type: string }
         name: { type: string }
-        role: { type: string, enum: [admin, designer, yarn_manager] }
+        role: { type: string, enum: [admin, designer, yarn_manager, matching_manager, loom_manager] }
+    StaffWorkspaceRole:
+      type: string
+      enum: [yarn_manager, matching_manager, loom_manager]
+    StaffAccountInput:
+      allOf:
+        - { $ref: "#/components/schemas/DesignerInput" }
+        - type: object
+          properties:
+            role: { $ref: "#/components/schemas/StaffWorkspaceRole" }
+    StaffCredentials:
+      allOf:
+        - { $ref: "#/components/schemas/DesignerCredentials" }
+        - type: object
+          properties:
+            role: { $ref: "#/components/schemas/StaffWorkspaceRole" }
     YarnManager:
       type: object
       required: [id, managerNumber, name, loginId, workLocation, disabled, canDelete, createdAt]
       properties:
         id: { type: string }
         managerNumber: { type: integer, minimum: 1 }
+        role: { $ref: "#/components/schemas/StaffWorkspaceRole" }
         name: { type: string }
         loginId: { type: string }
         workLocation: { $ref: "#/components/schemas/DesignerWorkLocation" }

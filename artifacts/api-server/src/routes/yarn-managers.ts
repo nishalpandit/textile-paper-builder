@@ -14,28 +14,32 @@ import { consumeLoginAttempt, digest, hashDesignerPassword, readDesignerToken, r
 const router: IRouter = Router();
 router.use(stockRouter);
 const member = (r: typeof yarnManagers.$inferSelect) => ({
-  id: r.id, managerNumber: r.managerNumber, name: r.name, loginId: r.loginId, workLocation: r.workLocation,
+  id: r.id, managerNumber: r.managerNumber, role: r.role, name: r.name, loginId: r.loginId, workLocation: r.workLocation,
   disabled: r.disabled, canDelete: !r.used, createdAt: r.createdAt.toISOString(),
 });
 router.get("/team/yarn-managers", async (req, res): Promise<void> => {
   const admin = await requireTeam(req, res, true); if (!admin) return;
+  const role = req.query.role ?? "yarn_manager";
+  if (!["yarn_manager", "matching_manager", "loom_manager"].includes(String(role))) { res.status(400).json({ error: "Choose a valid workspace role." }); return; }
   const rows = await db.select().from(yarnManagers).where(eq(yarnManagers.ownerId, admin.ownerId)).orderBy(desc(yarnManagers.managerNumber));
-  res.json(ListYarnManagersResponse.parse({ managers: rows.filter(r => !r.deleted).map(member), nextManagerNumber: (rows[0]?.managerNumber ?? 0) + 1 }));
+  res.json(ListYarnManagersResponse.parse({ managers: rows.filter(r => !r.deleted && r.role === role).map(member), nextManagerNumber: (rows[0]?.managerNumber ?? 0) + 1 }));
 });
 router.post("/team/yarn-managers", async (req, res): Promise<void> => {
   const admin = await requireTeam(req, res, true); if (!admin) return;
   const input = CreateYarnManagerBody.safeParse(req.body);
   if (!input.success || input.data.name.trim().length < 2) { res.status(400).json({ error: "Enter a name, work location and a valid password." }); return; }
+  const role = input.data.role ?? "yarn_manager";
   const hash = await hashDesignerPassword(input.data.password);
   const created = await db.transaction(async tx => {
     await tx.select().from(teams).where(eq(teams.ownerId, admin.ownerId)).for("no key update");
     const [last] = await tx.select().from(yarnManagers).where(eq(yarnManagers.ownerId, admin.ownerId)).orderBy(desc(yarnManagers.managerNumber)).limit(1);
     const number = (last?.managerNumber ?? 0) + 1;
-    const stem = `ym${number}${input.data.name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g, "") || "manager"}`.slice(0, 52);
+    const prefix = role === "matching_manager" ? "mc" : role === "loom_manager" ? "lm" : "ym";
+    const stem = `${prefix}${number}${input.data.name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g, "") || "manager"}`.slice(0, 52);
     for (let i = 0; i < 8; i++) {
       const loginId = stem + (i ? `-${randomBytes(4).toString("hex")}` : "");
       const [row] = await tx.insert(yarnManagers).values({
-        id: randomUUID(), ownerId: admin.ownerId, managerNumber: number, loginId,
+        id: randomUUID(), ownerId: admin.ownerId, managerNumber: number, role, loginId,
         name: input.data.name.trim(), passwordHash: hash, workLocation: input.data.workLocation,
       }).onConflictDoNothing({ target: yarnManagers.loginId }).returning();
       if (row) return row;
@@ -78,7 +82,7 @@ router.post("/team/yarn-manager-login", async (req, res): Promise<void> => {
   const loginId = input.data.loginId.trim().toLowerCase();
   if (!await consumeLoginAttempt(`manager-ip:${req.ip}`, 100) || !await consumeLoginAttempt(`manager:${loginId}`, 10)) { res.status(429).json({ error: "Too many attempts. Try again in 15 minutes." }); return; }
   const [row] = await db.select().from(yarnManagers).where(eq(yarnManagers.loginId, loginId));
-  if (!await verifyDesignerPassword(input.data.password, row?.passwordHash || undefined) || !row || row.disabled || row.deleted) { res.status(401).json({ error: "The ID or password is incorrect, or access is paused." }); return; }
+  if (!await verifyDesignerPassword(input.data.password, row?.passwordHash || undefined) || !row || row.role !== (input.data.role ?? "yarn_manager") || row.disabled || row.deleted) { res.status(401).json({ error: "The ID, password or selected workspace is incorrect, or access is paused." }); return; }
   const token = randomBytes(32).toString("hex");
   const saved = await db.transaction(async tx => {
     const [current] = await tx.select().from(yarnManagers).where(eq(yarnManagers.id, row.id)).for("update");
@@ -95,7 +99,7 @@ router.post("/team/yarn-manager-login", async (req, res): Promise<void> => {
   });
   if (!saved) { res.status(401).json({ error: "Account changed. Sign in again." }); return; }
   setDesignerCookie(req, res, token);
-  res.json(LoginYarnManagerResponse.parse({ id: row.id, ownerId: row.ownerId, workspaceId: "yarn-library", role: "yarn_manager", name: row.name }));
+  res.json(LoginYarnManagerResponse.parse({ id: row.id, ownerId: row.ownerId, workspaceId: row.role === "matching_manager" ? "matching" : row.role === "loom_manager" ? "loom-shed" : "yarn-library", role: row.role, name: row.name }));
 });
 router.get("/team/yarn-catalogue", async (req, res): Promise<void> => {
   const who = await requireTeam(req, res); if (!who) return;

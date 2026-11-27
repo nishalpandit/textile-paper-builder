@@ -6,17 +6,19 @@ import { requireTeam, assertTeamOrigin } from "../lib/team-auth";
 import { accountForSession } from "./account";
 import { readDesktopProof } from "../lib/desktop-proof";
 import { validateLoomContent } from "../lib/loom-shed-content";
+import { canOpenCompanyModule } from "../lib/team-permissions";
 
 export const nativeLoomRouter: IRouter = Router();
 const router: IRouter = Router();
 const publicCopy = (row?: { revision: number; content: string | null; updatedAt: Date }) =>
   GetCompanyLoomShedResponse.parse({ revision: row?.revision ?? 0, content: row?.content ?? null, updatedAt: row?.updatedAt.toISOString() ?? null });
 
-export async function companySyncOwner(req: Request, res: Response, native: boolean) {
+export async function companySyncOwner(req: Request, res: Response, native: boolean, moduleId: string = "loom-shed") {
   res.set("Cache-Control", "private, no-store");
   if (!native) {
-    const identity = await requireTeam(req, res, true);
+    const identity = await requireTeam(req, res);
     if (!identity) return null;
+    if (!canOpenCompanyModule(identity.role, moduleId)) { res.status(403).json({ error: "This account cannot open the selected workspace." }); return null; }
     if (req.method === "PUT" && (!assertTeamOrigin(req, res) || req.get("X-Textile-Team") !== identity.ownerId)) {
       if (!res.headersSent) res.status(409).json({ error: "The active account changed. Reopen your company workspace." });
       return null;

@@ -17,6 +17,13 @@ export function setTeamContext(context: TeamContext | null) { current = context;
 export function getTeamContext() { return current; }
 // Role, not workspace ID: an admin viewing a designer's workspace is still an admin.
 export function canAccessUserAdmin() { return current === null || current.role === "admin"; }
+export function assignedWorkspaceSection() {
+  return current?.role === "matching_manager" ? "matching" as const :
+    current?.role === "loom_manager" ? "loom-shed" as const : "designer" as const;
+}
+export function canAccessWorkspaceSection(section: string) {
+  return canAccessUserAdmin() || section === assignedWorkspaceSection();
+}
 export function teamHeaders(context: TeamContext) { return { "X-Textile-Team": context.ownerId }; }
 export function isDesignerWorkspace() { return !!current && current.workspaceId !== "main"; }
 export function getSharedYarnNames() { return names; }

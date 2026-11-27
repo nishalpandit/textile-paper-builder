@@ -7,6 +7,9 @@ import { Eye, EyeOff, Info, LogIn, ShieldCheck } from 'lucide-react';
 import './account.css';
 import './registration.css';
 import './team-settings.css';
+import WorkspaceSignInChoices from './WorkspaceSignInChoices';
+import { accountRoleLabels } from './workspace-roles';
+import type { StaffWorkspaceRole } from '@workspace/api-client-react';
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 
@@ -15,7 +18,9 @@ function errMsg(e: unknown, fallback: string) {
   return d && typeof d.error === 'string' && d.error ? d.error : fallback;
 }
 
-export default function DesignerSignIn({ yarnManager = false }: { yarnManager?: boolean }) {
+export default function DesignerSignIn({ yarnManager = false, staffRole }: { yarnManager?: boolean; staffRole?: StaffWorkspaceRole }) {
+  const role = staffRole ?? (yarnManager ? 'yarn_manager' : 'designer');
+  const label = accountRoleLabels[role];
   const { isLoaded, isSignedIn } = useAuth();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
@@ -39,14 +44,15 @@ export default function DesignerSignIn({ yarnManager = false }: { yarnManager?: 
   };
   const designerLogin = useLoginDesigner(loginOptions);
   const managerLogin = useLoginYarnManager(loginOptions);
-  const login = yarnManager ? managerLogin : designerLogin;
+  const login = role === 'designer' ? designerLogin : managerLogin;
 
   function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
     const id = loginId.trim();
     if (id.length < 3 || !password) { setError('Enter the account ID and password your studio admin gave you.'); return; }
-    login.mutate({ data: { loginId: id, password } });
+    if (role === 'designer') designerLogin.mutate({ data: { loginId: id, password } });
+    else managerLogin.mutate({ data: { loginId: id, password, role } });
   }
 
   return (
@@ -54,14 +60,15 @@ export default function DesignerSignIn({ yarnManager = false }: { yarnManager?: 
       <header className="acct-top">
         <Link href="/" className="acct-brand" data-testid="link-home">
           <img src={`${basePath}/account-logo.svg`} alt="" />
-          <span>Textile Paper Builder<small>{yarnManager ? 'Yarn Manager sign in' : 'Designer sign in'}</small></span>
+          <span>Textile Paper Builder<small>{label} sign in</small></span>
         </Link>
       </header>
       <main className="acct-main">
         <div className="acct-card acct-center acct-fade">
-          <span className="acct-eyebrow">{yarnManager ? 'Yarn Manager' : 'Studio designer'}</span>
+          <WorkspaceSignInChoices selected={role} />
+          <span className="acct-eyebrow">{label}</span>
           <h2>Sign in to your studio</h2>
-          <p>Use the account ID and password your studio admin created for you. {yarnManager ? 'Yarn managers' : 'Designers'} cannot register or sign in with email.</p>
+          <p>Use the account ID and password your studio admin created for this workspace. Staff accounts cannot register or sign in with email.</p>
           {!isLoaded ? (
             <div className="acct-stack" role="status" aria-label="Loading"><div className="acct-skel" /><div className="acct-skel" style={{ width: '60%' }} /></div>
           ) : isSignedIn ? (
@@ -92,11 +99,8 @@ export default function DesignerSignIn({ yarnManager = false }: { yarnManager?: 
                 <LogIn size={16} aria-hidden /> {login.isPending ? 'Signing in...' : 'Sign in'}
               </button>
               <div className="acct-note"><ShieldCheck size={18} aria-hidden />
-                <span>Forgot your password? Ask your studio admin to reset it. {yarnManager ? 'You can manage your company Yarn Library only.' : 'Your company yarn catalogue is available for your papers. Admin settings and other workspaces remain private.'}</span></div>
+                <span>Forgot your password? Ask your studio admin to reset it. You can open only your assigned {label} workspace. Admin settings and other workspaces remain private.</span></div>
               <p className="reg-foot">Studio owner? <Link href="/sign-in" className="reg-link" data-testid="link-admin-sign-in">Admin log in</Link></p>
-              <p className="reg-foot"><Link href={yarnManager ? "/designer-sign-in" : "/yarn-manager-sign-in"} className="reg-link">
-                {yarnManager ? 'Designer sign in' : 'Yarn Manager sign in'}
-              </Link></p>
             </form>
           )}
         </div>

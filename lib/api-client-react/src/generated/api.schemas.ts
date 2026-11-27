@@ -31,6 +31,8 @@ export const TeamIdentityRole = {
   admin: 'admin',
   designer: 'designer',
   yarn_manager: 'yarn_manager',
+  matching_manager: 'matching_manager',
+  loom_manager: 'loom_manager',
 } as const;
 
 export interface TeamIdentity {
@@ -41,6 +43,15 @@ export interface TeamIdentity {
   role: TeamIdentityRole;
 }
 
+export type StaffWorkspaceRole = typeof StaffWorkspaceRole[keyof typeof StaffWorkspaceRole];
+
+
+export const StaffWorkspaceRole = {
+  yarn_manager: 'yarn_manager',
+  matching_manager: 'matching_manager',
+  loom_manager: 'loom_manager',
+} as const;
+
 export type DesignerWorkLocation = typeof DesignerWorkLocation[keyof typeof DesignerWorkLocation];
 
 
@@ -49,10 +60,47 @@ export const DesignerWorkLocation = {
   home: 'home',
 } as const;
 
+export interface DesignerInput {
+  /**
+     * @minLength 2
+     * @maxLength 80
+     */
+  name: string;
+  /**
+     * @minLength 8
+     * @maxLength 128
+     * @pattern ^(?=.*[A-Za-z])(?=.*[0-9]).+$
+     */
+  password: string;
+  workLocation: DesignerWorkLocation;
+}
+
+export type StaffAccountInput = DesignerInput & {
+  role?: StaffWorkspaceRole;
+};
+
+export interface DesignerCredentials {
+  /**
+     * @minLength 3
+     * @maxLength 64
+     */
+  loginId: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  password: string;
+}
+
+export type StaffCredentials = DesignerCredentials & {
+  role?: StaffWorkspaceRole;
+};
+
 export interface YarnManager {
   id: string;
   /** @minimum 1 */
   managerNumber: number;
+  role?: StaffWorkspaceRole;
   name: string;
   loginId: string;
   workLocation: DesignerWorkLocation;
@@ -170,34 +218,6 @@ export interface YarnCatalogue {
   /** @minimum 0 */
   revision: number;
   yarns: CatalogueYarn[];
-}
-
-export interface DesignerCredentials {
-  /**
-     * @minLength 3
-     * @maxLength 64
-     */
-  loginId: string;
-  /**
-     * @minLength 1
-     * @maxLength 128
-     */
-  password: string;
-}
-
-export interface DesignerInput {
-  /**
-     * @minLength 2
-     * @maxLength 80
-     */
-  name: string;
-  /**
-     * @minLength 8
-     * @maxLength 128
-     * @pattern ^(?=.*[A-Za-z])(?=.*[0-9]).+$
-     */
-  password: string;
-  workLocation: DesignerWorkLocation;
 }
 
 export interface DesignerUpdate {
@@ -361,6 +381,10 @@ export interface DesktopSession {
 export interface HealthStatus {
   status: string;
 }
+
+export type ListYarnManagersParams = {
+role?: StaffWorkspaceRole;
+};
 
 export type GetYarnStock200 = {
   items: YarnStockSummary[];

@@ -5,6 +5,8 @@ export const AdminSettingsContext = createContext<{
   renderProfile: () => ReactNode;
   renderDesignerPage: () => ReactNode;
   renderYarnManagerPage: () => ReactNode;
+  renderMatchingManagerPage: () => ReactNode;
+  renderLoomManagerPage: () => ReactNode;
   renderBackup: () => ReactNode;
   renderYarnSharing: () => ReactNode;
 } | null>(null);

@@ -161,7 +161,7 @@ export const GetTeamIdentityResponse = zod.object({
   "ownerId": zod.string(),
   "workspaceId": zod.string(),
   "name": zod.string(),
-  "role": zod.enum(['admin', 'designer', 'yarn_manager'])
+  "role": zod.enum(['admin', 'designer', 'yarn_manager', 'matching_manager', 'loom_manager'])
 })
 
 
@@ -182,7 +182,7 @@ export const LoginDesignerResponse = zod.object({
   "ownerId": zod.string(),
   "workspaceId": zod.string(),
   "name": zod.string(),
-  "role": zod.enum(['admin', 'designer', 'yarn_manager'])
+  "role": zod.enum(['admin', 'designer', 'yarn_manager', 'matching_manager', 'loom_manager'])
 })
 
 
@@ -288,6 +288,10 @@ export const OpenTeamDesignerWorkspaceParams = zod.object({
 export const OpenTeamDesignerWorkspaceResponse = zod.void()
 
 
+export const ListYarnManagersQueryParams = zod.object({
+  "role": zod.enum(['yarn_manager', 'matching_manager', 'loom_manager']).optional()
+})
+
 
 
 
@@ -296,6 +300,7 @@ export const ListYarnManagersResponse = zod.object({
   "managers": zod.array(zod.object({
   "id": zod.string(),
   "managerNumber": zod.number().int().min(1),
+  "role": zod.enum(['yarn_manager', 'matching_manager', 'loom_manager']).optional(),
   "name": zod.string(),
   "loginId": zod.string(),
   "workLocation": zod.enum(['office', 'home']),
@@ -307,21 +312,23 @@ export const ListYarnManagersResponse = zod.object({
 })
 
 
-export const createYarnManagerBodyNameMin = 2;
-export const createYarnManagerBodyNameMax = 80;
+export const createYarnManagerBodyOneNameMin = 2;
+export const createYarnManagerBodyOneNameMax = 80;
 
-export const createYarnManagerBodyPasswordMin = 8;
-export const createYarnManagerBodyPasswordMax = 128;
+export const createYarnManagerBodyOnePasswordMin = 8;
+export const createYarnManagerBodyOnePasswordMax = 128;
 
 
-export const createYarnManagerBodyPasswordRegExp = new RegExp('^(?=.*[A-Za-z])(?=.*[0-9]).+$');
+export const createYarnManagerBodyOnePasswordRegExp = new RegExp('^(?=.*[A-Za-z])(?=.*[0-9]).+$');
 
 
 export const CreateYarnManagerBody = zod.object({
-  "name": zod.string().min(createYarnManagerBodyNameMin).max(createYarnManagerBodyNameMax),
-  "password": zod.string().min(createYarnManagerBodyPasswordMin).max(createYarnManagerBodyPasswordMax).regex(createYarnManagerBodyPasswordRegExp),
+  "name": zod.string().min(createYarnManagerBodyOneNameMin).max(createYarnManagerBodyOneNameMax),
+  "password": zod.string().min(createYarnManagerBodyOnePasswordMin).max(createYarnManagerBodyOnePasswordMax).regex(createYarnManagerBodyOnePasswordRegExp),
   "workLocation": zod.enum(['office', 'home'])
-})
+}).and(zod.object({
+  "role": zod.enum(['yarn_manager', 'matching_manager', 'loom_manager']).optional()
+}))
 
 
 
@@ -329,6 +336,7 @@ export const CreateYarnManagerBody = zod.object({
 export const CreateYarnManagerResponse = zod.object({
   "id": zod.string(),
   "managerNumber": zod.number().int().min(1),
+  "role": zod.enum(['yarn_manager', 'matching_manager', 'loom_manager']).optional(),
   "name": zod.string(),
   "loginId": zod.string(),
   "workLocation": zod.enum(['office', 'home']),
@@ -364,6 +372,7 @@ export const UpdateYarnManagerBody = zod.object({
 export const UpdateYarnManagerResponse = zod.object({
   "id": zod.string(),
   "managerNumber": zod.number().int().min(1),
+  "role": zod.enum(['yarn_manager', 'matching_manager', 'loom_manager']).optional(),
   "name": zod.string(),
   "loginId": zod.string(),
   "workLocation": zod.enum(['office', 'home']),
@@ -380,24 +389,26 @@ export const DeleteYarnManagerParams = zod.object({
 export const DeleteYarnManagerResponse = zod.void()
 
 
-export const loginYarnManagerBodyLoginIdMin = 3;
-export const loginYarnManagerBodyLoginIdMax = 64;
+export const loginYarnManagerBodyOneLoginIdMin = 3;
+export const loginYarnManagerBodyOneLoginIdMax = 64;
 
-export const loginYarnManagerBodyPasswordMax = 128;
+export const loginYarnManagerBodyOnePasswordMax = 128;
 
 
 
 export const LoginYarnManagerBody = zod.object({
-  "loginId": zod.string().min(loginYarnManagerBodyLoginIdMin).max(loginYarnManagerBodyLoginIdMax),
-  "password": zod.string().min(1).max(loginYarnManagerBodyPasswordMax)
-})
+  "loginId": zod.string().min(loginYarnManagerBodyOneLoginIdMin).max(loginYarnManagerBodyOneLoginIdMax),
+  "password": zod.string().min(1).max(loginYarnManagerBodyOnePasswordMax)
+}).and(zod.object({
+  "role": zod.enum(['yarn_manager', 'matching_manager', 'loom_manager']).optional()
+}))
 
 export const LoginYarnManagerResponse = zod.object({
   "id": zod.string(),
   "ownerId": zod.string(),
   "workspaceId": zod.string(),
   "name": zod.string(),
-  "role": zod.enum(['admin', 'designer', 'yarn_manager'])
+  "role": zod.enum(['admin', 'designer', 'yarn_manager', 'matching_manager', 'loom_manager'])
 })
 
 

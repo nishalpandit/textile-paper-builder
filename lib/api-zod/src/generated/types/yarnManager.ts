@@ -6,11 +6,13 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { DesignerWorkLocation } from './designerWorkLocation';
+import type { StaffWorkspaceRole } from './staffWorkspaceRole';
 
 export interface YarnManager {
   id: string;
   /** @minimum 1 */
   managerNumber: number;
+  role?: StaffWorkspaceRole;
   name: string;
   loginId: string;
   workLocation: DesignerWorkLocation;

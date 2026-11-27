@@ -40,6 +40,8 @@ function TeamWorkspaceContent({ identity }: { identity: TeamIdentity }) {
     renderProfile: () => <AdminProfilePage />,
     renderDesignerPage: () => <TeamSettings ownerId={identity.ownerId} onOpenWorkspace={(id, name) => setSelected({ id, name })} />,
     renderYarnManagerPage: () => <YarnManagerSettings ownerId={identity.ownerId} />,
+    renderMatchingManagerPage: () => <YarnManagerSettings key="matching" ownerId={identity.ownerId} role="matching_manager" />,
+    renderLoomManagerPage: () => <YarnManagerSettings key="loom" ownerId={identity.ownerId} role="loom_manager" />,
     renderBackup: () => <DailyBackupPage workspaceName={selected.name} />,
     renderYarnSharing: () => selected.id === "main" ? <TeamYarnSharing ownerId={identity.ownerId} getYarnNames={getYarnNames} /> : null,
   } : null}><div className="team-workbench">

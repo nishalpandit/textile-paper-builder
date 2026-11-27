@@ -11,7 +11,7 @@ const publicCopy = (row?: { revision: number; content: string | null; updatedAt:
   GetCompanyModuleResponse.parse({ revision: row?.revision ?? 0, content: row?.content ?? null, updatedAt: row?.updatedAt.toISOString() ?? null });
 function mount(target: IRouter, path: string, native: boolean) {
   target.get(path, async (req, res): Promise<void> => {
-    const ownerId = await companySyncOwner(req, res, native);
+    const ownerId = await companySyncOwner(req, res, native, String(req.params.moduleId));
     if (!ownerId) return;
     const params = GetCompanyModuleParams.safeParse(req.params);
     if (!params.success) { res.status(404).json({ error: "Module not found." }); return; }
@@ -19,7 +19,7 @@ function mount(target: IRouter, path: string, native: boolean) {
     res.json(publicCopy(row));
   });
   target.put(path, async (req, res): Promise<void> => {
-    const ownerId = await companySyncOwner(req, res, native);
+    const ownerId = await companySyncOwner(req, res, native, String(req.params.moduleId));
     if (!ownerId) return;
     const params = GetCompanyModuleParams.safeParse(req.params), input = SaveCompanyModuleBody.safeParse(req.body);
     if (!params.success || !input.success) { res.status(400).json({ error: "A valid company module and expected revision are required." }); return; }

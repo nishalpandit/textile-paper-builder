@@ -1,0 +1,4 @@
+.workspace-sign-in-choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; text-align: left; }
+.workspace-sign-in-choices a { display: inline-flex; align-items: center; gap: 6px; flex: 1 1 110px; padding: 10px 12px; border: 1px solid #ccd5e5; border-radius: 6px; color: #26385c; background: #f7f9fd; text-decoration: none; font-size: 13px; }
+.workspace-sign-in-choices a[aria-current="page"] { color: #fff; background: #3842bd; border-color: #3842bd; }
+.workspace-sign-in-choices a:focus-visible { outline: 3px solid #91b8ff; outline-offset: 2px; }

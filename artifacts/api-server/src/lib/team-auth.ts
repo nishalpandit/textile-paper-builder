@@ -67,7 +67,7 @@ export async function teamIdentity(req: Request): Promise<TeamIdentity | null> {
   const [manager] = await db.select({ manager: yarnManagers }).from(yarnManagerSessions)
     .innerJoin(yarnManagers, eq(yarnManagerSessions.managerId, yarnManagers.id))
     .where(and(eq(yarnManagerSessions.tokenHash, digest(token)), gt(yarnManagerSessions.expiresAt, new Date()), eq(yarnManagers.disabled, false), eq(yarnManagers.deleted, false)));
-  return manager ? { id: manager.manager.id, ownerId: manager.manager.ownerId, workspaceId: "yarn-library", name: manager.manager.name, role: "yarn_manager" } : null;
+  return manager ? { id: manager.manager.id, ownerId: manager.manager.ownerId, workspaceId: manager.manager.role === "matching_manager" ? "matching" : manager.manager.role === "loom_manager" ? "loom-shed" : "yarn-library", name: manager.manager.name, role: manager.manager.role } : null;
 }
 export async function requireTeam(req: Request, res: Response, admin = false) {
   const identity = await teamIdentity(req);
@@ -81,7 +81,7 @@ export async function requireTeam(req: Request, res: Response, admin = false) {
 export async function requireTeamWorkspace(req: Request, res: Response) {
   const identity = await requireTeam(req, res);
   if (!identity) return null;
-  if (identity.role === "yarn_manager") { res.status(403).json({ error: "This account can open the Yarn Library only." }); return null; }
+  if (identity.role !== "admin" && identity.role !== "designer") { res.status(403).json({ error: "This account cannot open Designer workspaces." }); return null; }
   if (!["GET", "HEAD"].includes(req.method) && req.get("X-Textile-Team") !== identity.ownerId) {
     res.status(409).json({ error: "The active account changed. Reopen the correct workspace." }); return null;
   }

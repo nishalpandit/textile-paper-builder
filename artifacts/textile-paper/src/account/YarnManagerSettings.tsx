@@ -2,14 +2,15 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   useListYarnManagers, useCreateYarnManager, useUpdateYarnManager, useDeleteYarnManager,
-  getListYarnManagersQueryKey, type YarnManager, type YarnManagerDirectory, type DesignerWorkLocation,
+  getListYarnManagersQueryKey, type YarnManager, type YarnManagerDirectory, type DesignerWorkLocation, type StaffWorkspaceRole,
 } from '@workspace/api-client-react';
 import { Eye, EyeOff, RotateCcw, UserPlus } from 'lucide-react';
 import './account.css';
 import './registration.css';
 import './team-settings.css';
+import { staffWorkspaceLabels } from './workspace-roles';
 
-const managersKey = (ownerId: string) => [...getListYarnManagersQueryKey(), ownerId] as const;
+const managersKey = (ownerId: string, role: StaffWorkspaceRole = 'yarn_manager') => [...getListYarnManagersQueryKey({ role }), ownerId] as const;
 const locationLabel = (l: DesignerWorkLocation) => l === 'office' ? 'Office' : 'Home';
 function pwProblem(p: string) {
   if (p.length < 8 || p.length > 128) return 'Password must be 8 to 128 characters.';
@@ -21,9 +22,10 @@ function errMsg(e: unknown, fallback: string) {
   return d && typeof d.error === 'string' && d.error ? d.error : fallback;
 }
 
-export default function YarnManagerSettings({ ownerId }: { ownerId: string }) {
-  const queryKey = managersKey(ownerId);
-  const list = useListYarnManagers({ request: { headers: { 'X-Textile-Team': ownerId } }, query: { queryKey, refetchOnMount: 'always', refetchInterval: 15000 } });
+export default function YarnManagerSettings({ ownerId, role = 'yarn_manager' }: { ownerId: string; role?: StaffWorkspaceRole }) {
+  const label = staffWorkspaceLabels[role];
+  const queryKey = managersKey(ownerId, role);
+  const list = useListYarnManagers({ role }, { request: { headers: { 'X-Textile-Team': ownerId } }, query: { queryKey, refetchOnMount: 'always', refetchInterval: 15000 } });
   const [formOpen, setFormOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const trigger = useRef<HTMLButtonElement>(null);
@@ -31,38 +33,39 @@ export default function YarnManagerSettings({ ownerId }: { ownerId: string }) {
   const nextNumber = list.data?.nextManagerNumber ?? null;
   const closeForm = () => { setFormOpen(false); trigger.current?.focus(); };
 
-  return <section className="acct team-settings-embedded yarn-manager-settings" aria-label="Yarn Managers" data-testid="page-yarn-managers">
+  return <section className="acct team-settings-embedded yarn-manager-settings" aria-label={`${label} accounts`} data-testid="page-yarn-managers">
     <div className="ts-wrap">
       <div>
         <button ref={trigger} className="acct-btn acct-btn-primary ts-create-trigger" type="button" aria-expanded={formOpen}
           onClick={() => { setNotice(''); setFormOpen(true); }} data-testid="button-open-create-yarn-manager">
-          <UserPlus size={16} aria-hidden="true" /> Create Yarn Manager
+          <UserPlus size={16} aria-hidden="true" /> Create {label} Account
         </button>
       </div>
-      {formOpen && <CreateForm ownerId={ownerId} nextNumber={nextNumber} unavailable={list.isError} onCancel={closeForm}
+      {formOpen && <CreateForm ownerId={ownerId} role={role} nextNumber={nextNumber} unavailable={list.isError} onCancel={closeForm}
         onCreated={m => { closeForm(); setNotice(`Manager No. ${m.managerNumber} created: ${m.name}. Login ID: ${m.loginId}.`); }} />}
       {notice && <div className="ts-ok" role="status" data-testid="text-yarn-manager-notice">{notice}</div>}
-      {list.isLoading ? <div className="ts-empty" role="status">Loading yarn managers…</div> :
+      {list.isLoading ? <div className="ts-empty" role="status">Loading {label} accounts…</div> :
         list.isError && !list.data ? <div className="acct-stack">
-          <div className="acct-error" role="alert">{errMsg(list.error, 'Yarn managers could not be loaded.')}</div>
+          <div className="acct-error" role="alert">{errMsg(list.error, `${label} accounts could not be loaded.`)}</div>
           <button type="button" className="acct-btn acct-btn-ghost" onClick={() => void list.refetch()} data-testid="button-retry-yarn-managers"><RotateCcw size={15} aria-hidden /> Try again</button>
-        </div> : rows.length === 0 ? <p className="ts-empty" data-testid="text-no-yarn-managers">No yarn managers yet.</p> :
-          <ul className="ts-designer-grid" aria-label="Yarn managers, newest first">
+        </div> : rows.length === 0 ? <p className="ts-empty" data-testid="text-no-yarn-managers">No {label} accounts yet.</p> :
+          <ul className="ts-designer-grid" aria-label={`${label} accounts, newest first`}>
             {rows.map(m => <ManagerCard key={m.id} m={m} ownerId={ownerId}
-              onDeleted={() => { setNotice(`Yarn manager account deleted: ${m.name} (${m.loginId}).`); trigger.current?.focus(); }} />)}
+              onDeleted={() => { setNotice(`${label} account deleted: ${m.name} (${m.loginId}).`); trigger.current?.focus(); }} />)}
           </ul>}
     </div>
   </section>;
 }
 
-function CreateForm({ ownerId, nextNumber, unavailable, onCreated, onCancel }: {
-  ownerId: string; nextNumber: number | null; unavailable: boolean; onCreated: (m: YarnManager) => void; onCancel: () => void;
+function CreateForm({ ownerId, role, nextNumber, unavailable, onCreated, onCancel }: {
+  ownerId: string; role: StaffWorkspaceRole; nextNumber: number | null; unavailable: boolean; onCreated: (m: YarnManager) => void; onCancel: () => void;
 }) {
+  const label = staffWorkspaceLabels[role];
   const qc = useQueryClient();
   const create = useCreateYarnManager({
     request: { headers: { 'X-Textile-Team': ownerId } },
     mutation: { onSuccess: m => {
-      const queryKey = managersKey(ownerId);
+      const queryKey = managersKey(ownerId, role);
       qc.setQueryData<YarnManagerDirectory>(queryKey, cur => ({
         managers: [...(cur?.managers.filter(x => x.id !== m.id) ?? []), m],
         nextManagerNumber: Math.max(cur?.nextManagerNumber ?? 1, m.managerNumber + 1),
@@ -86,14 +89,14 @@ function CreateForm({ ownerId, nextNumber, unavailable, onCreated, onCancel }: {
     if (n.length < 2 || n.length > 80) return setError('Name must be 2 to 80 characters.');
     if (!loc) return setError('Choose Office or Home.');
     const p = pwProblem(pw); if (p) return setError(p);
-    create.mutate({ data: { name: n, workLocation: loc, password: pw } }, {
+    create.mutate({ data: { name: n, workLocation: loc, password: pw, role } }, {
       onSuccess: onCreated,
-      onError: err => { setPw(''); setError(errMsg(err, 'Yarn manager could not be created. Try again.')); },
+      onError: err => { setPw(''); setError(errMsg(err, `${label} account could not be created. Try again.`)); },
     });
   }
 
   return <form className="acct-card ts-create-form" onSubmit={submit} noValidate data-testid="form-create-yarn-manager">
-    <fieldset className="reg-section" disabled={create.isPending} aria-label="New yarn manager details">
+    <fieldset className="reg-section" disabled={create.isPending} aria-label={`New ${label} account details`}>
       <div className="reg-grid">
         <div className="reg-field reg-full"><label htmlFor="ym-number">Manager No.</label>
           <input id="ym-number" value={nextNumber ?? ''} placeholder={unavailable ? 'Unavailable' : 'Loading…'} readOnly data-testid="input-yarn-manager-number" />
@@ -126,7 +129,7 @@ function CreateForm({ ownerId, nextNumber, unavailable, onCreated, onCancel }: {
     </fieldset>
     {error && <div className="acct-error" role="alert" data-testid="text-create-yarn-manager-error">{error}</div>}
     <div className="ts-actions">
-      <button className="acct-btn acct-btn-primary" type="submit" disabled={create.isPending || nextNumber === null} data-testid="button-save-yarn-manager">{create.isPending ? 'Saving…' : 'Save Yarn Manager'}</button>
+      <button className="acct-btn acct-btn-primary" type="submit" disabled={create.isPending || nextNumber === null} data-testid="button-save-yarn-manager">{create.isPending ? 'Saving…' : `Save ${label} Account`}</button>
       <button className="acct-btn acct-btn-ghost" type="button" disabled={create.isPending} onClick={onCancel} data-testid="button-cancel-yarn-manager">Cancel</button>
     </div>
   </form>;
@@ -135,7 +138,7 @@ function CreateForm({ ownerId, nextNumber, unavailable, onCreated, onCancel }: {
 type Mode = 'name' | 'password' | 'access' | 'delete';
 function ManagerCard({ m, ownerId, onDeleted }: { m: YarnManager; ownerId: string; onDeleted: () => void }) {
   const qc = useQueryClient();
-  const queryKey = managersKey(ownerId);
+  const queryKey = managersKey(ownerId, m.role);
   const request = { headers: { 'X-Textile-Team': ownerId } };
   const update = useUpdateYarnManager({ request, mutation: { onSuccess: u => {
     qc.setQueryData<YarnManagerDirectory>(queryKey, cur => cur && ({ ...cur, managers: cur.managers.map(x => x.id === u.id ? u : x) }));

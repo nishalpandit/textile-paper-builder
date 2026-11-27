@@ -70,6 +70,7 @@ export const insertDesignerSchema = createInsertSchema(designers);
 export const yarnManagers = pgTable("textile_yarn_managers", {
   id: text("id").primaryKey(),
   ownerId: text("owner_id").notNull().references(() => teams.ownerId),
+  role: text("role", { enum: ["yarn_manager", "matching_manager", "loom_manager"] }).notNull().default("yarn_manager"),
   managerNumber: integer("manager_number").notNull(),
   name: text("name").notNull(),
   loginId: text("login_id").notNull(),

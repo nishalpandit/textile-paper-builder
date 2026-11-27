@@ -13,4 +13,6 @@ export const TeamIdentityRole = {
   admin: 'admin',
   designer: 'designer',
   yarn_manager: 'yarn_manager',
+  matching_manager: 'matching_manager',
+  loom_manager: 'loom_manager',
 } as const;

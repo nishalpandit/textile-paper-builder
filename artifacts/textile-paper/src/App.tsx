@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { WorkspaceDockContext } from './workspace-dock';
 import WorkspaceNavigation from './WorkspaceNavigation';
-import { canAccessUserAdmin, getTeamContext } from './team-runtime';
+import { canAccessUserAdmin, canAccessWorkspaceSection, assignedWorkspaceSection, getTeamContext } from './team-runtime';
 import CompanyYarnLibrary from './account/CompanyYarnLibrary';
 import { matchingPaperOptions } from './matching/paper-workspace-storage';
 import { setSyncDraftOpen } from './sync-drafts';
@@ -331,7 +331,7 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
   salesDesignId: string | null;
   onOpenSalesDesign: (row: SalesCostRow) => void;
 }) {
-  const activeSection = canAccessUserAdmin() ? requestedSection : 'designer';
+  const activeSection = canAccessUserAdmin() ? requestedSection : assignedWorkspaceSection();
   const isMatching = activeSection === 'matching';
   const { yarns, storageError, addYarn, updateYarn, deleteYarn, resetLibrary } = useYarnLibrary();
   const yarnSuggestions = useMemo(() => getYarnSuggestions(yarns), [yarns]);
@@ -660,8 +660,8 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
         <WorkspaceNavigation activeSection={activeSection}
           onDesigner={() => { if (navigateSection('designer')) backToPapers(); }}
           onYarn={() => { if (canAccessUserAdmin()) navigateSection('yarn'); }}
-          onMatching={() => { if (canAccessUserAdmin()) navigateSection('matching'); }}
-          onLoomShed={() => { if (canAccessUserAdmin()) navigateSection('loom-shed'); }}
+          onMatching={() => { if (canAccessWorkspaceSection('matching')) navigateSection('matching'); }}
+          onLoomShed={() => { if (canAccessWorkspaceSection('loom-shed')) navigateSection('loom-shed'); }}
           onAdmin={() => { if (canAccessUserAdmin()) navigateSection('sales'); }} />
         <div className="sidebar-fill-guide">
           <HowToUse open={howToUseOpen} onOpenChange={setHowToUseOpen} />
@@ -920,7 +920,7 @@ function AppWorkspace({ tabId, beamName, pageName, onPendingUploadsChange, activ
           {showDesigner && editing && <PaperDeck {...deckProps} editing />}
         </section>
       </PaperEditorViewport>
-      {activeSection === 'loom-shed' && canAccessUserAdmin() && <WorkspaceZoomSurface className="loom-shed-surface no-print">
+      {activeSection === 'loom-shed' && canAccessWorkspaceSection('loom-shed') && <WorkspaceZoomSurface className="loom-shed-surface no-print">
         <LoomShedWorkspace yarns={yarns} />
       </WorkspaceZoomSurface>}
       {activeSection === 'yarn' && <WorkspaceZoomSurface className="sales-section no-print">
@@ -1107,7 +1107,7 @@ function WorkspaceApp({ activeSection, setActiveSection }: {
     <div className="workspace-app-content" id="active-workspace-content">
       <AppWorkspace key={activeTabId} tabId={activeTabId}
         copiedDesign={copiedDesign} onCopyDesign={setCopiedDesign}
-        activeSection={activeSection} onSectionChange={section => { setSalesDesignId(null); setActiveSection(canAccessUserAdmin() ? section : 'designer'); }}
+        activeSection={activeSection} onSectionChange={section => { setSalesDesignId(null); setActiveSection(canAccessUserAdmin() ? section : assignedWorkspaceSection()); }}
         salesTab={salesTab} beams={beams} salesDesignId={salesDesignId}
         onOpenSalesDesign={openSalesDesign}
         beamName={beams.find(beam => beam.id === activeBeamId)?.name ?? 'Beam'}
@@ -1119,7 +1119,7 @@ function WorkspaceApp({ activeSection, setActiveSection }: {
 
 function App() {
   const [requestedSection, setActiveSection] = useState<WorkspaceSection>('designer');
-  const activeSection = canAccessUserAdmin() ? requestedSection : 'designer';
+  const activeSection = canAccessUserAdmin() ? requestedSection : assignedWorkspaceSection();
   // Remount only when switching between the independently saved paper systems.
   return <WorkspaceApp key={activeSection === 'matching' ? 'matching' : 'designer'}
     activeSection={activeSection} setActiveSection={setActiveSection} />;

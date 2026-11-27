@@ -15,6 +15,18 @@ Manager No. 1, 2, 3…; do not call it PC No. Put the Yarn Library workspace
 button directly below Designer. A yarn manager sees only Yarn Library;
 the admin sees every workspace.
 
+Sign In must offer Admin, Designer, Yarn Manager, Matching Center and Loom
+Shed work-area choices. The admin creates staff credentials and assigns access;
+staff open only their assigned work area. Selecting a sign-in option must never
+grant that role or widen the account's permissions.
+
+**Why:** The user confirmed separate sign-in choices for all five work areas
+and admin-controlled permissions.
+
+**How to apply:** Preserve the main admin login, keep employee logins tied to
+admin-issued credentials, and enforce the stored role on the server as well as
+in workspace navigation.
+
 **Why:** The user specified the workspace placement and then clarified that
 account creation belongs after Create Designer inside User Admin Settings.
 
