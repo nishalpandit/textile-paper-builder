@@ -111,9 +111,10 @@ export function applyLibraryYarn<T extends { yarn: string; denier: string }>(
     : matches.find((yarn) => yarn.denier !== null && String(yarn.denier) === row.denier.trim()));
   // Partial/custom typing keeps manual Denier. An exact library selection copies
   // Denier, clearing an old value when that library entry has no Denier yet.
-  // A team shares names only. Choosing one must not erase the designer's
-  // manually entered denier or import any other administrator library data.
-  if (isDesignerWorkspace()) return { ...row, yarn: match?.name ?? name };
+  // Legacy name-only suggestions have no specification to copy. Preserve the
+  // manual value in that fallback, but use saved Denier from the full company
+  // catalogue for Designers just as for Admins.
+  if (isDesignerWorkspace() && getCompanyYarns() === null) return { ...row, yarn: match?.name ?? name };
   return { ...row, yarn: match?.name ?? name, ...(match ? { denier: match.denier === null ? '' : String(match.denier) } : {}) };
 }
 

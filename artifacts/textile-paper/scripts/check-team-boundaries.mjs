@@ -102,11 +102,23 @@ assert.ok(library.yarns.every(yarn => yarn.denier === null && yarn.rate === null
 model.setCompanyYarns('test-owner', [{ id: 'company-silk', name: 'Shared Silk', denier: 75, rate: 120, gstPercent: 5, transportation: 2, filament: '36', tpm: '600' }]);
 assert.equal(model.loadLibrary().yarns[0].rate, 120, 'Authorized designers receive the complete company catalogue');
 assert.equal(model.loadLibrary().yarns[0].tpm, '600');
+const companyRow = model.applyLibraryYarn({ yarn: '', denier: '', card: '12' }, 'Shared Silk', model.loadLibrary().yarns);
+assert.deepEqual(companyRow, { yarn: 'Shared Silk', denier: '75', card: '12' }, 'Designer selection fills saved company Denier without importing prices or changing other cells');
+assert.equal(model.applyLibraryYarn({ yarn: '', denier: '150' }, 'Shared Silk', model.loadLibrary().yarns).denier, '75', 'Selecting another saved yarn replaces an old Denier');
+assert.equal(model.applyLibraryYarn({ yarn: '', denier: '150' }, 'Custom yarn', model.loadLibrary().yarns).denier, '150', 'Custom typing preserves a manually entered Denier');
+const companyVariants = [
+  { id: 'silk-75', name: 'Shared Silk', denier: 75, rate: 120, gstPercent: 5 },
+  { id: 'silk-150', name: 'Shared Silk', denier: 150, rate: 140, gstPercent: 5 },
+];
+const variantValue = model.getYarnSuggestions(companyVariants).find(yarn => yarn.id === 'silk-150').value;
+assert.equal(model.applyLibraryYarn({ yarn: '', denier: '' }, variantValue, companyVariants).denier, '150', 'Designer selection uses the chosen Denier variant');
 model.setTeamContext({ id: 'other-designer', ownerId: 'other-owner', workspaceId: 'main', role: 'designer', name: 'Other Designer' });
 assert.equal(model.loadLibrary().yarns.length, 0, 'A different company cannot receive the first company catalogue');
 model.setTeamContext({ id: 'test-designer', ownerId: 'test-owner', workspaceId: 'main', role: 'designer', name: 'Test Designer' });
 assert.equal(library.storageError, null);
-assert.equal(model.applyLibraryYarn({ yarn: '', denier: '150' }, 'Shared Silk', library.yarns).denier, '150', 'shared names cannot clear the designer paper denier');
+model.setTeamContext({ id: 'legacy-designer', ownerId: 'legacy-owner', workspaceId: 'main', role: 'designer', name: 'Legacy Designer' });
+assert.equal(model.applyLibraryYarn({ yarn: '', denier: '150' }, 'Shared Silk', library.yarns).denier, '150', 'Legacy name-only fallback cannot clear the designer paper Denier');
+model.setTeamContext({ id: 'test-designer', ownerId: 'test-owner', workspaceId: 'main', role: 'designer', name: 'Test Designer' });
 assert.equal(model.accountStorage.getItem('loom-yarn-library-v1'), null, 'designer mode must not seed default pricing into shared library');
 assert.ok(localStorage.getItem('loom-yarn-library-v1').includes('98765'), 'reading shared names leaves legacy pricing untouched');
 model.selectAccountWorkspace('other-owner', 'private');
