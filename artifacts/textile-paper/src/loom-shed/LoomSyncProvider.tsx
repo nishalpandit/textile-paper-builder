@@ -36,6 +36,10 @@ export default function LoomSyncProvider({ ownerId, children }: { ownerId: strin
       onView: setView,
     });
     controller.current = engine;
+    const live = !window.textileAccount && context
+      ? new EventSource("/api/team/updates/loom-shed/events")
+      : null;
+    if (live) live.onmessage = () => { if (!disposed) void engine.run(); };
     const sync = () => { void engine.run(); };
     const changed = () => {
       engine.notifyLocal();
@@ -51,6 +55,7 @@ export default function LoomSyncProvider({ ownerId, children }: { ownerId: strin
     sync();
     return () => {
       disposed = true; engine.stop(); clearInterval(interval); clearTimeout(pending);
+      live?.close();
       window.removeEventListener("loom-shed-local-saved", changed);
       window.removeEventListener("storage", otherWindow);
       window.removeEventListener("online", sync);

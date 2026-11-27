@@ -10,6 +10,7 @@ import {
   LoginYarnManagerBody, LoginYarnManagerResponse, GetYarnCatalogueResponse, SaveYarnCatalogueBody, SaveYarnCatalogueResponse,
 } from "@workspace/api-zod";
 import { consumeLoginAttempt, digest, hashDesignerPassword, readDesignerToken, requireTeam, setDesignerCookie, sessionLifetime, verifyDesignerPassword } from "../lib/team-auth";
+import { publishTeamEvent } from "../lib/team-events";
 
 const router: IRouter = Router();
 router.use(stockRouter);
@@ -149,6 +150,7 @@ router.put("/team/yarn-catalogue", async (req, res): Promise<void> => {
   });
   if (!result) { res.status(409).json({ error: "The company library changed elsewhere. Both copies are safe. Choose a copy in Yarn Library sync.", code: "LOOM_REVISION_CONFLICT" }); return; }
   if ("protectedHistory" in result) { res.status(409).json({ error: "A yarn with purchase history cannot be deleted or reset. Keep purchased yarns in the library to preserve stock records." }); return; }
+  await publishTeamEvent({ ownerId: who.ownerId, workspaceId: "yarn-library", resource: "yarn-library", revision: result.revision });
   res.json(SaveYarnCatalogueResponse.parse(result));
 });
 export default router;

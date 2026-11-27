@@ -9,6 +9,7 @@ import { setSharedYarnNames, teamHeaders, type TeamContext } from "./team-runtim
 import { teamAssetUrl, uploadTeamBlob } from "./team-files";
 import { readSyncState, writeSyncState, type SyncState, type WorkspaceSnapshot } from "./team-sync-store";
 import { canonicalBeamNavigation } from "./sync-navigation";
+import { mergeWorkspaceSnapshots } from "./sync-merge";
 
 // Deliberately exclude yarn pricing, account settings, credentials and all
 // arbitrary localStorage keys. This is paper sharing, not computer-folder sync.
@@ -118,6 +119,8 @@ export class TeamSync {
     try {
       const saved = await readSyncState(this.key);
       if (this.stopped) return;
+      if (saved?.baseSnapshot) validateSnapshot(saved.baseSnapshot);
+      if (saved) for (const copy of saved.recoveries) validateSnapshot(copy.snapshot);
       this.state = saved ?? this.state;
       // Existing main accounts previously required a manual opt-in. Every
       // authorized paper workspace now starts automatically, including old PCs.
@@ -186,13 +189,41 @@ export class TeamSync {
         const remoteFingerprint = await fingerprint(remote);
         if (this.stopped) return;
         if (localFingerprint !== this.state.fingerprint && Object.keys(local.values).length && localFingerprint !== remoteFingerprint) {
+          const base = this.state.baseSnapshot;
+          const merged = base ? mergeWorkspaceSnapshots(base, local, remote) : { conflicts: ["legacy-base-unavailable"] };
+          if (merged.snapshot) {
+            const mergedFingerprint = await fingerprint(merged.snapshot);
+            if (mergedFingerprint !== localFingerprint
+              && !await this.apply(merged.snapshot, localFingerprint)) return;
+            this.state.revision = head.revision;
+            this.state.fingerprint = remoteFingerprint;
+            this.state.baseSnapshot = remote;
+            await this.persist();
+            if (mergedFingerprint !== remoteFingerprint) {
+              const blob = new Blob([JSON.stringify(merged.snapshot)], { type: "application/json" });
+              const uploaded = await uploadTeamBlob(this.config.context, blob, "papers.json", "snapshot", undefined, this.abort.signal);
+              if (this.stopped) return;
+              const saved = await saveTeamWorkspace(this.config.context.workspaceId,
+                { assetId: uploaded.id, expectedRevision: head.revision }, this.options);
+              if (this.stopped) return;
+              this.state.revision = saved.revision;
+              this.state.fingerprint = mergedFingerprint;
+              this.state.baseSnapshot = merged.snapshot;
+              await this.persist();
+            }
+            this.view("Independent paper edits were merged and synced. Previous copies are in recovery history.");
+            return;
+          }
           this.conflict = { head, snapshot: remote };
-          this.view("Both copies have changed. Neither was deleted. Choose which copy to keep working on.");
+          this.view(merged.conflicts[0] === "legacy-base-unavailable"
+            ? "Both copies have changes. Their shared starting copy is unavailable, so both are safe and need your choice."
+            : "Both copies changed the same paper detail. Neither copy was lost. Choose which copy to keep.");
           return;
         }
         if (localFingerprint !== remoteFingerprint && !await this.apply(remote, localFingerprint)) return;
         this.state.revision = head.revision;
         this.state.fingerprint = remoteFingerprint;
+        this.state.baseSnapshot = remote;
         await this.persist();
       } else if (localFingerprint !== this.state.fingerprint) {
         const blob = new Blob([JSON.stringify(local)], { type: "application/json" });
@@ -203,6 +234,10 @@ export class TeamSync {
         if (this.stopped) return;
         this.state.revision = saved.revision;
         this.state.fingerprint = localFingerprint;
+        this.state.baseSnapshot = local;
+        await this.persist();
+      } else if (!this.state.baseSnapshot && head.revision > 0) {
+        this.state.baseSnapshot = await this.download(head);
         await this.persist();
       }
       this.view(`Papers synced · Version ${this.state.revision} · Attachments shared online`);
@@ -224,9 +259,11 @@ export class TeamSync {
       if (choice === "server") {
         if (!await this.apply(conflict.snapshot, currentFingerprint, true)) return;
         this.state.fingerprint = await fingerprint(conflict.snapshot);
+        this.state.baseSnapshot = conflict.snapshot;
       } else {
         await this.protectLocal(true);
         this.state.fingerprint = await fingerprint(conflict.snapshot);
+        this.state.baseSnapshot = conflict.snapshot;
       }
       this.state.revision = conflict.head.revision;
       await this.persist();

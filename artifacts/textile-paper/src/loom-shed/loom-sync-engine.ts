@@ -1,6 +1,7 @@
 import { EMPTY_LOOM_SHED, loomShedKey, parseLoomShed } from "./loom-shed-model";
 import { emptyLoomSyncState, type LoomSyncState } from "./loom-sync-store";
 import type { LoomSyncView } from "./loom-sync-context";
+import { mergeJsonContent } from "../sync-merge";
 
 export type LoomCloudCopy = { revision: number; content: string | null; updatedAt: string | null };
 type Config = {
@@ -165,6 +166,17 @@ export class LoomSyncEngine {
       } else if (newCompany || (baseline !== null && online === baseline)) {
         if (baseline !== null && baseline !== local) await this.remember(baseline, "Previous synced copy before local changes");
         await this.upload(local, head.revision);
+      } else if (baseline !== null) {
+        const merged = mergeJsonContent(baseline, local, online);
+        if (!merged.content) {
+          this.emit("conflict", "Both this PC and the online copy changed the same detail. Neither copy was replaced. Choose which copy to use.");
+          return;
+        }
+        const content = this.canonical(merged.content);
+        if (!this.config.canApply()) { this.emit("local", "The online copy changed while the editor is open. Close it to merge; this PC copy is safe."); return; }
+        if (content !== local) await this.apply(content, local);
+        if (content === online) await this.acknowledge(head, content);
+        else await this.upload(content, head.revision);
       } else {
         this.emit("conflict", "Both this PC and the online copy have changes. Neither copy has been replaced. Choose which copy to use.");
         return;

@@ -4,6 +4,7 @@ import { db, companyModules, companyModuleVersions } from "@workspace/db";
 import { GetCompanyModuleParams, GetCompanyModuleResponse, SaveCompanyModuleBody } from "@workspace/api-zod";
 import { companySyncOwner } from "./loom-shed";
 import { validateCompanyModule } from "../lib/company-module-content";
+import { publishTeamEvent } from "../lib/team-events";
 
 const router: IRouter = Router();
 export const nativeModuleRouter: IRouter = Router();
@@ -38,6 +39,7 @@ function mount(target: IRouter, path: string, native: boolean) {
       return next!;
     });
     if (!saved) { res.status(409).json({ error: "Another PC saved a newer module copy. Neither copy was discarded.", code: "LOOM_REVISION_CONFLICT" }); return; }
+    await publishTeamEvent({ ownerId, workspaceId: moduleId, resource: moduleId, revision: saved.revision });
     res.json(publicCopy(saved));
   });
 }

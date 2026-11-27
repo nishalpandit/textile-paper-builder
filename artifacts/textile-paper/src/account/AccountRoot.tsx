@@ -17,6 +17,7 @@ import { registrationDisplayName } from './registration-model';
 import DesignerSignIn from './DesignerSignIn';
 import WorkspaceSignInChoices from './WorkspaceSignInChoices';
 import { accountRoleLabels } from './workspace-roles';
+import { clearOfflineTeamIdentity, readOfflineTeamIdentity, saveOfflineTeamIdentity } from './offline-identity';
 
 const clerkPubKey = publishableKeyFromHost(
   window.location.hostname,
@@ -285,7 +286,10 @@ function LogoutButton() {
     setPending(true);
     setError('');
     clearDesktop();
-    try { await signOut({ redirectUrl: basePath || '/' }); }
+    try {
+      await signOut({ redirectUrl: basePath || '/' });
+      clearOfflineTeamIdentity();
+    }
     catch { setError('Could not sign out. Try again.'); setPending(false); }
   }
   return (
@@ -300,8 +304,18 @@ function LogoutButton() {
 
 function WorkspaceInner({ children }: { children: ReactNode }) {
   const account = useGetMainAccount({ query: { queryKey: getGetMainAccountQueryKey(), retry: 1, staleTime: 5 * 60_000 } });
-  if (account.isLoading) return <Shell><Loading label="Verifying your main account…" /></Shell>;
-  if (account.isError || !account.data) {
+  useEffect(() => {
+    if (account.data) saveOfflineTeamIdentity({
+      id: account.data.id, ownerId: account.data.id, workspaceId: 'main',
+      name: account.data.name, role: 'admin', email: account.data.email,
+    });
+  }, [account.data]);
+  const cached = !navigator.onLine ? readOfflineTeamIdentity() : null;
+  const accountData = account.data ?? (cached?.role === 'admin' ? {
+    id: cached.id, name: cached.name, email: cached.email ?? '',
+  } : null);
+  if (account.isLoading && navigator.onLine) return <Shell><Loading label="Verifying your main account…" /></Shell>;
+  if (account.isError && !accountData || !accountData) {
     return (
       <Shell>
         <div className="acct-card acct-center acct-fade" role="alert">
@@ -322,9 +336,10 @@ function WorkspaceInner({ children }: { children: ReactNode }) {
       <div className="acct-bar">
         <div className="acct-bar-id">
           <img src={`${basePath}/account-logo.svg`} alt="" width={20} height={20} />
-          <span data-testid="text-account-name">{account.data.name}</span>
-          <span className="mail" data-testid="text-account-email">{account.data.email}</span>
+          <span data-testid="text-account-name">{accountData.name}</span>
+          <span className="mail" data-testid="text-account-email">{accountData.email}</span>
         </div>
+        {!navigator.onLine && <span role="status">Offline · changes stay on this PC until you reconnect</span>}
         <LogoutButton />
       </div>
       {children}
@@ -337,9 +352,14 @@ function DesignerWorkspaceFrame({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
-  if (account.isLoading) return <Shell><Loading label="Checking your staff account…" /></Shell>;
-  if ((account.error as { status?: number } | null)?.status === 401) return <Redirect to="/designer-sign-in" />;
-  if (!account.data || !['designer', 'yarn_manager', 'matching_manager', 'loom_manager'].includes(account.data.role)) return <Shell><div className="acct-card">
+  useEffect(() => {
+    if (account.data) saveOfflineTeamIdentity(account.data);
+  }, [account.data]);
+  const cached = !navigator.onLine ? readOfflineTeamIdentity() : null;
+  const identity = account.data ?? (cached?.role !== 'admin' ? cached : null);
+  if (account.isLoading && navigator.onLine) return <Shell><Loading label="Checking your staff account…" /></Shell>;
+  if ((account.error as { status?: number } | null)?.status === 401 && navigator.onLine) return <Redirect to="/designer-sign-in" />;
+  if (!identity || !['designer', 'yarn_manager', 'matching_manager', 'loom_manager'].includes(identity.role)) return <Shell><div className="acct-card">
     <p role="alert">Could not verify your staff account. Your local work was not changed.</p>
     <button onClick={() => void account.refetch()}>Try again</button>
     <Link href="/designer-sign-in">Designer sign in</Link>
@@ -348,13 +368,14 @@ function DesignerWorkspaceFrame({ children }: { children: ReactNode }) {
     setPending(true); setError('');
     try {
       await logoutDesigner();
+      clearOfflineTeamIdentity();
       queryClient.clear();
       window.location.assign(basePath || '/');
     } catch { setError('Could not sign out. Check your connection and try again.'); setPending(false); }
   };
   return <div className="team-account-frame">
     <div className="acct-bar">
-      <span>{account.data.name} · {accountRoleLabels[account.data.role]} account</span>
+      <span>{identity.name} · {accountRoleLabels[identity.role]} account{!navigator.onLine ? ' · Offline' : ''}</span>
       <button disabled={pending} onClick={() => void logout()}>{pending ? 'Signing out…' : 'Sign out'}</button>
       {error && <span role="alert">{error}</span>}
     </div>
@@ -363,6 +384,8 @@ function DesignerWorkspaceFrame({ children }: { children: ReactNode }) {
 }
 function WorkspaceAccess({ children }: { children: ReactNode }) {
   const { isLoaded, isSignedIn } = useAuth();
+  const cached = !navigator.onLine ? readOfflineTeamIdentity() : null;
+  if (cached?.role === 'admin') return <WorkspaceInner>{children}</WorkspaceInner>;
   if (!isLoaded) return <Shell><Loading label="Checking your account…" /></Shell>;
   if (isSignedIn) return <SignedInGate><WorkspaceInner>{children}</WorkspaceInner></SignedInGate>;
   return <DesignerWorkspaceFrame>{children}</DesignerWorkspaceFrame>;

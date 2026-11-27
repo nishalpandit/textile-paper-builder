@@ -1,6 +1,7 @@
 export type WorkspaceSnapshot = { version: 1; values: Record<string, string> };
 export type SyncState = {
   enabled: boolean; revision: number; fingerprint: string;
+  baseSnapshot?: WorkspaceSnapshot;
   recoveries: { createdAt: string; snapshot: WorkspaceSnapshot; protected?: boolean }[];
 };
 const dbName = "textile-team-sync-state-v1";

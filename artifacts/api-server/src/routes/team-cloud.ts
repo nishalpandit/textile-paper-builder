@@ -8,6 +8,7 @@ import {
 } from "@workspace/api-zod";
 import { ObjectStorageService, objectStorageClient } from "../lib/objectStorage";
 import { consumeLoginAttempt, requireTeamWorkspace } from "../lib/team-auth";
+import { publishTeamEvent } from "../lib/team-events";
 
 const router: IRouter = Router();
 const storage = new ObjectStorageService();
@@ -50,6 +51,7 @@ router.put(base, async (req, res): Promise<void> => {
     return saved!;
   });
   if (!result) { res.status(409).json({ error: "The online paper changed. Both copies are safe. Resolve the conflict before syncing." }); return; }
+  await publishTeamEvent({ ownerId: scope.ownerId, workspaceId: scope.workspaceId, resource: "papers", revision: result.revision });
   res.json(GetTeamWorkspaceResponse.parse(publicWorkspace(result)));
 });
 router.get(`${base}/versions`, async (req, res): Promise<void> => {

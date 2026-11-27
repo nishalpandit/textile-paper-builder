@@ -7,6 +7,7 @@ import { accountForSession } from "./account";
 import { readDesktopProof } from "../lib/desktop-proof";
 import { validateLoomContent } from "../lib/loom-shed-content";
 import { canOpenCompanyModule } from "../lib/team-permissions";
+import { publishTeamEvent } from "../lib/team-events";
 
 export const nativeLoomRouter: IRouter = Router();
 const router: IRouter = Router();
@@ -64,6 +65,9 @@ function mount(target: IRouter, path: string, native: boolean) {
       return next!;
     });
     if (!saved) { res.status(409).json({ error: "Another computer saved a newer Loom Shed. Both copies are safe.", code: "LOOM_REVISION_CONFLICT" }); return; }
+    if (saved.content === input.data.content) {
+      await publishTeamEvent({ ownerId, workspaceId: "loom-shed", resource: "loom-shed", revision: saved.revision });
+    }
     res.json(publicCopy(saved));
   });
 }

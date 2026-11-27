@@ -101,6 +101,8 @@ export default function YarnSyncProvider({ identity, children }: { identity: Tea
     };
     try { refresh(); } catch { setYarns(null); }
     void run().finally(() => { if (!disposed) setReady(true); });
+    const live = new EventSource("/api/team/updates/yarn-library/events");
+    live.onmessage = () => { if (!disposed) void run(); };
     const otherWindow = (event: StorageEvent) => {
       if (event.key !== storageKey && event.key !== null) return;
       engine?.notifyLocal(); void run();
@@ -112,6 +114,7 @@ export default function YarnSyncProvider({ identity, children }: { identity: Tea
     window.addEventListener("storage", otherWindow);
     return () => {
       disposed = true; alive.current = false; engine?.stop(); clearInterval(timer);
+      live.close();
       window.removeEventListener("online", online);
       window.removeEventListener("focus", online);
       window.removeEventListener("storage", otherWindow);

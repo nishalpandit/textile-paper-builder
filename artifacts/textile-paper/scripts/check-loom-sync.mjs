@@ -6,11 +6,17 @@ const root = new URL('../', import.meta.url).pathname;
 await build({ stdin: { contents: `
 export * from './src/loom-shed/loom-sync-engine';
 export * from './src/loom-shed/loom-shed-model';
+export * from './src/sync-merge';
 export * from '../api-server/src/lib/loom-shed-content';
 `, resolveDir: root, loader: 'ts' }, outfile: `${root}.cache/loom-sync-tests.cjs`, bundle: true, platform: 'node', format: 'cjs' });
 const m = require(`${root}.cache/loom-sync-tests.cjs`);
 const empty = JSON.stringify(m.EMPTY_LOOM_SHED);
 const populated = name => JSON.stringify(m.addLoomRow(m.EMPTY_LOOM_SHED, name, 1, 1, 'vertical'));
+const updateMachine = (raw, field, value) => {
+  const state = JSON.parse(raw);
+  state.rows[0].machines[0][field] = value;
+  return JSON.stringify(state);
+};
 const edit = (raw, name) => {
   const state = JSON.parse(raw);
   return JSON.stringify(m.renameLoomRow(state, state.rows[0].id, name));
@@ -81,6 +87,19 @@ assert.equal(server.head.content, home.raw);
 await office.engine.run();
 assert.equal(office.raw, home.raw);
 assert.ok(office.meta.recoveries.some(copy => copy.content === officeRaw));
+// Independent changes to one machine merge; the pre-merge local version remains recoverable.
+const mergeServer = cloud(), mergeOffice = pc(mergeServer, populated('Shared loom')), mergeHome = pc(mergeServer);
+await mergeOffice.engine.run(); await mergeHome.engine.run();
+mergeOffice.raw = updateMachine(mergeOffice.raw, 'beamRemaining', '420');
+mergeHome.raw = updateMachine(mergeHome.raw, 'rpm', '450');
+await mergeOffice.engine.run(); await mergeHome.engine.run();
+assert.equal(mergeHome.view.status, 'synced');
+assert.equal(JSON.parse(mergeHome.raw).rows[0].machines[0].beamRemaining, '420');
+assert.equal(JSON.parse(mergeHome.raw).rows[0].machines[0].rpm, '450');
+assert.ok(mergeHome.meta.recoveries.some(copy => {
+  const machine = JSON.parse(copy.content).rows[0]?.machines[0];
+  return machine?.rpm === '450' && machine?.beamRemaining === '500';
+}), 'The pre-merge local copy should remain recoverable.');
 // Both PCs change without seeing the other's changes: neither is overwritten.
 office.raw = edit(office.raw, 'Office concurrent edit');
 home.raw = edit(home.raw, 'Home concurrent edit');

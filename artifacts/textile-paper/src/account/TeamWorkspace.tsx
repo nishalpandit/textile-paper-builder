@@ -118,6 +118,8 @@ function ConnectedWorkspace({ context, storageId, getYarnNames, connection, work
     });
     controller.current = sync;
     void sync.start().finally(() => { if (!disposed) setReady(true); });
+    const live = new EventSource(`/api/team/workspaces/${encodeURIComponent(context.workspaceId)}/events`);
+    live.onmessage = () => { if (!disposed) void sync.run(); };
     let pending: ReturnType<typeof setTimeout> | undefined;
     const reconnect = () => { void sync.run(); };
     const paperSaved = (event: Event) => {
@@ -138,6 +140,7 @@ function ConnectedWorkspace({ context, storageId, getYarnNames, connection, work
     return () => {
       disposed = true;
       sync.stop();
+      live.close();
       clearTimeout(pending);
       window.removeEventListener("online", reconnect);
       window.removeEventListener("textile-workspace-saved", paperSaved);

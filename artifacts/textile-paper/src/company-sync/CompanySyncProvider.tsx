@@ -20,6 +20,7 @@ export default function CompanySyncProvider({ ownerId, children, onApply }: { ow
     let disposed = false;
     const engines = new Map<CompanyModule, OfflineDocumentSyncEngine>();
     const timers = new Map<CompanyModule, ReturnType<typeof setTimeout>>();
+    const live = new Map<CompanyModule, EventSource>();
     for (const moduleId of ["matching", "costing"] as const) {
       if (context && context.role !== "admin" && !(context.role === "matching_manager" && moduleId === "matching")) continue;
       const request = async (method: "GET" | "PUT", content?: string, expectedRevision?: number) => {
@@ -43,6 +44,11 @@ export default function CompanySyncProvider({ ownerId, children, onApply }: { ow
         onView: view => { if (!disposed) setControls(previous => ({ ...previous, [moduleId]: { view, engine } })); },
       });
       engines.set(moduleId, engine);
+      if (!window.textileAccount) {
+        const events = new EventSource(`/api/team/updates/${moduleId}/events`);
+        events.onmessage = () => { if (!disposed) void engine.run(); };
+        live.set(moduleId, events);
+      }
     }
     const run = () => { for (const engine of engines.values()) void engine.run(); };
     const changed = (event: Event) => {
@@ -65,6 +71,7 @@ export default function CompanySyncProvider({ ownerId, children, onApply }: { ow
     window.addEventListener("focus", run);
     return () => {
       disposed = true; for (const engine of engines.values()) engine.stop();
+      for (const source of live.values()) source.close();
       clearInterval(poll); for (const timer of timers.values()) clearTimeout(timer);
       window.removeEventListener("textile-workspace-saved", changed);
       window.removeEventListener("storage", changed);
