@@ -19,6 +19,17 @@ The user chose Windows 10 and 11 for the offline installable edition rather than
 
 **How to apply:** Target modern Windows; do not add a legacy runtime unless the user changes that choice.
 
+The user requested a new online installer for current work rather than reusing
+an old offline build, and chose Windows 10/11 after discussing Windows 7/8.
+Keep online and offline editions separate so existing local work is not lost.
+
+**Why:** The user intends to distribute ongoing online updates, while older
+installations may contain unsynced papers that must remain recoverable.
+
+**How to apply:** Distinguish web-content updates from native runtime updates.
+An online edition requires connectivity; do not describe it as offline-capable,
+or claim that signing in automatically imports another edition's local data.
+
 On this Linux host, the Nix Wine package's default `wine` launcher is a 32-bit ELF that fails with `ENOEXEC`, although `wine64` starts. Stock electron-builder NSIS packaging invokes Wine to extract its uninstaller. Compile the installer directly with native NSIS instead; its uninstaller can be written at install time without executing a Windows program during the Linux build.
 
 **Why:** Normal cross-packaging failed first due to missing Wine and then because this host cannot execute the 32-bit launcher. Installing Wine alone did not solve it.

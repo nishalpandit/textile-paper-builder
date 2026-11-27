@@ -14,6 +14,7 @@
     "build": "vite build --config vite.config.ts",
     "build:desktop": "node scripts/build-desktop.mjs",
     "desktop:installer": "pnpm run build:desktop && electron-builder --config electron-builder.yml --win --x64 --dir && node scripts/package-windows.mjs",
+    "desktop:online-installer": "node scripts/build-online-windows.mjs",
     "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
