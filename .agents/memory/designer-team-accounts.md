@@ -27,6 +27,15 @@ and admin-controlled permissions.
 admin-issued credentials, and enforce the stored role on the server as well as
 in workspace navigation.
 
+Use a simple sign-in card with Account ID and Password first, followed by a
+vertical list of five workspace radio choices and the Sign In button. Avoid
+putting the workspace choices in a tile grid above the credentials.
+
+**Why:** The user supplied a reference image specifying this arrangement.
+
+**How to apply:** Keep staff sign-in concise and preserve the separate existing
+admin authentication method when restyling its entry point.
+
 **Why:** The user specified the workspace placement and then clarified that
 account creation belongs after Create Designer inside User Admin Settings.
 

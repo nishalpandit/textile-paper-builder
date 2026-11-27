@@ -185,12 +185,10 @@ function HomeRedirect() {
 
 function SignInPage() {
   return (
-    <Shell>
-      <div className="acct-fade" style={{ width: '100%' }}>
-        <WorkspaceSignInChoices selected="admin" />
+    <Shell scrollable>
+      <div className="acct-fade" style={{ width: '100%', maxWidth: 400 }}>
         <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} forceRedirectUrl={postAuthUrl()} />
-        <p style={{ textAlign: 'center', marginTop: 18 }}><Link href="/designer-sign-in">Have an ID from your studio admin? Designer sign in</Link></p>
-        <p style={{ textAlign: 'center', marginTop: 8 }}><Link href="/yarn-manager-sign-in">Yarn Manager sign in</Link></p>
+        <WorkspaceSignInChoices selected="admin" />
       </div>
     </Shell>
   );

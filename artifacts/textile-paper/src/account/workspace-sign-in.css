@@ -1,4 +1,13 @@
-.workspace-sign-in-choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; text-align: left; }
-.workspace-sign-in-choices a { display: inline-flex; align-items: center; gap: 6px; flex: 1 1 110px; padding: 10px 12px; border: 1px solid #ccd5e5; border-radius: 6px; color: #26385c; background: #f7f9fd; text-decoration: none; font-size: 13px; }
-.workspace-sign-in-choices a[aria-current="page"] { color: #fff; background: #3842bd; border-color: #3842bd; }
-.workspace-sign-in-choices a:focus-visible { outline: 3px solid #91b8ff; outline-offset: 2px; }
+.workspace-sign-in-choices { display: grid; gap: 2px; min-width: 0; border: 0; padding: 0; margin: 12px 0 14px; text-align: left; }
+.workspace-sign-in-legend { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.workspace-sign-in-option { display: flex; align-items: center; gap: 18px; min-height: 44px; padding: 7px 2px; color: #26324b; font-size: 17px; cursor: pointer; }
+.workspace-sign-in-option input[type="radio"] { appearance: none; flex: 0 0 21px; width: 21px; height: 21px; padding: 0; margin: 0; border: 1px solid #7c8799; border-radius: 50%; background: #fff; cursor: pointer; }
+.workspace-sign-in-option input[type="radio"]:checked { border-color: #4545c9; background: radial-gradient(circle, #4545c9 0 5px, #fff 6px); }
+.workspace-sign-in-option input:focus-visible { outline: 3px solid #a2b9ff; outline-offset: 3px; }
+.workspace-sign-in-option:has(input:checked) { color: #3738ac; }
+.workspace-sign-in-choices:disabled .workspace-sign-in-option { opacity: .65; cursor: wait; }
+.workspace-sign-in-card { max-width: 520px; padding: clamp(24px, 5vw, 36px); }
+.workspace-sign-in-card > .acct-eyebrow { margin-bottom: 28px; }
+.workspace-sign-in-form { gap: 18px; }
+.workspace-sign-in-form > .acct-btn { min-height: 46px; }
+.workspace-sign-in-card .workspace-sign-in-help { margin: 0; font-size: 12px; line-height: 1.6; color: #687287; text-align: center; }

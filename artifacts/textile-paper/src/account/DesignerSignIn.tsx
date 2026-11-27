@@ -3,7 +3,7 @@ import { useAuth } from '@clerk/react';
 import { Link, useLocation } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLoginDesigner, useLoginYarnManager, getGetTeamIdentityQueryKey } from '@workspace/api-client-react';
-import { Eye, EyeOff, Info, LogIn, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, Info, LogIn } from 'lucide-react';
 import './account.css';
 import './registration.css';
 import './team-settings.css';
@@ -64,11 +64,8 @@ export default function DesignerSignIn({ yarnManager = false, staffRole }: { yar
         </Link>
       </header>
       <main className="acct-main">
-        <div className="acct-card acct-center acct-fade">
-          <WorkspaceSignInChoices selected={role} />
+        <div className="acct-card acct-center acct-fade workspace-sign-in-card">
           <span className="acct-eyebrow">{label}</span>
-          <h2>Sign in to your studio</h2>
-          <p>Use the account ID and password your studio admin created for this workspace. Staff accounts cannot register or sign in with email.</p>
           {!isLoaded ? (
             <div className="acct-stack" role="status" aria-label="Loading"><div className="acct-skel" /><div className="acct-skel" style={{ width: '60%' }} /></div>
           ) : isSignedIn ? (
@@ -76,9 +73,10 @@ export default function DesignerSignIn({ yarnManager = false, staffRole }: { yar
               <div className="acct-note" data-testid="text-admin-signed-in"><Info size={18} aria-hidden />
                 <span>This browser is already signed in to a studio admin account. Log out of the admin account first, then return here.</span></div>
               <Link href="/workspace" className="acct-btn acct-btn-primary" data-testid="link-back-workspace">Back to workspace</Link>
+              <WorkspaceSignInChoices selected={role} />
             </div>
           ) : (
-            <form className="acct-stack" onSubmit={submit} noValidate>
+            <form className="acct-stack workspace-sign-in-form" onSubmit={submit} noValidate aria-label={`${label} sign in`}>
               <div className="reg-field">
                 <label htmlFor="ds-id">Account ID</label>
                 <input id="ds-id" data-testid="input-login-id" value={loginId} maxLength={64} autoComplete="username"
@@ -94,13 +92,12 @@ export default function DesignerSignIn({ yarnManager = false, staffRole }: { yar
                   </button>
                 </div>
               </div>
+              <WorkspaceSignInChoices selected={role} disabled={login.isPending} />
               {error && <div className="acct-error" role="alert" data-testid="text-login-error">{error}</div>}
               <button className="acct-btn acct-btn-primary" type="submit" disabled={login.isPending} data-testid="button-designer-sign-in">
                 <LogIn size={16} aria-hidden /> {login.isPending ? 'Signing in...' : 'Sign in'}
               </button>
-              <div className="acct-note"><ShieldCheck size={18} aria-hidden />
-                <span>Forgot your password? Ask your studio admin to reset it. You can open only your assigned {label} workspace. Admin settings and other workspaces remain private.</span></div>
-              <p className="reg-foot">Studio owner? <Link href="/sign-in" className="reg-link" data-testid="link-admin-sign-in">Admin log in</Link></p>
+              <p className="workspace-sign-in-help">Use the ID and password provided by your admin.<br />Forgot your password? Contact your admin.</p>
             </form>
           )}
         </div>
