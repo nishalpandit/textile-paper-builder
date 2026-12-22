@@ -56,3 +56,17 @@ mtime_ms = 1795790607338
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c6a8721e-2eb9-4133-9ff2-a549fd16ed5b/30d6d80c-fb32-470b-9c24-e934de628c5b/3ef4e068-35c5-4ab4-87b7-5e91cf96832a"
 storage_version_token = "1795790683778142"
 content_type = "text/html"
+
+[[outputs]]
+id = "libP-gmfkRWL2bdyQuiy7"
+uri = "file://generated-artifacts/Textile-Paper-Builder-Source-Code.zip"
+type = "unspecified"
+title = "Textile Paper Builder — Source Code"
+description = "Complete project source archive; excludes user accounts, papers, uploads, database contents, credentials, secrets, build output, and dependencies."
+logical_id = "ba1cf292-57e3-4acd-8ef5-9e1c04955b1c"
+content_hash = "sha256:e78dce6c8c9b48fb922501d20de2332300b19b85622acc7fa58e3e5073fa8c72"
+size = 3640254
+mtime_ms = 1797954690999
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c6a8721e-2eb9-4133-9ff2-a549fd16ed5b/ba1cf292-57e3-4acd-8ef5-9e1c04955b1c/f1c0efbe-33ba-4260-8f06-fb541a787f4b"
+storage_version_token = "1797954711665676"
+content_type = "application/octet-stream"
